@@ -2,7 +2,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { migrateAll } from "../migration-harness";
-import { REPORT_PAGE_SIZE } from "./test-run-report-list-core";
+import { REPORT_PAGE_SIZE } from "./test-run-report-list-constants";
 import { listSubmittedReports } from "./test-run-report-list-repository";
 
 // 仓库使用 ../index 的连接池。测试中换成内存数据库（PGlite），执行仓库中的全部迁移。
@@ -202,10 +202,13 @@ describe("listSubmittedReports", () => {
 
 		const first = await listSubmittedReports(projectId);
 		const second = await listSubmittedReports(projectId, { page: 2 });
+		const beyond = await listSubmittedReports(projectId, { page: 9 });
 
 		expect(first.items).toHaveLength(REPORT_PAGE_SIZE);
 		expect(namesOf(second)).toEqual([`r${REPORT_PAGE_SIZE + 1}`]);
 		expect(second).toMatchObject({ page: 2, total: REPORT_PAGE_SIZE + 1 });
+		// 页码超过最后一页：返回最后一页。
+		expect(beyond).toEqual(second);
 	});
 
 	it("每个结果的用例数和提交人名称；系统自动提交没有名称", async () => {

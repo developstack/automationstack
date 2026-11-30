@@ -1,8 +1,9 @@
-import { REPORT_PAGE_SIZE } from "@automationstack/db/repositories/test-run-report-list-core";
+import { REPORT_PAGE_SIZE } from "@automationstack/db/repositories/test-run-report-list-constants";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 
-import { CasePagination } from "@/components/cases/case-pagination";
+import { CaseListError } from "@/components/cases/case-list-error";
+import { ListPagination } from "@/components/interaction/list-pagination";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageTransition } from "@/components/layout/page-transition";
 import { WORKSPACE_VIEW_LABELS } from "@/components/layout/workspace-path";
@@ -44,34 +45,59 @@ export function ReportListView({ projectId }: { projectId: string }) {
 				search={search}
 				submitters={data?.submitters ?? NO_SUBMITTERS}
 			/>
+			{query.isError && data === undefined ? (
+				<CaseListError query={query} title="测试报告列表加载失败" />
+			) : null}
 			{data === undefined ? null : (
 				<>
 					{data.items.length === 0 ? (
-						<ReportListEmpty
-							filtered={isFilteredReportSearch(search) || data.total > 0}
-						/>
+						<ReportListEmpty filtered={isFilteredReportSearch(search)} />
 					) : (
 						<ReportTable items={data.items} />
 					)}
-					<div className="flex items-center justify-between gap-2">
-						<p
-							aria-busy={query.isPlaceholderData}
-							className="text-muted-foreground text-xs"
-							role="status"
-						>
-							共 <span className="numeric text-foreground">{data.total}</span>{" "}
-							份
-						</p>
-						<CasePagination
-							label="测试报告分页"
-							onPageChange={filters.setPage}
-							page={data.page}
-							pageSize={REPORT_PAGE_SIZE}
-							total={data.total}
-						/>
-					</div>
+					<ReportListFooter
+						onPageChange={filters.setPage}
+						page={data.page}
+						stale={query.isPlaceholderData}
+						total={data.total}
+					/>
 				</>
 			)}
 		</PageTransition>
+	);
+}
+
+interface ReportListFooterProps {
+	onPageChange: (page: number) => void;
+	page: number;
+	/** 显示的是上一次的结果，新结果还在加载。 */
+	stale: boolean;
+	total: number;
+}
+
+/** 列表底部：报告的份数和分页。 */
+function ReportListFooter({
+	onPageChange,
+	page,
+	stale,
+	total,
+}: ReportListFooterProps) {
+	return (
+		<div className="flex items-center justify-between gap-2">
+			<p
+				aria-busy={stale}
+				className="text-muted-foreground text-xs"
+				role="status"
+			>
+				共 <span className="numeric text-foreground">{total}</span> 份
+			</p>
+			<ListPagination
+				label="测试报告分页"
+				onPageChange={onPageChange}
+				page={page}
+				pageSize={REPORT_PAGE_SIZE}
+				total={total}
+			/>
+		</div>
 	);
 }

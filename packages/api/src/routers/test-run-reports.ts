@@ -1,4 +1,4 @@
-import { SYSTEM_SUBMITTER } from "@automationstack/db/repositories/test-run-report-list-core";
+import { SYSTEM_SUBMITTER } from "@automationstack/db/repositories/test-run-report-list-constants";
 import { listSubmittedReports } from "@automationstack/db/repositories/test-run-report-list-repository";
 import { z } from "zod";
 

@@ -11,18 +11,11 @@ import { cn } from "@automationstack/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 
 import { formatDateTime } from "@/components/cases/case-meta";
-import { submitterLabel } from "@/components/reports/report-list-meta";
+import {
+	REPORT_COLUMNS,
+	submitterLabel,
+} from "@/components/reports/report-list-meta";
 import { formatPassRate } from "@/components/test-runs/test-run-rates";
-
-export const REPORT_COLUMNS = [
-	{ label: "测试报告", width: "" },
-	{ label: "提交时间", width: "w-28" },
-	{ label: "提交人", width: "" },
-	{ label: "用例数", width: "w-16" },
-	{ label: "通过率", width: "w-20" },
-	{ label: "失败", width: "w-14" },
-	{ label: "阻塞", width: "w-14" },
-] as const;
 
 const NUM_CLASS = "whitespace-nowrap tabular-nums";
 

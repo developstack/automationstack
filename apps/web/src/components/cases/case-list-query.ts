@@ -1,3 +1,4 @@
+import { pageCount } from "@/components/interaction/list-pagination";
 import type { WorkspaceSearch } from "@/components/workspace/workspace-search";
 
 export const CASE_PAGE_SIZE = 20;
@@ -48,7 +49,7 @@ export function caseListInput(
 }
 
 export function casePageCount(total: number): number {
-	return Math.max(Math.ceil(total / CASE_PAGE_SIZE), 1);
+	return pageCount(total, CASE_PAGE_SIZE);
 }
 
 export interface CaseRange {

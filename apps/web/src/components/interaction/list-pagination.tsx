@@ -2,15 +2,18 @@ import { Button } from "@automationstack/ui/components/button";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useCallback } from "react";
 
-import { CASE_PAGE_SIZE } from "@/components/cases/case-list-query";
+/** 列表的页数。没有结果时也是 1 页。 */
+export function pageCount(total: number, pageSize: number): number {
+	return Math.max(Math.ceil(total / pageSize), 1);
+}
 
-export interface CasePaginationProps {
-	/** 分页导航的无障碍名称。默认为「用例分页」。 */
-	label?: string;
+export interface ListPaginationProps {
+	/** 分页导航的无障碍名称，例如「用例分页」。 */
+	label: string;
 	onPageChange: (page: number) => void;
 	page: number;
-	/** 每页的条数。默认为用例列表的条数。 */
-	pageSize?: number;
+	/** 每页的条数。 */
+	pageSize: number;
 	total: number;
 }
 
@@ -27,20 +30,21 @@ function useGuardedPageStep(
 	}, [disabled, onPageChange, targetPage]);
 }
 
-export function CasePagination({
-	label = "用例分页",
+/** 列表的上一页和下一页。只有 1 页时不显示。 */
+export function ListPagination({
+	label,
 	onPageChange,
 	page,
-	pageSize = CASE_PAGE_SIZE,
+	pageSize,
 	total,
-}: CasePaginationProps) {
-	const pageCount = Math.max(Math.ceil(total / pageSize), 1);
+}: ListPaginationProps) {
+	const count = pageCount(total, pageSize);
 	const atFirst = page <= 1;
-	const atLast = page >= pageCount;
+	const atLast = page >= count;
 	const goPrevious = useGuardedPageStep(atFirst, onPageChange, page - 1);
 	const goNext = useGuardedPageStep(atLast, onPageChange, page + 1);
 
-	if (pageCount <= 1) {
+	if (count <= 1) {
 		return null;
 	}
 
@@ -59,7 +63,7 @@ export function CasePagination({
 			</Button>
 			<span aria-live="polite" className="px-1 text-muted-foreground text-xs">
 				第 <span className="numeric text-foreground">{page}</span> /{" "}
-				<span className="numeric">{pageCount}</span> 页
+				<span className="numeric">{count}</span> 页
 			</span>
 			<Button
 				aria-disabled={atLast}
