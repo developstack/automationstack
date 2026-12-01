@@ -9,7 +9,10 @@ import { getTestRunDetail } from "../packages/db/src/repositories/test-run-detai
 import { createTestRun } from "../packages/db/src/repositories/test-run-mutations-repository";
 import { markTestRunReviewed } from "../packages/db/src/repositories/test-run-transitions-repository";
 import { setRunCaseResult } from "../packages/db/src/repositories/test-run-verdicts-repository";
-import { listTestRuns } from "../packages/db/src/repositories/test-runs-repository";
+import {
+	listTestRuns,
+	type TestRunListItem,
+} from "../packages/db/src/repositories/test-runs-repository";
 import {
 	createUser,
 	getUserByUsername,
@@ -81,12 +84,25 @@ interface EnsuredRun {
 	runId: string;
 }
 
+/** 按名称查找测试任务。列表分页，所以一页一页地查，直到找到或查完。 */
+async function findRunOnPages(
+	projectId: string,
+	name: string,
+	page: number
+): Promise<TestRunListItem | undefined> {
+	const result = await listTestRuns(projectId, { keyword: name, page });
+	const hit = result.items.find((item) => item.run.name === name);
+	if (hit !== undefined || page * result.pageSize >= result.total) {
+		return hit;
+	}
+	return findRunOnPages(projectId, name, page + 1);
+}
+
 async function findRunByName(
 	projectId: string,
 	name: string
 ): Promise<{ id: string; status: string; submitted: boolean } | null> {
-	const runs = await listTestRuns(projectId, { keyword: name });
-	const hit = runs.find((item) => item.run.name === name);
+	const hit = await findRunOnPages(projectId, name, 1);
 	if (!hit) {
 		return null;
 	}

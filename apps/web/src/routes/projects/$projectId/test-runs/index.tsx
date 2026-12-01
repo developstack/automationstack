@@ -14,8 +14,12 @@ import {
 import type { RouterAppContext } from "@/routes/__root";
 
 const testRunListLoaderDeps = ({ search }: { search: TestRunsSearch }) => ({
+	runPage: search.runPage,
+	runPageSize: search.runPageSize,
 	runStatus: search.runStatus,
 });
+
+type TestRunListLoaderDeps = ReturnType<typeof testRunListLoaderDeps>;
 
 interface TestRunListLoaderData {
 	projectName: string;
@@ -27,7 +31,7 @@ const testRunListLoader = async ({
 	params,
 }: {
 	context: RouterAppContext;
-	deps: { runStatus: TestRunsSearch["runStatus"] };
+	deps: TestRunListLoaderDeps;
 	params: { projectId: string };
 }): Promise<TestRunListLoaderData> => {
 	const [project] = await Promise.all([
@@ -38,9 +42,7 @@ const testRunListLoader = async ({
 		),
 		context.queryClient.ensureQueryData(
 			context.orpc.testRuns.list.queryOptions({
-				input: testRunListInput(params.projectId, {
-					runStatus: deps.runStatus,
-				}),
+				input: testRunListInput(params.projectId, deps),
 			})
 		),
 	]);

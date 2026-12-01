@@ -3,6 +3,7 @@ import { and, asc, count, desc, eq, getTableColumns } from "drizzle-orm";
 import { db } from "../index";
 import { type TestRun, testRunCases, testRuns } from "../schema/test-runs";
 import { users } from "../schema/users";
+import { clampPage } from "./list-page";
 import { settleAutoSubmitForProject } from "./test-run-auto-submit-repository";
 import { REPORT_PAGE_SIZE } from "./test-run-report-list-constants";
 import {
@@ -47,12 +48,6 @@ async function listReportSubmitters(
 		.orderBy(asc(users.username));
 }
 
-/** 页码限制在 1 到最后一页之间。地址中的页码可能已经超过结果的页数。 */
-function clampPage(page: number | undefined, total: number): number {
-	const lastPage = Math.max(Math.ceil(total / REPORT_PAGE_SIZE), 1);
-	return Math.min(Math.max(page ?? 1, 1), lastPage);
-}
-
 /**
  * 已提交的报告，最近提交的在最前面，每页 REPORT_PAGE_SIZE 条。先结算到期的自动提交。
  * 页码超过最后一页时返回最后一页，返回值中的 page 是实际的页码。
@@ -68,7 +63,7 @@ export async function listSubmittedReports(
 		.from(testRuns)
 		.where(where);
 	const reportCount = countRow?.value ?? 0;
-	const page = clampPage(filter.page, reportCount);
+	const page = clampPage(filter.page, reportCount, REPORT_PAGE_SIZE);
 	const rows = await db
 		.select({
 			...getTableColumns(testRuns),

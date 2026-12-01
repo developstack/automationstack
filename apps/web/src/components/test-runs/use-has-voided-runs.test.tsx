@@ -7,7 +7,7 @@ import type { TestRunsSearch } from "@/components/test-runs/test-runs-search";
 import { useHasVoidedRuns } from "@/components/test-runs/use-has-voided-runs";
 
 const api = vi.hoisted(() => ({
-	list: vi.fn<(input: unknown) => Promise<unknown[]>>(),
+	list: vi.fn<(input: unknown) => Promise<{ total: number }>>(),
 }));
 
 vi.mock("@/utils/orpc", () => ({
@@ -44,19 +44,21 @@ beforeEach(() => {
 	vi.clearAllMocks();
 });
 
-it.each<[string, unknown[], boolean]>([
-	["有已作废的测试任务", [{ run: { id: "run-1" } }], true],
-	["没有已作废的测试任务", [], false],
+it.each<[string, number, boolean]>([
+	["有已作废的测试任务", 1, true],
+	["没有已作废的测试任务", 0, false],
 ])(
 	"不筛选、列表为空，%s：按「已作废」查一次列表",
 	async (_name, voided, expected) => {
-		api.list.mockResolvedValue(voided);
+		api.list.mockResolvedValue({ total: voided });
 		const result = renderHasVoided({}, true);
 		// 查询返回前还不知道，为 undefined：列表等它返回再显示空列表的说明
 		expect(result.current).toBeUndefined();
 		await waitFor(() => expect(result.current).toBe(expected));
 		expect(api.list).toHaveBeenCalledExactlyOnceWith({
 			keyword: undefined,
+			page: undefined,
+			pageSize: undefined,
 			projectId: "project-1",
 			status: "voided",
 		});
