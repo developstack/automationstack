@@ -4,6 +4,29 @@ import { z } from "zod";
 
 import { type ApiClient, jsonResult, safeToolCall } from "./tool-helpers";
 
+const CREATE_TEST_RUN_DESCRIPTION =
+	"Create a test run (测试任务) in a project from a list of case ids, and " +
+	"return the new run. A test run is one review and execution of a set of " +
+	"cases. It does not change the cases in the case library. The new run " +
+	"starts in pending_review. Find the case ids with search_cases or " +
+	"read_cases. Duplicate ids are counted once. Each id must be a case of " +
+	"this project; if not, nothing is created and the error lists the bad " +
+	"ids. The run's URL is /projects/<projectId>/test-runs/<runId>. You must " +
+	"be a member of the project.";
+
+const createTestRunInput = {
+	caseIds: z
+		.array(z.uuid())
+		.min(1)
+		.describe("Ids of the cases to put in the run, in run order."),
+	description: z
+		.string()
+		.optional()
+		.describe("Optional description, shown on the run's detail page."),
+	name: z.string().min(1).describe("Name of the test run."),
+	projectId: z.uuid().describe("Id of the project."),
+};
+
 const VOID_TEST_RUN_DESCRIPTION =
 	"Void (作废) a test run that will not be finished, and return the voided run. " +
 	"A voided run stays in the project as read-only history: no more verdicts, " +
@@ -27,6 +50,24 @@ export function registerTestRunTools(
 	server: McpServer,
 	client: ApiClient
 ): void {
+	server.registerTool(
+		"create_test_run",
+		{
+			description: CREATE_TEST_RUN_DESCRIPTION,
+			inputSchema: createTestRunInput,
+		},
+		({ caseIds, description, name, projectId }) =>
+			safeToolCall(async () =>
+				jsonResult(
+					await client.testRuns.create({
+						caseIds,
+						description: description ?? null,
+						name,
+						projectId,
+					})
+				)
+			)
+	);
 	server.registerTool(
 		"void_test_run",
 		{ description: VOID_TEST_RUN_DESCRIPTION, inputSchema: voidTestRunInput },
