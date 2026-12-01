@@ -103,6 +103,7 @@ export function CaseListView({ projectId }: CaseListViewProps) {
 			<CaseFilters
 				filtered={filtered}
 				keyword={search.kw ?? ""}
+				moduleId={search.moduleId}
 				onClearFilters={navigation.clearFilters}
 				onKeywordChange={navigation.setKeyword}
 				onPriorityChange={navigation.setPriority}

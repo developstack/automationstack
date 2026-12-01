@@ -59,6 +59,8 @@ interface CaseFiltersProps {
 	/** 有筛选条件时显示「清除筛选」。没有传 onClearFilters 时不显示。 */
 	filtered?: boolean;
 	keyword: string;
+	/** 当前选中的模块。标签筛选只列出这个模块自己的用例的标签。 */
+	moduleId: string | undefined;
 	onClearFilters?: () => void;
 	onKeywordChange: (keyword: string) => void;
 	onPriorityChange: (priority: CasePriority[]) => void;
@@ -81,6 +83,7 @@ export function CaseFilters(props: CaseFiltersProps) {
 				priority={props.priority}
 			/>
 			<CaseTagFilter
+				moduleId={props.moduleId}
 				onChange={props.onTagsChange}
 				projectId={props.projectId}
 				tags={props.tags}

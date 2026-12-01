@@ -10,13 +10,19 @@ import {
 } from "@automationstack/ui/components/toggle-group";
 import { useQuery } from "@tanstack/react-query";
 import { TagIcon } from "lucide-react";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 
 import { orpc } from "@/utils/orpc";
 
 const NO_TAGS: string[] = [];
 
+const EMPTY_TEXT = {
+	module: "这个模块中的用例还没有打过标签。",
+	project: "该项目下的用例还没有打过标签。",
+} as const;
+
 interface TagOptionsProps {
+	emptyText: string;
 	failed: boolean;
 	loading: boolean;
 	onChange: (tags: string[]) => void;
@@ -26,6 +32,7 @@ interface TagOptionsProps {
 }
 
 function TagOptions({
+	emptyText,
 	failed,
 	loading,
 	onChange,
@@ -51,9 +58,7 @@ function TagOptions({
 		);
 	}
 	if (options.length === 0) {
-		return (
-			<p className="text-muted-foreground">该项目下的用例还没有打过标签。</p>
-		);
+		return <p className="text-muted-foreground">{emptyText}</p>;
 	}
 	return (
 		<ToggleGroup
@@ -93,9 +98,21 @@ function tagTriggerButton(count: number) {
 	);
 }
 
-function useProjectTags(projectId: string) {
+/**
+ * 标签的选项。已选的标签可能不在选项中，例如换了模块，所以把它们加在最后，使用户可以取消。
+ */
+export function tagOptionsWithSelected(
+	options: readonly string[],
+	selected: readonly string[]
+): string[] {
+	const missing = selected.filter((tag) => !options.includes(tag));
+	return [...options, ...missing];
+}
+
+/** 选了模块时只用这个模块自己的用例的标签，不含子模块；没选模块时用项目中全部用例的标签。 */
+function useCaseTags(projectId: string, moduleId: string | undefined) {
 	const tagsQuery = useQuery(
-		orpc.cases.listTags.queryOptions({ input: { projectId } })
+		orpc.cases.listTags.queryOptions({ input: { moduleId, projectId } })
 	);
 	const { refetch } = tagsQuery;
 	const retry = useCallback(() => {
@@ -110,17 +127,24 @@ function useProjectTags(projectId: string) {
 }
 
 interface CaseTagFilterProps {
+	/** 当前选中的模块。标签只来自这个模块自己的用例。 */
+	moduleId: string | undefined;
 	onChange: (tags: string[]) => void;
 	projectId: string;
 	tags: string[];
 }
 
 export function CaseTagFilter({
+	moduleId,
 	onChange,
 	projectId,
 	tags,
 }: CaseTagFilterProps) {
-	const projectTags = useProjectTags(projectId);
+	const caseTags = useCaseTags(projectId, moduleId);
+	const options = useMemo(
+		() => tagOptionsWithSelected(caseTags.options, tags),
+		[caseTags.options, tags]
+	);
 	const clear = useCallback(() => onChange(NO_TAGS), [onChange]);
 
 	return (
@@ -128,11 +152,12 @@ export function CaseTagFilter({
 			<PopoverTrigger render={tagTriggerButton(tags.length)} />
 			<PopoverContent align="start">
 				<TagOptions
-					failed={projectTags.failed}
-					loading={projectTags.loading}
+					emptyText={EMPTY_TEXT[moduleId === undefined ? "project" : "module"]}
+					failed={caseTags.failed}
+					loading={caseTags.loading}
 					onChange={onChange}
-					onRetry={projectTags.retry}
-					options={projectTags.options}
+					onRetry={caseTags.retry}
+					options={options}
 					selected={tags}
 				/>
 				{tags.length > 0 ? (

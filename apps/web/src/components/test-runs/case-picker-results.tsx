@@ -35,6 +35,7 @@ export function CasePickerResults({
 		<div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
 			<CaseFilters
 				keyword={filters.kw}
+				moduleId={filters.moduleId}
 				onKeywordChange={filterState.setKeyword}
 				onPriorityChange={filterState.setPriority}
 				onStatusChange={filterState.setStatus}
