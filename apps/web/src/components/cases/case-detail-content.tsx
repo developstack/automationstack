@@ -17,6 +17,7 @@ import { CaseDetailPending } from "@/components/cases/case-detail-pending";
 import { CaseDetailTabs } from "@/components/cases/case-detail-tabs";
 import { isCaseFormDirty } from "@/components/cases/case-form-dirty";
 import { caseToFormValues } from "@/components/cases/case-meta";
+import { useStartEditingOnLoad } from "@/components/cases/use-start-editing-on-load";
 import { useBeforeUnloadWarning } from "@/components/interaction/use-before-unload-warning";
 import {
 	UnsavedChangesDialog,
@@ -51,13 +52,15 @@ function useCaseDirtyGuard(
 /** 一条用例的详情、编辑状态、图片附件和在线状态。 */
 function useCaseDetail(
 	caseId: string,
-	onDirtyChange: (dirty: boolean) => void
+	onDirtyChange: (dirty: boolean) => void,
+	editOnOpen: boolean
 ) {
 	const caseQuery = useQuery(
 		orpc.cases.get.queryOptions({ input: { id: caseId } })
 	);
 	const attachments = useCaseEditAttachments(caseId);
 	const editor = useCaseEditor(caseId, caseQuery.data);
+	useStartEditingOnLoad(editOnOpen, caseQuery.data, editor.startEditing);
 	useCasePresence(caseId, editor.form !== null);
 	const { guard, requestStopEditing } = useCaseDirtyGuard(
 		editor,
@@ -69,6 +72,8 @@ function useCaseDetail(
 
 interface CaseDetailContentProps {
 	caseId: string;
+	/** 打开时直接进入编辑状态。默认先显示详情，点击「编辑」后才编辑。 */
+	editOnOpen?: boolean;
 	historyOpen: boolean;
 	onClose: () => void;
 	onDirtyChange: (dirty: boolean) => void;
@@ -79,7 +84,7 @@ export function CaseDetailContent(props: CaseDetailContentProps) {
 	const { caseId, historyOpen, onClose, onDirtyChange, onToggleHistory } =
 		props;
 	const { attachments, caseQuery, editor, guard, requestStopEditing } =
-		useCaseDetail(caseId, onDirtyChange);
+		useCaseDetail(caseId, onDirtyChange, props.editOnOpen ?? false);
 	const testCase = caseQuery.data;
 	const viewHistory = useCallback(
 		() => onToggleHistory(true),

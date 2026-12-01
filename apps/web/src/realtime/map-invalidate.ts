@@ -26,8 +26,9 @@ export const ALL_INVALIDATE_TARGETS: readonly InvalidateTarget[] = [
 ];
 
 // 项目概览的统计来自用例和测试任务，所以用例、模块（删除模块时删除其中的用例）和测试任务改变时都刷新
+// 测试任务直接读取用例库中的用例，所以用例改变时也刷新测试任务
 const ENTITY_TARGETS: Record<InvalidateEntity, readonly InvalidateTarget[]> = {
-	case: ["caseAttachments", "cases", "mindmap", "projectStats"],
+	case: ["caseAttachments", "cases", "mindmap", "projectStats", "testRuns"],
 	module: ["cases", "mindmap", "modules", "projectStats"],
 	project: ["mindmap", "projects"],
 	testRun: ["projectStats", "testRunAttachments", "testRuns"],

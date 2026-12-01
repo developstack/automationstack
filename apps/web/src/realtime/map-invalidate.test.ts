@@ -19,10 +19,21 @@ function makeEvent(
 	return { action, actor: ACTOR, entity, ids: ["id-1"] };
 }
 
-const CASE_TARGETS = ["caseAttachments", "cases", "mindmap", "projectStats"];
+const CASE_TARGETS = [
+	"caseAttachments",
+	"cases",
+	"mindmap",
+	"projectStats",
+	"testRuns",
+];
 
 test.each<[string, InvalidateEntity, InvalidateAction[], string[]]>([
-	["case + update 刷新用例、贴图与脑图", "case", ["update"], CASE_TARGETS],
+	[
+		"case + update 刷新用例、贴图、脑图和测试任务",
+		"case",
+		["update"],
+		CASE_TARGETS,
+	],
 	[
 		"case 的增删改移会连带刷新模块树",
 		"case",

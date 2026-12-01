@@ -65,7 +65,6 @@ export interface RunCasePanelProps {
 	onPick: (result: TestRunCaseResult) => void;
 	onReset: () => void;
 	onStorageUnavailable: () => void;
-	projectId: string;
 	storageUnavailable: boolean;
 }
 
@@ -108,7 +107,6 @@ export function RunCasePanel({
 	onPick,
 	onReset,
 	onStorageUnavailable,
-	projectId,
 	storageUnavailable,
 }: RunCasePanelProps) {
 	const { runCase, testCase } = item;
@@ -125,7 +123,6 @@ export function RunCasePanel({
 				editing={editingMode.editing}
 				onEdit={editingMode.onEdit}
 				onReset={onReset}
-				projectId={projectId}
 				runCase={runCase}
 				testCase={testCase}
 			/>

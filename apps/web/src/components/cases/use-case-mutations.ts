@@ -5,11 +5,13 @@ import { toast } from "sonner";
 
 import { orpc } from "@/utils/orpc";
 
+/* 测试任务直接读取用例库中的用例（名称、步骤和版本），所以用例改变时也刷新测试任务。 */
 function useInvalidateCases() {
 	const queryClient = useQueryClient();
 	return useCallback(() => {
 		queryClient.invalidateQueries({ queryKey: orpc.cases.key() });
 		queryClient.invalidateQueries({ queryKey: orpc.mindmap.key() });
+		queryClient.invalidateQueries({ queryKey: orpc.testRuns.key() });
 	}, [queryClient]);
 }
 

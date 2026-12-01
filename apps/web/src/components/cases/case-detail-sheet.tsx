@@ -10,6 +10,8 @@ import {
 
 interface CaseDetailSheetProps {
 	caseId: string | undefined;
+	/** 打开时直接进入编辑状态。默认先显示详情。 */
+	editOnOpen?: boolean;
 	historyOpen: boolean;
 	onClose: () => void;
 	onToggleHistory: (open: boolean) => void;
@@ -29,6 +31,7 @@ export function CaseDetailSheet(props: CaseDetailSheetProps) {
 					{props.caseId ? (
 						<CaseDetailContent
 							caseId={props.caseId}
+							editOnOpen={props.editOnOpen}
 							historyOpen={props.historyOpen}
 							key={props.caseId}
 							onClose={props.onClose}

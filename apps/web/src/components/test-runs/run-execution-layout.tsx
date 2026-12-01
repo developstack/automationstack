@@ -100,7 +100,6 @@ function RunExecutionBody(props: RunExecutionLayoutProps) {
 				onPick={verdict.handleVerdict}
 				onReset={verdict.handleReset}
 				onStorageUnavailable={props.storage.markUnavailable}
-				projectId={props.projectId}
 				selected={selection.selected}
 				storageUnavailable={props.storage.unavailable}
 			/>
@@ -115,7 +114,6 @@ interface RunExecutionCasePaneProps {
 	onPick: (result: TestRunCaseResult) => void;
 	onReset: () => void;
 	onStorageUnavailable: () => void;
-	projectId: string;
 	selected: RunCaseDetail | null;
 	storageUnavailable: boolean;
 }
@@ -127,7 +125,6 @@ function RunExecutionCasePane({
 	onPick,
 	onReset,
 	onStorageUnavailable,
-	projectId,
 	selected,
 	storageUnavailable,
 }: RunExecutionCasePaneProps) {
@@ -147,7 +144,6 @@ function RunExecutionCasePane({
 					onPick={onPick}
 					onReset={onReset}
 					onStorageUnavailable={onStorageUnavailable}
-					projectId={projectId}
 					storageUnavailable={storageUnavailable}
 				/>
 			)}
