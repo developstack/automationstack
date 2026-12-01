@@ -39,5 +39,6 @@ export const orpcMock = {
 				}),
 			},
 		},
+		testRuns: { key: () => ["testRuns"] },
 	},
 };

@@ -42,6 +42,7 @@ export const orpcMock = {
 			},
 		},
 		mindmap: { key: () => ["mindmap"] },
+		testRuns: { key: () => ["testRuns"] },
 	},
 };
 
