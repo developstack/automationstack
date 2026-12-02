@@ -1,4 +1,5 @@
 import { Button } from "@automationstack/ui/components/button";
+import { PencilIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { CaseDetailSheet } from "@/components/cases/case-detail-sheet";
@@ -25,6 +26,7 @@ export function RunCaseEditButton({ caseId }: { caseId: string }) {
 				type="button"
 				variant="link"
 			>
+				<PencilIcon data-icon="inline-start" />
 				编辑
 			</Button>
 			<CaseDetailSheet

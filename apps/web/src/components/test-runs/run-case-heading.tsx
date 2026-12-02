@@ -47,24 +47,28 @@ export function RunCaseHeading({
 	testCase,
 }: RunCaseHeadingProps) {
 	return (
-		<div className="flex flex-col gap-2">
-			<div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-				<div className="flex min-w-0 flex-wrap items-center gap-2">
-					<h2 className="min-w-0 break-words font-medium text-base">
-						{testCase.name}
-					</h2>
-					<HeadingResultBadge result={runCase.result} />
-					{locked ? null : <RunCaseEditButton caseId={testCase.id} />}
+		// 滚动用例时标题固定在顶部，可以随时点击「编辑」。
+		// bg-background 上叠 bg-muted/40，与滚动区域的背景相同，下面的内容不透出来。
+		<div className="sticky top-0 z-10 -mx-4 -mt-4 bg-background">
+			<div className="flex flex-col gap-2 border-b bg-muted/40 px-4 pt-4 pb-3">
+				<div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+					<div className="flex min-w-0 flex-wrap items-center gap-2">
+						<h2 className="min-w-0 break-words font-medium text-base">
+							{testCase.name}
+						</h2>
+						<HeadingResultBadge result={runCase.result} />
+						{locked ? null : <RunCaseEditButton caseId={testCase.id} />}
+					</div>
+					<RunCaseHeaderActions
+						canConclude={canConclude}
+						editing={editing}
+						onEdit={onEdit}
+						onReset={onReset}
+						runCase={runCase}
+					/>
 				</div>
-				<RunCaseHeaderActions
-					canConclude={canConclude}
-					editing={editing}
-					onEdit={onEdit}
-					onReset={onReset}
-					runCase={runCase}
-				/>
+				<RunCaseMetaLine testCase={testCase} />
 			</div>
-			<RunCaseMetaLine testCase={testCase} />
 		</div>
 	);
 }
