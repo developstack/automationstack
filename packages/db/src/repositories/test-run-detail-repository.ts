@@ -6,6 +6,7 @@ import {
 	type CasePriority,
 	type CaseStatus,
 	type CaseStep,
+	caseVersions,
 	testCases,
 } from "../schema/test-cases";
 import {
@@ -16,6 +17,10 @@ import {
 } from "../schema/test-runs";
 import { users } from "../schema/users";
 import { runCaseModuleId } from "./run-case-module";
+import {
+	runCaseContent,
+	submittedRunCaseVersionJoin,
+} from "./run-case-submitted-content";
 import { settleAutoSubmitForRun } from "./test-run-auto-submit-repository";
 
 export interface TestRunLiveCase {
@@ -72,19 +77,20 @@ async function loadRunCaseRows(runId: string) {
 		.select({
 			...getTableColumns(testRunCases),
 			caseCurrentVersion: testCases.currentVersion,
-			caseMaintainer: testCases.maintainer,
+			caseMaintainer: runCaseContent.maintainer,
 			caseModuleId: modules.id,
 			caseModuleName: modules.name,
-			caseName: testCases.name,
-			casePreconditions: testCases.preconditions,
-			casePriority: testCases.priority,
-			caseStatus: testCases.status,
-			caseSteps: testCases.steps,
+			caseName: runCaseContent.name,
+			casePreconditions: runCaseContent.preconditions,
+			casePriority: runCaseContent.priority,
+			caseStatus: runCaseContent.status,
+			caseSteps: runCaseContent.steps,
 			caseUpdatedAt: testCases.updatedAt,
 			executedByName: executor.username,
 		})
 		.from(testRunCases)
 		.innerJoin(testCases, eq(testCases.id, testRunCases.caseId))
+		.leftJoin(caseVersions, submittedRunCaseVersionJoin)
 		.innerJoin(modules, eq(modules.id, runCaseModuleId))
 		.leftJoin(executor, eq(executor.id, testRunCases.executedBy))
 		.where(eq(testRunCases.runId, runId))
