@@ -1,4 +1,4 @@
-/** 每一层名称的字号（见 index.css 的 text-tree-*）。现在各层都是 12px。 */
+/** 层级越深，名称的字号越小（见 index.css 的 text-tree-*）：12px、11.5px、11px。 */
 const TREE_TEXT_CLASSES = [
 	"text-tree-1",
 	"text-tree-2",
