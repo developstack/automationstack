@@ -5,6 +5,7 @@ import { modules } from "../schema/modules";
 import {
 	type CasePriority,
 	type CaseStep,
+	caseVersions,
 	testCases,
 } from "../schema/test-cases";
 import type { TestRunAttachment } from "../schema/test-run-attachments";
@@ -15,6 +16,10 @@ import type {
 import { type TestRunExecutedVia, testRunCases } from "../schema/test-runs";
 import { users } from "../schema/users";
 import { runCaseModuleId } from "./run-case-module";
+import {
+	runCaseContent,
+	submittedRunCaseVersionJoin,
+} from "./run-case-submitted-content";
 import { listAttachmentsForRunCases } from "./test-run-attachments-repository";
 
 /** 报告列出的执行结果：失败和阻塞。 */
@@ -78,20 +83,21 @@ function selectFailedAndBlockedCaseRows(runId: string) {
 			automationExecutionId: automationExecutions.id,
 			automationFinishedAt: automationExecutions.finishedAt,
 			caseId: testCases.id,
-			caseSteps: testCases.steps,
+			caseSteps: runCaseContent.steps,
 			comment: testRunCases.comment,
 			executedAt: testRunCases.executedAt,
 			executedByName: users.username,
 			executedVia: testRunCases.executedVia,
 			moduleName: modules.name,
-			name: testCases.name,
-			priority: testCases.priority,
+			name: runCaseContent.name,
+			priority: runCaseContent.priority,
 			result: testRunCases.result,
 			runCaseId: testRunCases.id,
 			stepResults: testRunCases.stepResults,
 		})
 		.from(testRunCases)
 		.innerJoin(testCases, eq(testCases.id, testRunCases.caseId))
+		.leftJoin(caseVersions, submittedRunCaseVersionJoin)
 		.innerJoin(modules, eq(modules.id, runCaseModuleId))
 		.leftJoin(users, eq(users.id, testRunCases.executedBy))
 		.leftJoin(
@@ -106,7 +112,7 @@ function selectFailedAndBlockedCaseRows(runId: string) {
 		)
 		.orderBy(
 			FAILED_FIRST_ORDER,
-			asc(testCases.priority),
+			asc(runCaseContent.priority),
 			asc(testRunCases.sortOrder)
 		);
 }

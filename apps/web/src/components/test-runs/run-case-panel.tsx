@@ -121,6 +121,7 @@ export function RunCasePanel({
 			<RunCaseHeading
 				canConclude={canConclude}
 				editing={editingMode.editing}
+				locked={locked}
 				onEdit={editingMode.onEdit}
 				onReset={onReset}
 				runCase={runCase}

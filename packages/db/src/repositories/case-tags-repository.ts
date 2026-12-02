@@ -5,7 +5,7 @@ import { testCases } from "../schema/test-cases";
 
 /**
  * 用例中使用过的标签，去重并排序。
- * 给出 moduleId 时只包含这个模块中直接放着的用例，不包含子模块中的用例。
+ * 给出 moduleId 时包含这个模块和它的全部子模块中的用例，不包含上级模块中的用例。
  */
 export async function listProjectCaseTags(
 	projectId: string,
@@ -14,7 +14,14 @@ export async function listProjectCaseTags(
 	const inModule =
 		moduleId === undefined
 			? sql``
-			: sql`and ${testCases.moduleId} = ${sql.param(moduleId)}`;
+			: sql`and ${testCases.moduleId} in (
+				with recursive subtree as (
+					select id from modules where id = ${sql.param(moduleId)}
+					union all
+					select m.id from modules m inner join subtree s on m.parent_id = s.id
+				)
+				select id from subtree
+			)`;
 	const result = await db.execute<{ tag: string }>(sql`
 		select distinct tag
 		from ${testCases}, jsonb_array_elements_text(${testCases.tags}) as tag

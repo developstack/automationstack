@@ -1,7 +1,11 @@
 import { asc, count, desc, eq, type SQL, sql } from "drizzle-orm";
 import { db } from "../index";
 import { modules } from "../schema/modules";
-import { type CasePriority, testCases } from "../schema/test-cases";
+import {
+	type CasePriority,
+	caseVersions,
+	testCases,
+} from "../schema/test-cases";
 import {
 	type TestRun,
 	type TestRunCaseResult,
@@ -11,6 +15,10 @@ import {
 import { users } from "../schema/users";
 import { getProjectSettings } from "./project-settings-repository";
 import { runCaseModuleId } from "./run-case-module";
+import {
+	runCaseContent,
+	submittedRunCaseVersionJoin,
+} from "./run-case-submitted-content";
 import { settleAutoSubmitForRun } from "./test-run-auto-submit-repository";
 import {
 	computeCompletionRate,
@@ -136,14 +144,15 @@ async function loadPriorityStats(
 		.select({
 			failed: resultCount("failed"),
 			passed: resultCount("passed"),
-			priority: testCases.priority,
+			priority: runCaseContent.priority,
 			total: count(),
 		})
 		.from(testRunCases)
 		.innerJoin(testCases, eq(testCases.id, testRunCases.caseId))
+		.leftJoin(caseVersions, submittedRunCaseVersionJoin)
 		.where(eq(testRunCases.runId, runId))
-		.groupBy(testCases.priority)
-		.orderBy(asc(testCases.priority));
+		.groupBy(runCaseContent.priority)
+		.orderBy(asc(runCaseContent.priority));
 	return rows.map((row) => ({ ...row, passRate: computePassRate(row) }));
 }
 

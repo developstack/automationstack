@@ -29,6 +29,8 @@ function RunCaseMetaLine({ testCase }: { testCase: RunTestCase }) {
 export interface RunCaseHeadingProps {
 	canConclude: boolean;
 	editing: boolean;
+	/** 已提交或已作废的测试任务：不显示「编辑」。 */
+	locked: boolean;
 	onEdit: (() => void) | null;
 	onReset: () => void;
 	runCase: RunCaseDetail["runCase"];
@@ -38,6 +40,7 @@ export interface RunCaseHeadingProps {
 export function RunCaseHeading({
 	canConclude,
 	editing,
+	locked,
 	onEdit,
 	onReset,
 	runCase,
@@ -51,7 +54,7 @@ export function RunCaseHeading({
 						{testCase.name}
 					</h2>
 					<HeadingResultBadge result={runCase.result} />
-					<RunCaseEditButton caseId={testCase.id} />
+					{locked ? null : <RunCaseEditButton caseId={testCase.id} />}
 				</div>
 				<RunCaseHeaderActions
 					canConclude={canConclude}
