@@ -2,11 +2,7 @@ import { eq, gte, ilike, isNull, lt, type SQL } from "drizzle-orm";
 
 import { testRuns } from "../schema/test-runs";
 import { containsPattern } from "./case-list-filter-core";
-
-export const REPORT_PAGE_SIZE = 20;
-
-/** 提交人筛选中「系统自动提交」的值。系统自动提交的测试任务没有提交人。 */
-export const SYSTEM_SUBMITTER = "system";
+import { SYSTEM_SUBMITTER } from "./test-run-report-list-constants";
 
 export interface SubmittedReportFilter {
 	keyword?: string;

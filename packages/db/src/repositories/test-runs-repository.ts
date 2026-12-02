@@ -18,8 +18,10 @@ import {
 	testRuns,
 } from "../schema/test-runs";
 import { users } from "../schema/users";
+import { clampPage } from "./list-page";
 import type { DbTransaction } from "./repository-types";
 import { settleAutoSubmitForProject } from "./test-run-auto-submit-repository";
+import { TEST_RUN_PAGE_SIZE } from "./test-run-list-constants";
 import {
 	buildTestRunListConditions,
 	type ListTestRunsFilter,
@@ -40,6 +42,13 @@ export interface TestRunListItem {
 	run: TestRun;
 }
 
+export interface TestRunListPage {
+	items: TestRunListItem[];
+	page: number;
+	pageSize: number;
+	total: number;
+}
+
 function resultCount(result: TestRunCaseResult): SQL<number> {
 	return sql<number>`count(${testRunCases.id}) filter (where ${testRunCases.result} = ${result}::test_run_case_result)`.mapWith(
 		Number
@@ -58,11 +67,29 @@ export function runCountColumns() {
 	};
 }
 
+export type ListTestRunsOptions = Omit<ListTestRunsFilter, "projectId"> & {
+	page?: number;
+	/** 每页条数，默认 TEST_RUN_PAGE_SIZE。 */
+	pageSize?: number;
+};
+
+/**
+ * 测试任务，最近创建的在最前面，分页返回。先结算到期的自动提交。
+ * 页码超过最后一页时返回最后一页，返回值中的 page 是实际的页码。
+ */
 export async function listTestRuns(
 	projectId: string,
-	filter: Omit<ListTestRunsFilter, "projectId"> = {}
-): Promise<TestRunListItem[]> {
+	filter: ListTestRunsOptions = {}
+): Promise<TestRunListPage> {
+	const pageSize = filter.pageSize ?? TEST_RUN_PAGE_SIZE;
 	await settleAutoSubmitForProject(projectId);
+	const where = and(...buildTestRunListConditions({ ...filter, projectId }));
+	const [countRow] = await db
+		.select({ value: count() })
+		.from(testRuns)
+		.where(where);
+	const runCount = countRow?.value ?? 0;
+	const page = clampPage(filter.page, runCount, pageSize);
 	const rows = await db
 		.select({
 			...getTableColumns(testRuns),
@@ -72,10 +99,12 @@ export async function listTestRuns(
 		.from(testRuns)
 		.leftJoin(testRunCases, eq(testRunCases.runId, testRuns.id))
 		.leftJoin(users, eq(users.id, testRuns.createdBy))
-		.where(and(...buildTestRunListConditions({ ...filter, projectId })))
+		.where(where)
 		.groupBy(testRuns.id, users.id)
-		.orderBy(desc(testRuns.createdAt));
-	return rows.map(
+		.orderBy(desc(testRuns.createdAt), desc(testRuns.id))
+		.limit(pageSize)
+		.offset((page - 1) * pageSize);
+	const items = rows.map(
 		({
 			blocked,
 			createdByName,
@@ -91,6 +120,7 @@ export async function listTestRuns(
 			run,
 		})
 	);
+	return { items, page, pageSize, total: runCount };
 }
 
 export async function findTestRun(runId: string): Promise<TestRun | null> {

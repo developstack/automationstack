@@ -12,6 +12,7 @@ import { Link } from "@tanstack/react-router";
 
 import { formatDateTime } from "@/components/cases/case-meta";
 import { StatusBadge } from "@/components/status/status-badge";
+import { TestRunDurationCell } from "@/components/test-runs/test-run-duration-cell";
 import {
 	formatPassRate,
 	testRunProgress,
@@ -23,6 +24,7 @@ const COLUMNS = [
 	{ label: "状态", width: "w-24" },
 	{ label: "进度", width: "w-24" },
 	{ label: "通过率", width: "w-20" },
+	{ label: "耗时", width: "w-32" },
 	{ label: "创建人", width: "" },
 	{ label: "创建时间", width: "w-28" },
 	{ label: "操作", width: "w-12" },
@@ -69,6 +71,7 @@ function TestRunRow({ item, onEdit }: TestRunRowProps) {
 			</TableCell>
 			<ProgressCell item={item} />
 			<TableCell className={NUM_CLASS}>{formatPassRate(item.counts)}</TableCell>
+			<TestRunDurationCell run={item.run} />
 			<TableCell className="text-muted-foreground">
 				{item.createdByName ?? CREATOR_UNKNOWN}
 			</TableCell>

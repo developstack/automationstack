@@ -9,11 +9,11 @@ import {
 const USER_ID = "00000000-0000-4000-8000-000000000001";
 
 describe("reportListInput", () => {
-	it("from 是当天本地 0 点，to 是下一天本地 0 点", () => {
-		const input = reportListInput("p1", {
-			from: "2026-03-01",
-			to: "2026-03-31",
-		});
+	it.each([
+		["from 是当天本地 0 点，to 是下一天本地 0 点", "2026-03-01", "2026-03-31"],
+		["from 在 to 之后：两个日期交换", "2026-03-31", "2026-03-01"],
+	])("%s", (_name, from, to) => {
+		const input = reportListInput("p1", { from, to });
 		expect(input.submittedFrom).toEqual(new Date(2026, 2, 1));
 		expect(input.submittedBefore).toEqual(new Date(2026, 3, 1));
 	});

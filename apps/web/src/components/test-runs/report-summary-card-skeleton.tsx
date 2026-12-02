@@ -3,7 +3,7 @@ import { Skeleton } from "@automationstack/ui/components/skeleton";
 import { ReportCardSkeleton } from "@/components/test-runs/report-card-skeleton";
 
 const SUMMARY_STAT_KEYS = ["total", "passed", "failed", "blocked"] as const;
-const RATE_KEYS = ["completion", "pass"] as const;
+const RATE_KEYS = ["completion", "pass", "duration"] as const;
 
 function StatSkeleton() {
 	return (
@@ -24,7 +24,7 @@ export function ReportSummaryCardSkeleton() {
 				))}
 			</div>
 			<Skeleton className="h-px w-full" />
-			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+			<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 				{RATE_KEYS.map((key) => (
 					<StatSkeleton key={key} />
 				))}

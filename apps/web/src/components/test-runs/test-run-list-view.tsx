@@ -1,8 +1,12 @@
+import {
+	TEST_RUN_PAGE_SIZE,
+	TEST_RUN_PAGE_SIZE_OPTIONS,
+} from "@automationstack/db/repositories/test-run-list-constants";
 import type { TestRunListItem } from "@automationstack/db/repositories/test-runs-repository";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
-
+import { ListPagination } from "@/components/interaction/list-pagination";
 import { PageTransition } from "@/components/layout/page-transition";
 import { TestRunCreateSheet } from "@/components/test-runs/test-run-create-sheet";
 import { TestRunEditDialog } from "@/components/test-runs/test-run-edit-dialog";
@@ -69,6 +73,13 @@ function TestRunListForms({
  * 按筛选条件载入的测试任务，和项目中有没有已作废的测试任务（见 useHasVoidedRuns）。
  * 列表为空时等这两个查询都返回再显示结果，空列表的说明不会先显示「还没有测试任务」再改变。
  */
+const EMPTY_PAGE = {
+	items: [] as TestRunListItem[],
+	page: 1,
+	pageSize: TEST_RUN_PAGE_SIZE,
+	total: 0,
+};
+
 function useTestRunList(projectId: string, search: TestRunsSearch) {
 	const listQuery = useQuery(
 		orpc.testRuns.list.queryOptions({
@@ -79,29 +90,25 @@ function useTestRunList(projectId: string, search: TestRunsSearch) {
 	const hasVoidedRuns = useHasVoidedRuns(
 		projectId,
 		search,
-		listQuery.data?.length === 0 && !listQuery.isPlaceholderData
+		listQuery.data?.total === 0 && !listQuery.isPlaceholderData
 	);
 	const loaded = listQuery.data !== undefined;
+	const { items, page, pageSize, total } = listQuery.data ?? EMPTY_PAGE;
 	return {
 		hasVoidedRuns: hasVoidedRuns ?? false,
-		items: listQuery.data ?? [],
+		items,
 		loaded,
+		page,
+		pageSize,
 		resultsLoaded: loaded && hasVoidedRuns !== undefined,
+		total,
 	};
 }
 
-export function TestRunListView({ projectId }: { projectId: string }) {
-	const search = routeApi.useSearch();
-	const navigate = useNavigate({ from: "/projects/$projectId/test-runs/" });
+/** 新建抽屉和编辑弹窗的状态。editingRunId 为 null 时是新建。 */
+function useTestRunForms() {
 	const [formOpen, setFormOpen] = useState(false);
 	const [editingRunId, setEditingRunId] = useState<string | null>(null);
-
-	const { hasVoidedRuns, items, loaded, resultsLoaded } = useTestRunList(
-		projectId,
-		search
-	);
-	const { setKeyword, setStatus } = useTestRunListFilters(navigate);
-
 	const openCreate = useCallback(() => {
 		setEditingRunId(null);
 		setFormOpen(true);
@@ -111,28 +118,47 @@ export function TestRunListView({ projectId }: { projectId: string }) {
 		setFormOpen(true);
 	}, []);
 	const closeForm = useCallback(() => setFormOpen(false), []);
+	return { closeForm, editingRunId, formOpen, openCreate, openEdit };
+}
+
+export function TestRunListView({ projectId }: { projectId: string }) {
+	const search = routeApi.useSearch();
+	const navigate = useNavigate({ from: "/projects/$projectId/test-runs/" });
+	const list = useTestRunList(projectId, search);
+	const filters = useTestRunListFilters(navigate);
+	const { closeForm, editingRunId, formOpen, openCreate, openEdit } =
+		useTestRunForms();
 
 	return (
 		<PageTransition className={TEST_RUN_LIST_MAIN} phase="ready">
 			<TestRunListHeader onCreate={openCreate} />
 			<TestRunListToolbar
-				count={items.length}
-				loaded={loaded}
-				onKeywordChange={setKeyword}
-				onStatusChange={setStatus}
+				count={list.total}
+				loaded={list.loaded}
+				onKeywordChange={filters.setKeyword}
+				onStatusChange={filters.setStatus}
 				search={search}
 			/>
 			<TestRunListCaveat />
 			<TestRunListResults
-				hasVoidedRuns={hasVoidedRuns}
-				items={items}
-				loaded={resultsLoaded}
+				hasVoidedRuns={list.hasVoidedRuns}
+				items={list.items}
+				loaded={list.resultsLoaded}
 				onEdit={openEdit}
 				search={search}
 			/>
+			<ListPagination
+				label="测试任务分页"
+				onPageChange={filters.setPage}
+				onPageSizeChange={filters.setPageSize}
+				page={list.page}
+				pageSize={list.pageSize}
+				pageSizeOptions={TEST_RUN_PAGE_SIZE_OPTIONS}
+				total={list.total}
+			/>
 			<TestRunListForms
 				editingRunId={editingRunId}
-				items={items}
+				items={list.items}
 				onClose={closeForm}
 				open={formOpen}
 				projectId={projectId}

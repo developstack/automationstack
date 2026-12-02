@@ -31,6 +31,7 @@ vi.mock("@/utils/orpc", () => ({
 			undoStatusChange: { mutationOptions: (options: object) => options },
 		},
 		mindmap: { key: () => ["mindmap"] },
+		testRuns: { key: () => ["testRuns"] },
 	},
 }));
 

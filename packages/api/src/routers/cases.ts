@@ -154,10 +154,13 @@ export const casesRouter = {
 		.input(listCasesSchema)
 		.use(requireProjectMember)
 		.handler(({ input }) => listTestCases(input)),
+	/** 用例中使用过的标签。给出 moduleId 时只包含这个模块自己的用例，不包含子模块。 */
 	listTags: protectedProcedure
-		.input(z.object({ projectId: z.uuid() }))
+		.input(z.object({ moduleId: z.uuid().optional(), projectId: z.uuid() }))
 		.use(requireProjectMember)
-		.handler(({ input }) => listProjectCaseTags(input.projectId)),
+		.handler(({ input }) =>
+			listProjectCaseTags(input.projectId, input.moduleId)
+		),
 	move: protectedProcedure
 		.errors({ BAD_REQUEST: {}, NOT_FOUND: {} })
 		.input(moveCaseSchema)

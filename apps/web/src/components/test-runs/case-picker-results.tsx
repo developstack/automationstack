@@ -1,7 +1,8 @@
 import type { TestCase } from "@automationstack/db/schema/test-cases";
 
 import { CaseFilters } from "@/components/cases/case-filters";
-import { CasePagination } from "@/components/cases/case-pagination";
+import { CASE_PAGE_SIZE } from "@/components/cases/case-list-query";
+import { ListPagination } from "@/components/interaction/list-pagination";
 import type {
 	CasePickerSelection,
 	PickerFilterState,
@@ -34,6 +35,7 @@ export function CasePickerResults({
 		<div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
 			<CaseFilters
 				keyword={filters.kw}
+				moduleId={filters.moduleId}
 				onKeywordChange={filterState.setKeyword}
 				onPriorityChange={filterState.setPriority}
 				onStatusChange={filterState.setStatus}
@@ -56,9 +58,11 @@ export function CasePickerResults({
 					<CasePickerTableSkeleton />
 				)}
 			</div>
-			<CasePagination
+			<ListPagination
+				label="用例分页"
 				onPageChange={filterState.setPage}
 				page={filters.page}
+				pageSize={CASE_PAGE_SIZE}
 				total={total}
 			/>
 		</div>

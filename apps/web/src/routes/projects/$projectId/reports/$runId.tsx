@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { PageTransition } from "@/components/layout/page-transition";
-import { reportLoader } from "@/components/test-runs/report-loader";
+import { submittedReportLoader } from "@/components/reports/submitted-report-loader";
 import { ReportSkeleton } from "@/components/test-runs/report-skeleton";
 import { REPORT_MAIN, ReportView } from "@/components/test-runs/report-view";
 
-/* 从测试报告列表打开的报告。内容与测试任务下的报告页相同，侧栏和路径显示「测试报告」。 */
+/* 从测试报告列表打开的报告。内容与测试任务下的报告页相同，侧栏和路径显示「测试报告」。
+   测试任务没有提交时，转到测试任务下的报告页。 */
 export const Route = createFileRoute("/projects/$projectId/reports/$runId")({
 	component: SubmittedReportPage,
 	head: ({ loaderData }) => ({
@@ -15,7 +16,7 @@ export const Route = createFileRoute("/projects/$projectId/reports/$runId")({
 			},
 		],
 	}),
-	loader: reportLoader,
+	loader: submittedReportLoader,
 	pendingComponent: SubmittedReportPending,
 });
 

@@ -1,11 +1,12 @@
 import { Loader2Icon } from "lucide-react";
 
-import { casePageCount, caseRange } from "@/components/cases/case-list-query";
 import {
-	CasePagination,
-	type CasePaginationProps,
-} from "@/components/cases/case-pagination";
+	CASE_PAGE_SIZE,
+	casePageCount,
+	caseRange,
+} from "@/components/cases/case-list-query";
 import { CASE_LIST_FOOTER_CLASS } from "@/components/cases/case-table-layout";
+import { ListPagination } from "@/components/interaction/list-pagination";
 
 interface CaseListCountProps {
 	page: number;
@@ -42,8 +43,11 @@ function CaseListCount({ page, stale, total }: CaseListCountProps) {
 	);
 }
 
-interface CaseListFooterProps extends CasePaginationProps {
+interface CaseListFooterProps {
+	onPageChange: (page: number) => void;
+	page: number;
 	stale: boolean;
+	total: number;
 }
 
 /** 列表底部：条数和分页。翻页和筛选时一直留在原位。 */
@@ -56,7 +60,13 @@ export function CaseListFooter({
 	return (
 		<div className={CASE_LIST_FOOTER_CLASS}>
 			<CaseListCount page={page} stale={stale} total={total} />
-			<CasePagination onPageChange={onPageChange} page={page} total={total} />
+			<ListPagination
+				label="用例分页"
+				onPageChange={onPageChange}
+				page={page}
+				pageSize={CASE_PAGE_SIZE}
+				total={total}
+			/>
 		</div>
 	);
 }

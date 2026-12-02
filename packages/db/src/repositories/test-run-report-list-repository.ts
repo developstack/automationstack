@@ -3,10 +3,11 @@ import { and, asc, count, desc, eq, getTableColumns } from "drizzle-orm";
 import { db } from "../index";
 import { type TestRun, testRunCases, testRuns } from "../schema/test-runs";
 import { users } from "../schema/users";
+import { clampPage } from "./list-page";
 import { settleAutoSubmitForProject } from "./test-run-auto-submit-repository";
+import { REPORT_PAGE_SIZE } from "./test-run-report-list-constants";
 import {
 	buildSubmittedReportConditions,
-	REPORT_PAGE_SIZE,
 	type SubmittedReportFilter,
 } from "./test-run-report-list-core";
 import {
@@ -47,18 +48,22 @@ async function listReportSubmitters(
 		.orderBy(asc(users.username));
 }
 
-/** 已提交的报告，最近提交的在最前面，每页 REPORT_PAGE_SIZE 条。先结算到期的自动提交。 */
+/**
+ * 已提交的报告，最近提交的在最前面，每页 REPORT_PAGE_SIZE 条。先结算到期的自动提交。
+ * 页码超过最后一页时返回最后一页，返回值中的 page 是实际的页码。
+ */
 export async function listSubmittedReports(
 	projectId: string,
 	filter: SubmittedReportFilter & { page?: number } = {}
 ): Promise<SubmittedReportPage> {
 	await settleAutoSubmitForProject(projectId);
 	const where = and(...buildSubmittedReportConditions(projectId, filter));
-	const page = Math.max(filter.page ?? 1, 1);
 	const [countRow] = await db
 		.select({ value: count() })
 		.from(testRuns)
 		.where(where);
+	const reportCount = countRow?.value ?? 0;
+	const page = clampPage(filter.page, reportCount, REPORT_PAGE_SIZE);
 	const rows = await db
 		.select({
 			...getTableColumns(testRuns),
@@ -94,6 +99,6 @@ export async function listSubmittedReports(
 		page,
 		pageSize: REPORT_PAGE_SIZE,
 		submitters: await listReportSubmitters(projectId),
-		total: countRow?.value ?? 0,
+		total: reportCount,
 	};
 }

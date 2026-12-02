@@ -1,6 +1,6 @@
 import type { TestRunCaseResult } from "@automationstack/db/schema/test-runs";
-import { Link } from "@tanstack/react-router";
 
+import { RunCaseEditButton } from "@/components/test-runs/run-case-edit-button";
 import { RunCaseHeaderActions } from "@/components/test-runs/run-case-header-actions";
 import { RunCaseResultBadge } from "@/components/test-runs/run-case-result-badge";
 import type { RunCaseDetail } from "@/components/test-runs/run-execution-meta";
@@ -31,7 +31,6 @@ export interface RunCaseHeadingProps {
 	editing: boolean;
 	onEdit: (() => void) | null;
 	onReset: () => void;
-	projectId: string;
 	runCase: RunCaseDetail["runCase"];
 	testCase: RunTestCase;
 }
@@ -41,7 +40,6 @@ export function RunCaseHeading({
 	editing,
 	onEdit,
 	onReset,
-	projectId,
 	runCase,
 	testCase,
 }: RunCaseHeadingProps) {
@@ -53,14 +51,7 @@ export function RunCaseHeading({
 						{testCase.name}
 					</h2>
 					<HeadingResultBadge result={runCase.result} />
-					<Link
-						className="shrink-0 text-sm underline-offset-4 hover:underline"
-						params={{ projectId }}
-						search={{ caseId: testCase.id, moduleId: testCase.moduleId }}
-						to="/projects/$projectId"
-					>
-						详情
-					</Link>
+					<RunCaseEditButton caseId={testCase.id} />
 				</div>
 				<RunCaseHeaderActions
 					canConclude={canConclude}

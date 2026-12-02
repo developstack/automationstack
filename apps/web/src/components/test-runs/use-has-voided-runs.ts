@@ -27,5 +27,5 @@ export function useHasVoidedRuns(
 	if (!needed) {
 		return false;
 	}
-	return data === undefined ? undefined : data.length > 0;
+	return data === undefined ? undefined : data.total > 0;
 }

@@ -1,4 +1,4 @@
-import { SYSTEM_SUBMITTER } from "@automationstack/db/repositories/test-run-report-list-core";
+import { SYSTEM_SUBMITTER } from "@automationstack/db/repositories/test-run-report-list-constants";
 import { z } from "zod";
 
 const LOCAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -42,15 +42,25 @@ function startOfNextLocalDay(date: string): Date {
 	return next;
 }
 
+/** 开始日期在结束日期之后时交换两个日期。YYYY-MM-DD 可以按字符串比较。 */
+function orderedDates(
+	from: string | undefined,
+	to: string | undefined
+): [string | undefined, string | undefined] {
+	if (from !== undefined && to !== undefined && from > to) {
+		return [to, from];
+	}
+	return [from, to];
+}
+
 export function reportListInput(projectId: string, search: ReportsSearch) {
+	const [from, to] = orderedDates(search.from, search.to);
 	return {
 		keyword: search.kw,
 		page: search.page,
 		projectId,
-		submittedBefore:
-			search.to === undefined ? undefined : startOfNextLocalDay(search.to),
-		submittedFrom:
-			search.from === undefined ? undefined : startOfLocalDay(search.from),
+		submittedBefore: to === undefined ? undefined : startOfNextLocalDay(to),
+		submittedFrom: from === undefined ? undefined : startOfLocalDay(from),
 		submitter: search.submitter,
 	};
 }

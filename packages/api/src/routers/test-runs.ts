@@ -1,4 +1,5 @@
 import { getTestRunDetail } from "@automationstack/db/repositories/test-run-detail-repository";
+import { TEST_RUN_MAX_PAGE_SIZE } from "@automationstack/db/repositories/test-run-list-constants";
 import {
 	createTestRun,
 	createTestRunFromFailed,
@@ -29,6 +30,8 @@ import { testRunVoidProcedures } from "./test-run-void";
 
 const listTestRunsSchema = z.object({
 	keyword: z.string().optional(),
+	page: z.number().int().min(1).optional(),
+	pageSize: z.number().int().min(1).max(TEST_RUN_MAX_PAGE_SIZE).optional(),
 	projectId: z.uuid(),
 	status: testRunStatusSchema.optional(),
 });
@@ -138,6 +141,8 @@ export const testRunsRouter = {
 		.handler(({ input }) =>
 			listTestRuns(input.projectId, {
 				keyword: input.keyword,
+				page: input.page,
+				pageSize: input.pageSize,
 				status: input.status,
 			})
 		),
