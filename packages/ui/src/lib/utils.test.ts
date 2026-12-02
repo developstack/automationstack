@@ -2,7 +2,17 @@ import { describe, expect, it } from "vitest";
 
 import { cn } from "./utils";
 
-const TYPE_SCALE = ["page-title", "card-title", "body", "caption"] as const;
+const TYPE_SCALE = [
+	"page-title",
+	"card-title",
+	"body",
+	"caption",
+	"kbd-hint",
+	"presence-label",
+	"tree-1",
+	"tree-2",
+	"tree-3",
+] as const;
 
 describe("cn", () => {
 	it.each(TYPE_SCALE)(
