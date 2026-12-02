@@ -59,7 +59,7 @@ interface CaseFiltersProps {
 	/** 有筛选条件时显示「清除筛选」。没有传 onClearFilters 时不显示。 */
 	filtered?: boolean;
 	keyword: string;
-	/** 当前选中的模块。标签筛选只列出这个模块自己的用例的标签。 */
+	/** 当前选中的模块。标签筛选只列出这个模块和它的子模块中用例的标签。 */
 	moduleId: string | undefined;
 	onClearFilters?: () => void;
 	onKeywordChange: (keyword: string) => void;

@@ -109,7 +109,7 @@ export function tagOptionsWithSelected(
 	return [...options, ...missing];
 }
 
-/** 选了模块时只用这个模块自己的用例的标签，不含子模块；没选模块时用项目中全部用例的标签。 */
+/** 选了模块时用这个模块和它的子模块中用例的标签；没选模块时用项目中全部用例的标签。 */
 function useCaseTags(projectId: string, moduleId: string | undefined) {
 	const tagsQuery = useQuery(
 		orpc.cases.listTags.queryOptions({ input: { moduleId, projectId } })
@@ -127,7 +127,7 @@ function useCaseTags(projectId: string, moduleId: string | undefined) {
 }
 
 interface CaseTagFilterProps {
-	/** 当前选中的模块。标签只来自这个模块自己的用例。 */
+	/** 当前选中的模块。标签来自这个模块和它的子模块中的用例。 */
 	moduleId: string | undefined;
 	onChange: (tags: string[]) => void;
 	projectId: string;
