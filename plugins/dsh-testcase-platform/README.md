@@ -38,6 +38,7 @@
 | `delete_cases` | 删除用例。删除操作不能撤销。 |
 | `create_screenshot_upload` | 为一条用例的截图取得上传地址。 |
 | `create_test_run` | 用一组用例新建一个测试任务。 |
+| `add_cases_to_test_run` | 向一个测试任务追加用例。 |
 | `void_test_run` | 作废一个测试任务。 |
 
 工具的权限等于 API token 用户的权限。平台没有默认身份。

@@ -149,7 +149,7 @@ async function loadPriorityStats(
 		})
 		.from(testRunCases)
 		.innerJoin(testCases, eq(testCases.id, testRunCases.caseId))
-		.leftJoin(caseVersions, submittedRunCaseVersionJoin)
+		.leftJoin(caseVersions, submittedRunCaseVersionJoin(runId))
 		.where(eq(testRunCases.runId, runId))
 		.groupBy(runCaseContent.priority)
 		.orderBy(asc(runCaseContent.priority));

@@ -27,6 +27,28 @@ const createTestRunInput = {
 	projectId: z.uuid().describe("Id of the project."),
 };
 
+const ADD_CASES_TO_TEST_RUN_DESCRIPTION =
+	"Add cases (追加用例) to an existing test run, and return the ids of the " +
+	"new run cases, the case ids that were already in the run, and the run. " +
+	"New cases go to the end of the run in the given order and start as " +
+	"untested. A completed run goes back to in_progress. Find existing case ids " +
+	"with search_cases or read_cases. To add new cases, first write them with " +
+	"import_test_cases, then give the caseId values from its created[] result. " +
+	"Duplicate ids are counted once. A case that is already in the run is " +
+	"skipped. Each id must be a case of the run's project; if not, nothing is " +
+	"added and the error lists the bad ids. Submitted and voided runs cannot " +
+	"change. The runId is the last path segment of the run's URL " +
+	"(/projects/<projectId>/test-runs/<runId>). You must be a member of the " +
+	"project.";
+
+const addCasesToTestRunInput = {
+	caseIds: z
+		.array(z.uuid())
+		.min(1)
+		.describe("Ids of the cases to add, in run order."),
+	runId: z.uuid().describe("Id of the test run."),
+};
+
 const VOID_TEST_RUN_DESCRIPTION =
 	"Void (作废) a test run that will not be finished, and return the voided run. " +
 	"A voided run stays in the project as read-only history: no more verdicts, " +
@@ -67,6 +89,19 @@ export function registerTestRunTools(
 					})
 				)
 			)
+	);
+	server.registerTool(
+		"add_cases_to_test_run",
+		{
+			description: ADD_CASES_TO_TEST_RUN_DESCRIPTION,
+			inputSchema: addCasesToTestRunInput,
+		},
+		({ caseIds, runId }) =>
+			safeToolCall(async () => {
+				const { addedRunCaseIds, run, skippedCaseIds } =
+					await client.testRuns.addCases({ caseIds, runId });
+				return jsonResult({ addedRunCaseIds, run, skippedCaseIds });
+			})
 	);
 	server.registerTool(
 		"void_test_run",

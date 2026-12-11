@@ -76,7 +76,7 @@ async function loadRunCaseRows(runId: string) {
 	return await db
 		.select({
 			...getTableColumns(testRunCases),
-			caseCurrentVersion: testCases.currentVersion,
+			caseCurrentVersion: runCaseContent.currentVersion,
 			caseMaintainer: runCaseContent.maintainer,
 			caseModuleId: modules.id,
 			caseModuleName: modules.name,
@@ -85,12 +85,12 @@ async function loadRunCaseRows(runId: string) {
 			casePriority: runCaseContent.priority,
 			caseStatus: runCaseContent.status,
 			caseSteps: runCaseContent.steps,
-			caseUpdatedAt: testCases.updatedAt,
+			caseUpdatedAt: runCaseContent.updatedAt,
 			executedByName: executor.username,
 		})
 		.from(testRunCases)
 		.innerJoin(testCases, eq(testCases.id, testRunCases.caseId))
-		.leftJoin(caseVersions, submittedRunCaseVersionJoin)
+		.leftJoin(caseVersions, submittedRunCaseVersionJoin(runId))
 		.innerJoin(modules, eq(modules.id, runCaseModuleId))
 		.leftJoin(executor, eq(executor.id, testRunCases.executedBy))
 		.where(eq(testRunCases.runId, runId))

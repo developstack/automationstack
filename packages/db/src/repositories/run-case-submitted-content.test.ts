@@ -29,14 +29,24 @@ interface Content {
 	name: string;
 	priority: string;
 	step: string;
+	version: number;
 }
 
+/** 执行时的版本保存的时间，早于用例现在的更新时间。 */
+const TESTED_AT = "2026-01-01T00:00:00.000Z";
+
 /** 执行时的版本（版本 1）和用例现在的内容（版本 2）。 */
-const TESTED: Content = { name: "下单支付", priority: "P1", step: "点击支付" };
+const TESTED: Content = {
+	name: "下单支付",
+	priority: "P1",
+	step: "点击支付",
+	version: 1,
+};
 const LIVE: Content = {
 	name: "下单支付（改）",
 	priority: "P3",
 	step: "点击付款",
+	version: 2,
 };
 
 const stepsOf = (content: Content) => [
@@ -85,9 +95,14 @@ async function seed(db: PGlite): Promise<void> {
 		]
 	);
 	await db.query(
-		`INSERT INTO case_versions (case_id, version, snapshot)
-		VALUES ($1, 1, $2::jsonb), ($1, 2, $3::jsonb)`,
-		[CASE, JSON.stringify(snapshotOf(TESTED)), JSON.stringify(snapshotOf(LIVE))]
+		`INSERT INTO case_versions (case_id, version, snapshot, created_at)
+		VALUES ($1, 1, $2::jsonb, $4), ($1, 2, $3::jsonb, now())`,
+		[
+			CASE,
+			JSON.stringify(snapshotOf(TESTED)),
+			JSON.stringify(snapshotOf(LIVE)),
+			TESTED_AT,
+		]
 	);
 	await db.query(
 		`INSERT INTO test_runs (id, project_id, name, status, submitted_at)
@@ -127,7 +142,7 @@ describe("测试任务中用例的内容：已提交时取执行时的版本", (
 		const detail = await getTestRunDetail(runId);
 		const [item] = detail?.cases ?? [];
 		expect(item?.testCase).toMatchObject({
-			currentVersion: 2,
+			currentVersion: expected.version,
 			name: expected.name,
 			priority: expected.priority,
 			steps: stepsOf(expected),
@@ -136,10 +151,12 @@ describe("测试任务中用例的内容：已提交时取执行时的版本", (
 
 	it("detail: a submitted run takes the nullable fields from the tested version", async () => {
 		const detail = await getTestRunDetail(SUBMITTED_RUN);
-		expect(detail?.cases[0]?.testCase).toMatchObject({
+		const testCase = detail?.cases[0]?.testCase;
+		expect(testCase).toMatchObject({
 			maintainer: "旧维护人",
 			preconditions: "旧前置条件",
 		});
+		expect(testCase?.updatedAt).toEqual(new Date(TESTED_AT));
 	});
 
 	it.each(EXPECTATIONS)(
