@@ -69,10 +69,6 @@ function TestRunListForms({
 	);
 }
 
-/**
- * 按筛选条件载入的测试任务，和项目中有没有已作废的测试任务（见 useHasVoidedRuns）。
- * 列表为空时等这两个查询都返回再显示结果，空列表的说明不会先显示「还没有测试任务」再改变。
- */
 const EMPTY_PAGE = {
 	items: [] as TestRunListItem[],
 	page: 1,
@@ -80,6 +76,10 @@ const EMPTY_PAGE = {
 	total: 0,
 };
 
+/**
+ * 按筛选条件载入的测试任务，和项目中有没有已作废的测试任务（见 useHasVoidedRuns）。
+ * 列表为空时等这两个查询都返回再显示结果，空列表的说明不会先显示「还没有测试任务」再改变。
+ */
 function useTestRunList(projectId: string, search: TestRunsSearch) {
 	const listQuery = useQuery(
 		orpc.testRuns.list.queryOptions({

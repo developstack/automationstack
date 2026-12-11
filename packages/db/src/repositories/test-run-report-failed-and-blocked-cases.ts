@@ -97,7 +97,7 @@ function selectFailedAndBlockedCaseRows(runId: string) {
 		})
 		.from(testRunCases)
 		.innerJoin(testCases, eq(testCases.id, testRunCases.caseId))
-		.leftJoin(caseVersions, submittedRunCaseVersionJoin)
+		.leftJoin(caseVersions, submittedRunCaseVersionJoin(runId))
 		.innerJoin(modules, eq(modules.id, runCaseModuleId))
 		.leftJoin(users, eq(users.id, testRunCases.executedBy))
 		.leftJoin(
