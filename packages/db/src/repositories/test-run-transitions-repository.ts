@@ -9,9 +9,11 @@ import {
 } from "../schema/test-runs";
 import {
 	classifySubmitRejection,
+	evaluateRunUnlockable,
 	evaluateRunVoidable,
 	type RunWriteLock,
 	type SubmitTestRunResult,
+	type UnlockTestRunRejection,
 	type VoidTestRunRejection,
 } from "./test-run-status-core";
 import {
@@ -175,6 +177,51 @@ export function voidTestRun(
 			reason: input.reason,
 			runId: run.id,
 			toStatus: "voided",
+		});
+		return { kind: "ok" as const, run: updated };
+	});
+}
+
+export const UNLOCK_REASON = "管理员解锁";
+
+export type UnlockTestRunResult =
+	| UnlockTestRunRejection
+	| { kind: "ok"; run: TestRun };
+
+/**
+ * 解锁已提交的测试任务：状态回到「已完成」，可以再修改和再提交。权限由调用方检查。
+ * 完成时间改为解锁的时刻，自动提交从这时重新计时；否则下一次读取会立即再次自动提交。
+ */
+export function unlockTestRun(
+	input: RunStatusActionInput
+): Promise<UnlockTestRunResult> {
+	return db.transaction(async (tx) => {
+		const unlockable = evaluateRunUnlockable(
+			await lockTestRun(tx, input.runId)
+		);
+		if (unlockable.kind !== "ok") {
+			return unlockable;
+		}
+		const { run } = unlockable;
+		const [updated] = await tx
+			.update(testRuns)
+			.set({
+				completedAt: new Date(),
+				status: "completed",
+				submittedAt: null,
+				submittedBy: null,
+			})
+			.where(eq(testRuns.id, run.id))
+			.returning();
+		if (!updated) {
+			throw new Error("unlockTestRun: update returned no row");
+		}
+		await tx.insert(testRunEvents).values({
+			actorId: input.actorId,
+			fromStatus: "submitted",
+			reason: UNLOCK_REASON,
+			runId: run.id,
+			toStatus: "completed",
 		});
 		return { kind: "ok" as const, run: updated };
 	});

@@ -44,6 +44,15 @@ export function useVoidTestRun(onDone: () => void) {
 	);
 }
 
+export function useUnlockTestRun(onDone: () => void) {
+	const settle = useSettle(onDone);
+	return useMutation(
+		orpc.testRuns.unlock.mutationOptions({
+			onSuccess: () => settle("测试任务已解锁"),
+		})
+	);
+}
+
 export function useCreateTestRunFromFailed(onDone: () => void) {
 	const settle = useSettle(onDone);
 	return useMutation(

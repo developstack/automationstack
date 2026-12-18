@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { caseContentPatchSchema, importCaseSchema } from "../schemas/case";
+import {
+	caseContentPatchSchema,
+	importCaseSchema,
+	MAX_COLUMN_SCREENSHOTS,
+} from "../schemas/case";
 import {
 	columnScreenshotIds,
 	foreignScreenshotIds,
@@ -36,19 +40,26 @@ describe("columnScreenshotIds / foreignScreenshotIds", () => {
 });
 
 describe("step screenshot schema", () => {
-	const nine = Array.from({ length: 9 }, (_, index) => shot(index));
+	const full = Array.from({ length: MAX_COLUMN_SCREENSHOTS }, (_, index) =>
+		shot(index)
+	);
+	const overLimit = [...full, shot(MAX_COLUMN_SCREENSHOTS)];
 
 	it.each<[string, unknown, boolean]>([
 		["accepts a step without screenshots", step({}), true],
 		[
-			"accepts 9 screenshots in each group",
-			step({ actionScreenshots: nine, expectedScreenshots: nine }),
+			`accepts ${MAX_COLUMN_SCREENSHOTS} screenshots in each group`,
+			step({ actionScreenshots: full, expectedScreenshots: full }),
 			true,
 		],
 		...(["actionScreenshots", "expectedScreenshots"] as const).flatMap(
 			(key) =>
 				[
-					[`rejects 10 ${key}`, step({ [key]: [...nine, shot(9)] }), false],
+					[
+						`rejects ${MAX_COLUMN_SCREENSHOTS + 1} ${key}`,
+						step({ [key]: overLimit }),
+						false,
+					],
 					[
 						`rejects a duplicate id in ${key}`,
 						step({ [key]: [shot(1), shot(1)] }),
@@ -68,9 +79,11 @@ describe("step screenshot schema", () => {
 
 	it("names the group in the error message", () => {
 		const parsed = caseContentPatchSchema.safeParse({
-			steps: [step({ expectedScreenshots: [...nine, shot(9)] })],
+			steps: [step({ expectedScreenshots: overLimit })],
 		});
-		expect(parsed.error?.issues[0]?.message).toBe("每个步骤最多 9 张预期截图");
+		expect(parsed.error?.issues[0]?.message).toBe(
+			`每个步骤最多 ${MAX_COLUMN_SCREENSHOTS} 张预期截图`
+		);
 	});
 
 	it("import keeps both groups as upload tokens, so a missing group keeps the stored screenshots", () => {
@@ -85,9 +98,9 @@ describe("step screenshot schema", () => {
 
 	it.each([
 		[
-			"10 tokens",
-			Array.from({ length: 10 }, (_, n) => `t${n}`),
-			"每个步骤最多 9 张操作截图",
+			`${MAX_COLUMN_SCREENSHOTS + 1} tokens`,
+			Array.from({ length: MAX_COLUMN_SCREENSHOTS + 1 }, (_, n) => `t${n}`),
+			`每个步骤最多 ${MAX_COLUMN_SCREENSHOTS} 张操作截图`,
 		],
 		["a duplicate token", ["t1", "t1"], "操作截图中有重复的上传凭证"],
 		["an empty token", [""], "上传凭证不能为空"],

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { MAX_COLUMN_SCREENSHOTS } from "../schemas/case";
 import { MAX_CASE_IMAGE_BYTES } from "./case-attachment-policy";
 import type { ObjectStorage } from "./object-storage-model";
 import {
@@ -127,9 +128,10 @@ describe("copyStepImagesToCase：把实际附件中的图片复制为用例图�
 		expect(skipped).toBe(0);
 	});
 
-	it("copies at most 9 images and counts the rest as skipped", async () => {
-		const items = Array.from({ length: 11 }, (_, index) =>
-			attachment(`${index}.png`)
+	it(`copies at most ${MAX_COLUMN_SCREENSHOTS} images and counts the rest as skipped`, async () => {
+		const items = Array.from(
+			{ length: MAX_COLUMN_SCREENSHOTS + 2 },
+			(_, index) => attachment(`${index}.png`)
 		);
 		const storage = fakeStorage(filesFor(items));
 		const { images, skipped } = await copyStepImagesToCase(
@@ -137,10 +139,10 @@ describe("copyStepImagesToCase：把实际附件中的图片复制为用例图�
 			sourceOf(items)
 		);
 		expect(images.map((image) => image.fileName)).toEqual(
-			items.slice(0, 9).map((item) => item.fileName)
+			items.slice(0, MAX_COLUMN_SCREENSHOTS).map((item) => item.fileName)
 		);
 		expect(skipped).toBe(2);
-		expect(storage.writeObject).toHaveBeenCalledTimes(9);
+		expect(storage.writeObject).toHaveBeenCalledTimes(MAX_COLUMN_SCREENSHOTS);
 	});
 
 	it("skips a source file that is no longer in storage", async () => {

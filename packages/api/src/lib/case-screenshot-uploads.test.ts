@@ -229,7 +229,7 @@ describe("resolveColumnScreenshotUploads：把截图中的上传凭证换成用�
 		const tokens = await Promise.all(
 			Array.from({ length: 201 }, (_, n) => token(n))
 		);
-		// 每个步骤两组截图都放满 9 张，12 个步骤可以放 216 张
+		// 每个步骤两组截图各放 9 张，没有超过每组的上限；12 个步骤可以放 216 张
 		const steps = Array.from({ length: 12 }, (_, index) =>
 			step(`s${index}`, {
 				actionScreenshots: tokens.slice(index * 18, index * 18 + 9),

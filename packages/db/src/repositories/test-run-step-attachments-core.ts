@@ -1,7 +1,7 @@
 import type { CaseStep } from "../schema/test-cases";
 
 /** 一个步骤最多的实际附件数量。服务端和 web 共用。 */
-export const MAX_STEP_ATTACHMENTS = 9;
+export const MAX_STEP_ATTACHMENTS = 20;
 
 export type StepAttachmentRejection =
 	| { kind: "step-attachment-limit"; max: number }

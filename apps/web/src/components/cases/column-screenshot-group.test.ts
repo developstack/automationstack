@@ -1,4 +1,5 @@
 import { buildCaseAttachmentRef } from "@automationstack/api/lib/case-attachment-ref";
+import { MAX_COLUMN_SCREENSHOTS } from "@automationstack/api/schemas/case";
 import { describe, expect, it } from "vitest";
 
 import { buildCaseUploadingRef } from "@/components/cases/case-upload-placeholder";
@@ -52,11 +53,11 @@ describe("planScreenshotAdd：浏览器端先检查类型、大小和每组的�
 	it.each([
 		["accepts images below the limit", 0, [image("a.png")], 1, null],
 		[
-			"accepts only up to 9 in the group",
-			8,
+			`accepts only up to ${MAX_COLUMN_SCREENSHOTS} in the group`,
+			MAX_COLUMN_SCREENSHOTS - 1,
 			[image("a.png"), image("b.png")],
 			1,
-			"每个步骤最多 9 张操作截图，1 张没有加入",
+			`每个步骤最多 ${MAX_COLUMN_SCREENSHOTS} 张操作截图，1 张没有加入`,
 		],
 		[
 			"rejects a file that is not an image",

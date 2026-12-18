@@ -123,3 +123,24 @@ export function classifySubmitRejection(
 	}
 	return { kind: "invalid-status", status: run.status };
 }
+
+export type UnlockTestRunRejection =
+	| RunVoided
+	| { kind: "not-found" }
+	| { kind: "not-submitted"; status: TestRunStatus };
+
+/** 只有已提交的测试任务可以解锁。权限（只有管理员）由调用方检查。 */
+export function evaluateRunUnlockable(
+	run: TestRun | undefined
+): RunWritableOk | UnlockTestRunRejection {
+	if (!run) {
+		return { kind: "not-found" };
+	}
+	if (run.voidedAt !== null) {
+		return { kind: "voided", voidedAt: run.voidedAt };
+	}
+	if (run.submittedAt === null) {
+		return { kind: "not-submitted", status: run.status };
+	}
+	return { kind: "ok", run };
+}

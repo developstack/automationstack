@@ -1,3 +1,4 @@
+import { MAX_STEP_ATTACHMENTS } from "@automationstack/db/repositories/test-run-step-attachments-core";
 import type { CaseStep } from "@automationstack/db/schema/test-cases";
 import type { TestRunStepResult } from "@automationstack/db/schema/test-runs";
 import {
@@ -210,9 +211,10 @@ describe("实际结果一栏中的实际附件", () => {
 		expect(vi.mocked(toast.error).mock.calls[0]?.[0]).toContain("动图.gif");
 	});
 
-	it("uploads only up to 9 actual attachments on a step and tells how many files were left out", () => {
-		const list = Array.from({ length: 7 }, (_unused, index) =>
-			saved(`s${index}`, "s2")
+	it(`uploads only up to ${MAX_STEP_ATTACHMENTS} actual attachments on a step and tells how many files were left out`, () => {
+		const list = Array.from(
+			{ length: MAX_STEP_ATTACHMENTS - 2 },
+			(_unused, index) => saved(`s${index}`, "s2")
 		);
 		const value = renderStep({
 			list,
@@ -227,13 +229,13 @@ describe("实际结果一栏中的实际附件", () => {
 			stepId: "s2",
 		});
 		expect(toast.error).toHaveBeenCalledWith(
-			"一个步骤最多 9 个实际附件，2 个文件没有上传"
+			`一个步骤最多 ${MAX_STEP_ATTACHMENTS} 个实际附件，2 个文件没有上传`
 		);
 	});
 
-	it("hides the 「+」 button when a step has 9 actual attachments", () => {
+	it(`hides the 「+」 button when a step has ${MAX_STEP_ATTACHMENTS} actual attachments`, () => {
 		renderStep({
-			list: Array.from({ length: 9 }, (_unused, index) =>
+			list: Array.from({ length: MAX_STEP_ATTACHMENTS }, (_unused, index) =>
 				saved(`s${index}`, "s2")
 			),
 		});

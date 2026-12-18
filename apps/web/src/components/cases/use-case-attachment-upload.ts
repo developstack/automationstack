@@ -9,7 +9,7 @@ import { client, orpc } from "@/utils/orpc";
 
 export const CASE_FALLBACK_FILE_NAME = "粘贴的图片";
 
-const MAX_FILES_PER_BATCH = 10;
+const MAX_FILES_PER_BATCH = 20;
 
 export function isStorageUnavailableError(error: unknown): boolean {
 	return error instanceof ORPCError && error.code === "PRECONDITION_FAILED";

@@ -4,6 +4,7 @@ import type { TestRun } from "../schema/test-runs";
 import {
 	classifySubmitRejection,
 	deriveRunStatusSteps,
+	evaluateRunUnlockable,
 	evaluateRunVoidable,
 	evaluateRunWritable,
 } from "./test-run-status-core";
@@ -173,5 +174,36 @@ describe("classifySubmitRejection", () => {
 
 	it("测试任务已被删时返回 not-found", () => {
 		expect(classifySubmitRejection(undefined)).toEqual({ kind: "not-found" });
+	});
+});
+
+describe("evaluateRunUnlockable", () => {
+	const SUBMITTED_AT = new Date("2026-08-20T08:00:00Z");
+
+	it("已提交的测试任务可以解锁", () => {
+		const run = makeRun({ status: "submitted", submittedAt: SUBMITTED_AT });
+		expect(evaluateRunUnlockable(run)).toEqual({ kind: "ok", run });
+	});
+
+	it.each(["completed", "in_progress"] as const)(
+		"%s：没有提交，不能解锁，回带当前状态",
+		(status) => {
+			expect(evaluateRunUnlockable(makeRun({ status }))).toEqual({
+				kind: "not-submitted",
+				status,
+			});
+		}
+	);
+
+	it("已作废的测试任务按写锁拒绝", () => {
+		const run = makeRun({ status: "voided", voidedAt: VOIDED_AT });
+		expect(evaluateRunUnlockable(run)).toEqual({
+			kind: "voided",
+			voidedAt: VOIDED_AT,
+		});
+	});
+
+	it("测试任务不存在时返回 not-found", () => {
+		expect(evaluateRunUnlockable(undefined)).toEqual({ kind: "not-found" });
 	});
 });

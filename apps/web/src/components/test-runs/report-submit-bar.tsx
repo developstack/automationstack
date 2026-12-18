@@ -8,6 +8,7 @@ import {
 	type TestRunReportView,
 } from "@/components/test-runs/report-meta";
 import { ReportSubmitConfirmDialog } from "@/components/test-runs/report-submit-confirm-dialog";
+import { ReportUnlockButton } from "@/components/test-runs/report-unlock-button";
 import { useSubmitTestRun } from "@/components/test-runs/use-test-run-mutations";
 import { useCloseOnDismiss } from "@/components/use-close-on-dismiss";
 
@@ -34,8 +35,9 @@ function SubmittedBar({ report }: { report: TestRunReportView }) {
 			<LockIcon aria-hidden="true" className={ICON_CLASS} />
 			<span>{`已于 ${formatDateTime(run.submittedAt)} ${actor}，报告已锁定。`}</span>
 			<span className="text-xs">
-				结论、说明、附件均不可再修改；要继续测试请新建重测任务。
+				结论、说明、附件均不可再修改；要继续测试请新建重测任务，或请管理员解锁。
 			</span>
+			<ReportUnlockButton runId={run.id} runName={run.name} />
 		</div>
 	);
 }

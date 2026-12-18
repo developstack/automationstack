@@ -26,9 +26,11 @@ function RowActionsTrigger({ runName }: { runName: string }) {
 export interface TestRunRowActionsMenuProps {
 	canEdit: boolean;
 	canRetest: boolean;
+	canUnlock: boolean;
 	canVoid: boolean;
 	onEdit: () => void;
 	onRetest: () => void;
+	onUnlock: () => void;
 	onVoid: () => void;
 	runName: string;
 }
@@ -45,6 +47,9 @@ export function TestRunRowActionsMenu(props: TestRunRowActionsMenuProps) {
 					<DropdownMenuItem onClick={props.onRetest}>
 						从失败用例创建
 					</DropdownMenuItem>
+				) : null}
+				{props.canUnlock ? (
+					<DropdownMenuItem onClick={props.onUnlock}>解锁</DropdownMenuItem>
 				) : null}
 				{props.canVoid ? (
 					<DropdownMenuItem onClick={props.onVoid} variant="destructive">

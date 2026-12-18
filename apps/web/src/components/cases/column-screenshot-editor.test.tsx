@@ -1,4 +1,5 @@
 import { buildCaseAttachmentRef } from "@automationstack/api/lib/case-attachment-ref";
+import { MAX_COLUMN_SCREENSHOTS } from "@automationstack/api/schemas/case";
 import type { CaseStep } from "@automationstack/db/schema/test-cases";
 import {
 	fireEvent,
@@ -110,7 +111,10 @@ describe("步骤编辑：操作截图和预期截图", () => {
 		[
 			"the group is full",
 			{
-				actionScreenshots: Array.from({ length: 9 }, (_, index) => shot(index)),
+				actionScreenshots: Array.from(
+					{ length: MAX_COLUMN_SCREENSHOTS },
+					(_, index) => shot(index)
+				),
 			},
 			{},
 		],

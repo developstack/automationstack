@@ -1,3 +1,4 @@
+import { MAX_STEP_ATTACHMENTS } from "@automationstack/db/repositories/test-run-step-attachments-core";
 import { call } from "@orpc/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -149,9 +150,9 @@ describe("testRunAttachments：每个步骤的实际附件", () => {
 	it.each([
 		[{ kind: "unknown-step" }, "BAD_REQUEST", "这个步骤不属于该用例"],
 		[
-			{ kind: "step-attachment-limit", max: 9 },
+			{ kind: "step-attachment-limit", max: MAX_STEP_ATTACHMENTS },
 			"BAD_REQUEST",
-			"一个步骤最多 9 个实际附件",
+			`一个步骤最多 ${MAX_STEP_ATTACHMENTS} 个实际附件`,
 		],
 		[{ kind: "locked", submittedAt: SUBMITTED_AT }, "CONFLICT", "提交并锁定"],
 		[{ kind: "voided", voidedAt: SUBMITTED_AT }, "CONFLICT", "已作废"],
@@ -183,7 +184,10 @@ describe("testRunAttachments：每个步骤的实际附件", () => {
 
 	it.each([
 		[{ kind: "unknown-step" }, "BAD_REQUEST"],
-		[{ kind: "step-attachment-limit", max: 9 }, "BAD_REQUEST"],
+		[
+			{ kind: "step-attachment-limit", max: MAX_STEP_ATTACHMENTS },
+			"BAD_REQUEST",
+		],
 		[{ kind: "locked", submittedAt: SUBMITTED_AT }, "CONFLICT"],
 	])(
 		"keeps the stored object, which can belong to a registered attachment, when register is rejected with %j",
