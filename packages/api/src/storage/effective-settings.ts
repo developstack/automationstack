@@ -2,7 +2,16 @@ import type { StorageSettingsRow } from "@automationstack/db/schema/storage-sett
 import { env, isR2Configured } from "@automationstack/env/server";
 
 import { NO_SECRET, openSecret } from "../settings/secrets";
-import type { EffectiveStorageSettings } from "./settings-model";
+import type { EffectiveStorageSettings, OssSettings } from "./settings-model";
+
+/** OSS 只能在存储设置页面配置，没有环境变量。 */
+const NO_OSS: OssSettings = {
+	accessKeyId: null,
+	accessKeySecret: NO_SECRET,
+	bucket: null,
+	publicBaseUrl: null,
+	region: null,
+};
 
 function envEndpoint(): string | null {
 	if (env.R2_ENDPOINT) {
@@ -23,6 +32,7 @@ export function storageSettingsFromEnv(): EffectiveStorageSettings {
 	return {
 		backend: isR2Configured() ? "r2" : "local",
 		credentialProblem: null,
+		oss: NO_OSS,
 		r2: {
 			accessKeyId: env.R2_ACCESS_KEY_ID ?? null,
 			bucket: env.R2_BUCKET ?? null,
@@ -42,9 +52,17 @@ export async function storageSettingsFromRow(
 	row: StorageSettingsRow
 ): Promise<EffectiveStorageSettings> {
 	const secret = await openSecret(row.r2SecretAccessKeyCipher);
+	const ossSecret = await openSecret(row.ossAccessKeySecretCipher);
 	return {
 		backend: row.backend,
-		credentialProblem: secret.problem,
+		credentialProblem: secret.problem ?? ossSecret.problem,
+		oss: {
+			accessKeyId: row.ossAccessKeyId,
+			accessKeySecret: ossSecret.secret,
+			bucket: row.ossBucket,
+			publicBaseUrl: row.ossPublicBaseUrl,
+			region: row.ossRegion,
+		},
 		r2: {
 			accessKeyId: row.r2AccessKeyId,
 			bucket: row.r2Bucket,

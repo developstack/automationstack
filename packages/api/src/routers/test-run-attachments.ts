@@ -121,7 +121,7 @@ export const testRunAttachmentsRouter = {
 				rejectAttachmentWrite(prepared, errors, "用例行不存在");
 			}
 			const storageKey = buildAttachmentStorageKey(prepared.scope, input);
-			const uploadUrl = await storage.presignUpload(storageKey, {
+			const uploadUrl = await storage.uploads.presignUpload(storageKey, {
 				contentLength: input.sizeBytes,
 				contentType: input.contentType,
 			});
@@ -142,7 +142,7 @@ export const testRunAttachmentsRouter = {
 				{
 					kind: input.kind,
 					scope: prepared.scope,
-					storage,
+					storage: storage.uploads,
 					storageKey: input.storageKey,
 				},
 				errors
@@ -157,6 +157,7 @@ export const testRunAttachmentsRouter = {
 				runCaseId: input.runCaseId,
 				sizeBytes: verified.sizeBytes,
 				stepId: input.stepId,
+				storageBackend: storage.uploadBackend,
 				storageKey: input.storageKey,
 			});
 			if (result.kind === "invalid-storage-key") {
@@ -186,7 +187,7 @@ export const testRunAttachmentsRouter = {
 			if (result.kind !== "removed") {
 				rejectAttachmentWrite(result, errors, "附件不存在");
 			}
-			await storage.remove(result.attachment.storageKey);
+			await storage.remove(result.attachment);
 			publishInvalidate({
 				action: "update",
 				context,

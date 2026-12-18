@@ -28,7 +28,7 @@ vi.mock("@automationstack/db/repositories/project-scope-repository", () => ({
 	getProjectIdByCaseId: mocks.getProjectIdByCaseId,
 }));
 vi.mock("../lib/object-storage", () => ({
-	getObjectStorage: () => ({ presignUpload: mocks.presignUpload }),
+	getObjectStorage: () => ({ uploads: { presignUpload: mocks.presignUpload } }),
 }));
 
 const PROJECT_ID = "55555555-5555-4555-8555-555555555555";

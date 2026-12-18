@@ -1,25 +1,23 @@
 import type { StorageSettingsView } from "@automationstack/api/storage/settings-view";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useCallback, useState } from "react";
+import {
+	type Dispatch,
+	type FormEvent,
+	type SetStateAction,
+	useCallback,
+	useState,
+} from "react";
 import { toast } from "sonner";
 
 import {
 	hasStorageSettingsError,
 	initialStorageSettingsValues,
-	type StorageSettingsFieldErrors,
+	NO_STORAGE_SETTINGS_ERRORS,
 	type StorageSettingsFormValues,
 	toStorageSettingsSaveInput,
 	validateStorageSettingsForm,
 } from "@/components/storage-settings/storage-settings-form-values";
 import { orpc } from "@/utils/orpc";
-
-const NO_ERRORS: StorageSettingsFieldErrors = {
-	publicBaseUrl: null,
-	r2AccessKeyId: null,
-	r2Bucket: null,
-	r2Endpoint: null,
-	r2SecretAccessKey: null,
-};
 
 const FALLBACK_SAVE_ERROR = "保存失败，请稍后重试";
 
@@ -48,6 +46,31 @@ function useSaveStorageSettings(callbacks: {
 	);
 }
 
+/** 「清空已保存的密钥」的两个开关。打开时清除这个密钥字段中填写的值。 */
+function useClearSecretToggles(
+	setValues: Dispatch<SetStateAction<StorageSettingsFormValues>>
+) {
+	const toggleClearSecretAccessKey = useCallback(
+		() =>
+			setValues((current) => ({
+				...current,
+				clearSecretAccessKey: !current.clearSecretAccessKey,
+				r2SecretAccessKey: "",
+			})),
+		[setValues]
+	);
+	const toggleClearOssAccessKeySecret = useCallback(
+		() =>
+			setValues((current) => ({
+				...current,
+				clearOssAccessKeySecret: !current.clearOssAccessKeySecret,
+				ossAccessKeySecret: "",
+			})),
+		[setValues]
+	);
+	return { toggleClearOssAccessKeySecret, toggleClearSecretAccessKey };
+}
+
 export function useStorageSettingsForm(view: StorageSettingsView) {
 	const [values, setValues] = useState<StorageSettingsFormValues>(() =>
 		initialStorageSettingsValues(view)
@@ -69,15 +92,7 @@ export function useStorageSettingsForm(view: StorageSettingsView) {
 			setValues((current) => ({ ...current, ...next })),
 		[]
 	);
-	const toggleClearSecretAccessKey = useCallback(
-		() =>
-			setValues((current) => ({
-				...current,
-				clearSecretAccessKey: !current.clearSecretAccessKey,
-				r2SecretAccessKey: "",
-			})),
-		[]
-	);
+	const toggles = useClearSecretToggles(setValues);
 	const handleSubmit = useCallback(
 		(event: FormEvent<HTMLFormElement>) => {
 			event.preventDefault();
@@ -91,12 +106,12 @@ export function useStorageSettingsForm(view: StorageSettingsView) {
 	);
 
 	return {
-		errors: submitted ? errors : NO_ERRORS,
+		errors: submitted ? errors : NO_STORAGE_SETTINGS_ERRORS,
 		handleSubmit,
 		patch,
 		pending: save.isPending,
 		problem,
-		toggleClearSecretAccessKey,
+		...toggles,
 		values,
 	};
 }

@@ -1,6 +1,6 @@
 import type { R2Connection } from "../storage/settings-model";
 import { caseImageDownloadUrl } from "./case-image-url";
-import type { ObjectStorage } from "./object-storage-model";
+import type { ObjectBackend } from "./object-storage-model";
 import {
 	createR2Client,
 	headR2Object,
@@ -12,7 +12,7 @@ import {
 } from "./r2-operations";
 
 /** Cloudflare R2 中的对象存储。连接参数来自存储设置（页面配置或环境变量）。 */
-export function createR2Storage(connection: R2Connection): ObjectStorage {
+export function createR2Storage(connection: R2Connection): ObjectBackend {
 	const client = createR2Client(connection);
 	const { bucket } = connection;
 	const presignDownload = (storageKey: string) =>

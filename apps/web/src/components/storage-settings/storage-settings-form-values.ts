@@ -1,4 +1,8 @@
-import type { SaveStorageSettingsInput } from "@automationstack/api/storage/settings-input";
+import {
+	OSS_BUCKET_PATTERN,
+	OSS_REGION_PATTERN,
+	type SaveStorageSettingsInput,
+} from "@automationstack/api/storage/settings-input";
 import type { StorageSettingsView } from "@automationstack/api/storage/settings-view";
 
 import { formatDateTime } from "@/components/cases/case-meta";
@@ -7,8 +11,16 @@ export type StorageBackendValue = StorageSettingsView["backend"];
 
 export interface StorageSettingsFormValues {
 	backend: StorageBackendValue;
-	/** 为 true 时，保存会清空已保存的 Secret Access Key。 */
+	/** 为 true 时，保存会清空已保存的 OSS AccessKey Secret。 */
+	clearOssAccessKeySecret: boolean;
+	/** 为 true 时，保存会清空已保存的 R2 Secret Access Key。 */
 	clearSecretAccessKey: boolean;
+	ossAccessKeyId: string;
+	/** 新的 OSS AccessKey Secret。为空表示保留已保存的值。 */
+	ossAccessKeySecret: string;
+	ossBucket: string;
+	ossPublicBaseUrl: string;
+	ossRegion: string;
 	publicBaseUrl: string;
 	r2AccessKeyId: string;
 	r2Bucket: string;
@@ -17,16 +29,33 @@ export interface StorageSettingsFormValues {
 	r2SecretAccessKey: string;
 }
 
-export interface StorageSettingsFieldErrors {
-	publicBaseUrl: string | null;
-	r2AccessKeyId: string | null;
-	r2Bucket: string | null;
-	r2Endpoint: string | null;
-	r2SecretAccessKey: string | null;
-}
+/** 表单中可以填写文字的字段。 */
+export type StorageTextFieldName = Exclude<
+	keyof StorageSettingsFormValues,
+	"backend" | "clearOssAccessKeySecret" | "clearSecretAccessKey"
+>;
+
+export type StorageSettingsFieldErrors = Record<
+	StorageTextFieldName,
+	string | null
+>;
+
+export const NO_STORAGE_SETTINGS_ERRORS: StorageSettingsFieldErrors = {
+	ossAccessKeyId: null,
+	ossAccessKeySecret: null,
+	ossBucket: null,
+	ossPublicBaseUrl: null,
+	ossRegion: null,
+	publicBaseUrl: null,
+	r2AccessKeyId: null,
+	r2Bucket: null,
+	r2Endpoint: null,
+	r2SecretAccessKey: null,
+};
 
 export const BACKEND_LABELS: Record<StorageBackendValue, string> = {
 	local: "服务器本地",
+	oss: "阿里云 OSS",
 	r2: "Cloudflare R2",
 };
 
@@ -45,7 +74,13 @@ export function initialStorageSettingsValues(
 ): StorageSettingsFormValues {
 	return {
 		backend: view.backend,
+		clearOssAccessKeySecret: false,
 		clearSecretAccessKey: false,
+		ossAccessKeyId: view.ossAccessKeyId ?? "",
+		ossAccessKeySecret: "",
+		ossBucket: view.ossBucket ?? "",
+		ossPublicBaseUrl: view.ossPublicBaseUrl ?? "",
+		ossRegion: view.ossRegion ?? "",
 		publicBaseUrl: view.publicBaseUrl ?? "",
 		r2AccessKeyId: view.r2AccessKeyId ?? "",
 		r2Bucket: view.r2Bucket ?? "",
@@ -60,12 +95,13 @@ function nullIfBlank(value: string): string | null {
 }
 
 function secretUpdate(
-	values: StorageSettingsFormValues
+	newValue: string,
+	clear: boolean
 ): SaveStorageSettingsInput["r2SecretAccessKey"] {
-	if (values.clearSecretAccessKey) {
+	if (clear) {
 		return { kind: "clear" };
 	}
-	const value = values.r2SecretAccessKey.trim();
+	const value = newValue.trim();
 	return value === "" ? { kind: "keep" } : { kind: "set", value };
 }
 
@@ -74,11 +110,22 @@ export function toStorageSettingsSaveInput(
 ): SaveStorageSettingsInput {
 	return {
 		backend: values.backend,
+		ossAccessKeyId: nullIfBlank(values.ossAccessKeyId),
+		ossAccessKeySecret: secretUpdate(
+			values.ossAccessKeySecret,
+			values.clearOssAccessKeySecret
+		),
+		ossBucket: nullIfBlank(values.ossBucket),
+		ossPublicBaseUrl: nullIfBlank(values.ossPublicBaseUrl),
+		ossRegion: nullIfBlank(values.ossRegion),
 		publicBaseUrl: nullIfBlank(values.publicBaseUrl),
 		r2AccessKeyId: nullIfBlank(values.r2AccessKeyId),
 		r2Bucket: nullIfBlank(values.r2Bucket),
 		r2Endpoint: nullIfBlank(values.r2Endpoint),
-		r2SecretAccessKey: secretUpdate(values),
+		r2SecretAccessKey: secretUpdate(
+			values.r2SecretAccessKey,
+			values.clearSecretAccessKey
+		),
 	};
 }
 
@@ -96,32 +143,77 @@ function urlError(value: string): string | null {
 		: "必须是 http 或 https 地址";
 }
 
+function patternError(
+	value: string,
+	pattern: RegExp,
+	message: string
+): string | null {
+	const trimmed = value.trim();
+	return trimmed === "" || pattern.test(trimmed) ? null : message;
+}
+
+/** 选择的存储的连接字段必须填写。 */
 function requiredError(
 	values: StorageSettingsFormValues,
+	backend: StorageBackendValue,
 	value: string
 ): string | null {
-	return values.backend === "r2" && value.trim() === "" ? "必须填写" : null;
+	return values.backend === backend && value.trim() === "" ? "必须填写" : null;
+}
+
+function secretMissing(
+	values: StorageSettingsFormValues,
+	backend: StorageBackendValue,
+	secret: { clear: boolean; stored: boolean; value: string }
+): string | null {
+	const missing =
+		values.backend === backend &&
+		secret.value.trim() === "" &&
+		(secret.clear || !secret.stored);
+	return missing ? "必须填写" : null;
 }
 
 /**
- * 页面中的检查。服务端做相同的检查，并在保存前测试 R2 的连接。
- * 存储方式是本地时，R2 的字段可以不填。
+ * 页面中的检查。服务端做相同的检查，并在保存前测试远程存储的连接。
+ * 没有选择的存储的字段可以不填。
  */
 export function validateStorageSettingsForm(
 	values: StorageSettingsFormValues,
 	view: StorageSettingsView
 ): StorageSettingsFieldErrors {
-	const secretMissing =
-		values.backend === "r2" &&
-		values.r2SecretAccessKey.trim() === "" &&
-		(values.clearSecretAccessKey || !view.hasSecretAccessKey);
 	return {
+		ossAccessKeyId: requiredError(values, "oss", values.ossAccessKeyId),
+		ossAccessKeySecret: secretMissing(values, "oss", {
+			clear: values.clearOssAccessKeySecret,
+			stored: view.hasOssAccessKeySecret,
+			value: values.ossAccessKeySecret,
+		}),
+		ossBucket:
+			requiredError(values, "oss", values.ossBucket) ??
+			patternError(
+				values.ossBucket,
+				OSS_BUCKET_PATTERN,
+				"只能包含小写字母、数字和短划线，长度 3 到 63 个字符"
+			),
+		ossPublicBaseUrl: urlError(values.ossPublicBaseUrl),
+		ossRegion:
+			requiredError(values, "oss", values.ossRegion) ??
+			patternError(
+				values.ossRegion,
+				OSS_REGION_PATTERN,
+				"填写地域 ID，例如 cn-hangzhou"
+			),
 		publicBaseUrl: urlError(values.publicBaseUrl),
-		r2AccessKeyId: requiredError(values, values.r2AccessKeyId),
-		r2Bucket: requiredError(values, values.r2Bucket),
+		r2AccessKeyId: requiredError(values, "r2", values.r2AccessKeyId),
+		r2Bucket: requiredError(values, "r2", values.r2Bucket),
 		r2Endpoint:
-			requiredError(values, values.r2Endpoint) ?? urlError(values.r2Endpoint),
-		r2SecretAccessKey: secretMissing ? "必须填写" : null,
+			requiredError(values, "r2", values.r2Endpoint) ??
+			urlError(values.r2Endpoint),
+		r2SecretAccessKey: secretMissing(values, "r2", {
+			clear: values.clearSecretAccessKey,
+			stored: view.hasSecretAccessKey,
+			value: values.r2SecretAccessKey,
+		}),
 	};
 }
 

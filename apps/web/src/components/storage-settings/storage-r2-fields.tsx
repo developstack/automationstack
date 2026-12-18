@@ -10,12 +10,8 @@ import { SettingsTextField } from "@/components/settings/settings-text-field";
 import type {
 	StorageSettingsFieldErrors,
 	StorageSettingsFormValues,
+	StorageTextFieldName as TextFieldName,
 } from "@/components/storage-settings/storage-settings-form-values";
-
-type TextFieldName = Exclude<
-	keyof StorageSettingsFormValues,
-	"backend" | "clearSecretAccessKey"
->;
 
 export interface StorageR2FieldsProps {
 	errors: StorageSettingsFieldErrors;

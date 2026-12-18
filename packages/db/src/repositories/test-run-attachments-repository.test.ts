@@ -90,6 +90,7 @@ function upload(
 		runCaseId: RUN_CASE,
 		sizeBytes: 1024,
 		stepId: "s1",
+		storageBackend: "oss",
 		storageKey: `test-runs/${PROJECT}/${RUN}/${RUN_CASE}/screenshot-${uploads}.png`,
 		...overrides,
 	};

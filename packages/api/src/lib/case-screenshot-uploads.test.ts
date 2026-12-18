@@ -6,7 +6,11 @@ import {
 	resolveColumnScreenshotUploads,
 	type ScreenshotUploadContext,
 } from "./case-screenshot-uploads";
-import { createStore, VALID_HEAD } from "./object-store-fixtures";
+import {
+	createStore,
+	uploadTargetOf,
+	VALID_HEAD,
+} from "./object-store-fixtures";
 
 const SECRET = "test-session-secret-0123456789abcdef";
 const NOW = Date.parse("2026-10-18T08:00:00Z");
@@ -63,7 +67,7 @@ function context(
 		now: NOW,
 		projectId: PROJECT,
 		secret: SECRET,
-		storage: createStore(),
+		storage: uploadTargetOf(createStore()),
 		userId: USER,
 		...overrides,
 	};
@@ -79,7 +83,10 @@ describe("resolveColumnScreenshotUploads：把截图中的上传凭证换成用�
 	])("does nothing for %s", async (_name, steps) => {
 		const storage = createStore();
 		expect(
-			await resolveColumnScreenshotUploads(steps, context({ storage }))
+			await resolveColumnScreenshotUploads(
+				steps,
+				context({ storage: uploadTargetOf(storage) })
+			)
 		).toEqual({ kind: "none" });
 		expect(storage.calls).toEqual([]);
 	});
@@ -93,7 +100,7 @@ describe("resolveColumnScreenshotUploads：把截图中的上传凭证换成用�
 				step("s2", { expectedScreenshots: [one] }),
 				step("s3"),
 			],
-			context({ storage })
+			context({ storage: uploadTargetOf(storage) })
 		);
 		expect(result).toEqual({
 			attachments: [2, 1].map((n) => ({
@@ -102,6 +109,7 @@ describe("resolveColumnScreenshotUploads：把截图中的上传凭证换成用�
 				fileName: `${n}.png`,
 				id: attachmentId(n),
 				sizeBytes: VALID_HEAD.contentLength,
+				storageBackend: "local",
 				storageKey: keyOf(n),
 			})),
 			caseId: CASE,
@@ -160,36 +168,50 @@ describe("resolveColumnScreenshotUploads：把截图中的上传凭证换成用�
 		[
 			"a file that was never uploaded",
 			() => token(1),
-			{ storage: createStore(null) },
+			{ storage: uploadTargetOf(createStore(null)) },
 			"步骤 s1 的预期截图：截图文件不存在：上传没有完成，或上传地址已过期。请重新取得上传地址并上传",
 		],
 		[
 			"an uploaded file of a type that is not allowed",
 			() => token(1),
-			{ storage: createStore({ contentLength: 1, contentType: "image/gif" }) },
+			{
+				storage: uploadTargetOf(
+					createStore({ contentLength: 1, contentType: "image/gif" })
+				),
+			},
 			"步骤 s1 的预期截图：用例贴图不支持实际上传的 image/gif，允许的类型：image/png, image/jpeg, image/webp",
 		],
 		[
 			"an uploaded file larger than 10 MB",
 			() => token(1),
 			{
-				storage: createStore({
-					contentLength: 10 * 1024 * 1024 + 1,
-					contentType: "image/png",
-				}),
+				storage: uploadTargetOf(
+					createStore({
+						contentLength: 10 * 1024 * 1024 + 1,
+						contentType: "image/png",
+					})
+				),
 			},
 			"步骤 s1 的预期截图：实际上传的图片 10485761 字节，超过上限 10485760 字节",
 		],
 		[
 			"an uploaded file of another size than declared",
 			() => token(1),
-			{ storage: createStore({ ...VALID_HEAD, contentLength: 2048 }) },
+			{
+				storage: uploadTargetOf(
+					createStore({ ...VALID_HEAD, contentLength: 2048 })
+				),
+			},
 			"步骤 s1 的预期截图：实际上传的文件与取得上传地址时声明的不同（声明 image/png、1024 字节，实际 image/png、2048 字节）。请重新取得上传地址并上传",
 		],
 		[
 			"an uploaded file of another type than declared",
 			() => token(1),
-			{ storage: createStore({ ...VALID_HEAD, contentType: "image/webp" }) },
+			{
+				storage: uploadTargetOf(
+					createStore({ ...VALID_HEAD, contentType: "image/webp" })
+				),
+			},
 			"步骤 s1 的预期截图：实际上传的文件与取得上传地址时声明的不同（声明 image/png、1024 字节，实际 image/webp、1024 字节）。请重新取得上传地址并上传",
 		],
 		[

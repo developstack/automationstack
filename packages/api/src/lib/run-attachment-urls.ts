@@ -19,7 +19,7 @@ export async function withDownloadUrls(
 	return await Promise.all(
 		attachments.map(async (attachment) => ({
 			attachment,
-			url: await storage.presignDownload(attachment.storageKey),
+			url: await storage.presignDownload(attachment),
 		}))
 	);
 }

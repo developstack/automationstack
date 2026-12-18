@@ -19,7 +19,7 @@ import {
 	secondsFromNow,
 	uploadQuery,
 } from "./file-url-signing";
-import type { ObjectStorage } from "./object-storage-model";
+import type { ObjectBackend } from "./object-storage-model";
 import { getRequestOrigin } from "./request-origin";
 
 /** 本地文件的上传地址和下载地址的路径前缀。server 在这个路径上处理上传和下载。 */
@@ -86,7 +86,7 @@ async function statFile(filePath: string) {
 	}
 }
 
-export interface LocalObjectStorage extends ObjectStorage {
+export interface LocalObjectStorage extends ObjectBackend {
 	/** 本地目录中有没有这个对象。 */
 	has: (storageKey: string) => Promise<boolean>;
 }

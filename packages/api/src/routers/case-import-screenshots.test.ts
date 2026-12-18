@@ -2,7 +2,11 @@ import { call } from "@orpc/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { signScreenshotUploadToken } from "../lib/case-screenshot-upload-token";
-import { createStore, VALID_HEAD } from "../lib/object-store-fixtures";
+import {
+	createStore,
+	uploadTargetOf,
+	VALID_HEAD,
+} from "../lib/object-store-fixtures";
 import { callContext, testUser } from "../test-fixtures";
 import { caseImportProcedures } from "./case-import";
 
@@ -58,7 +62,7 @@ function importBatch(cases: unknown[]) {
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	mocks.storage = createStore();
+	mocks.storage = uploadTargetOf(createStore());
 	mocks.importTestCases.mockResolvedValue({
 		created: [],
 		errors: [],
@@ -109,6 +113,7 @@ describe("cases.importBatch：步骤可以引用截图上传", () => {
 									fileName: "a.png",
 									id: ATTACHMENT_ID,
 									sizeBytes: VALID_HEAD.contentLength,
+									storageBackend: "local",
 									storageKey: STORAGE_KEY,
 								},
 							],

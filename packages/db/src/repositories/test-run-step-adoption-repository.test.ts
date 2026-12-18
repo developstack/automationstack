@@ -142,6 +142,7 @@ describe("adoptActualAsExpected：实际结果设为预期结果，这一步判�
 			contentType: "image/png",
 			fileName: `${name}.png`,
 			sizeBytes: 3,
+			storageBackend: "oss" as const,
 			storageKey: `test-cases/${PROJECT}/${caseId}/${name}.png`,
 		}));
 		const outcome = await adopt(runCaseId, {
@@ -188,6 +189,7 @@ describe("adoptActualAsExpected：实际结果设为预期结果，这一步判�
 				contentType: "image/png",
 				fileName: "a.png",
 				sizeBytes: 3,
+				storageBackend: "oss" as const,
 				storageKey: `test-cases/${PROJECT}/${caseId}/a.png`,
 			},
 		];

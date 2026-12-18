@@ -6,7 +6,7 @@ import {
 	verifyDraftCaseAttachments,
 } from "./case-attachment-draft-ingest";
 import type { CaseAttachmentKeyScope } from "./case-attachment-policy";
-import { createStore } from "./object-store-fixtures";
+import { createStore, uploadTargetOf } from "./object-store-fixtures";
 
 const SCOPE: CaseAttachmentKeyScope = {
 	caseId: "22222222-2222-4222-8222-222222222222",
@@ -39,7 +39,7 @@ describe("verifyDraftCaseAttachments", () => {
 				createdBy: "user-1",
 				entries: [{ ...entry("a"), fileName: "pasted-image.png" }],
 				scope: SCOPE,
-				storage,
+				storage: uploadTargetOf(storage, "oss"),
 			},
 			errors
 		);
@@ -50,6 +50,7 @@ describe("verifyDraftCaseAttachments", () => {
 				fileName: "pasted-image.png",
 				id: "a",
 				sizeBytes: 4096,
+				storageBackend: "oss",
 				storageKey: ownedKey("one"),
 			},
 		]);
@@ -81,7 +82,12 @@ describe("verifyDraftCaseAttachments", () => {
 		const storage = createStore(head);
 		await expect(
 			verifyDraftCaseAttachments(
-				{ createdBy: null, entries, scope: SCOPE, storage },
+				{
+					createdBy: null,
+					entries,
+					scope: SCOPE,
+					storage: uploadTargetOf(storage),
+				},
 				errors
 			)
 		).rejects.toThrow(message);
@@ -106,7 +112,7 @@ describe("resolveNewCaseAttachments", () => {
 					attachments: [entry("a")],
 					createdBy: "user-1",
 					projectId: SCOPE.projectId,
-					storage: createStore(),
+					storage: uploadTargetOf(createStore()),
 				},
 				errors
 			)
@@ -122,7 +128,7 @@ describe("resolveNewCaseAttachments", () => {
 					createdBy: "user-1",
 					id: "44444444-4444-4444-8444-444444444444",
 					projectId: SCOPE.projectId,
-					storage,
+					storage: uploadTargetOf(storage),
 				},
 				errors
 			)

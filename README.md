@@ -321,8 +321,18 @@ server 第一次启动时，库中没有管理员。这时它用 `ADMIN_INITIAL_
 server 检查签名后，nginx 从这个目录直接发送文件，并处理视频的 Range 请求和缓存头。
 用例图片的地址不会过期，所以浏览器缓存它 1 年。执行页附件的地址在 15 到 30 分钟后过期。
 
-管理员可以在「平台 → 存储设置」页面中改用 Cloudflare R2。保存后立即生效。
-切换后，以前上传的文件留在原来的位置，仍然可以查看。设计原因见 `docs/adr/0006-uploads-stored-on-server-by-default.md`。
+管理员可以在「平台 → 存储设置」页面中改用阿里云 OSS 或 Cloudflare R2。保存后立即生效。
+每个文件记录它所在的存储。切换后，以前上传的文件留在原来的位置，仍然可以查看。
+所以切换后不要删除这个目录，也不要删除以前的存储配置。设计原因见 `docs/adr/0006-uploads-stored-on-server-by-default.md` 和 `docs/adr/0012-each-file-records-its-storage.md`。
+
+使用阿里云 OSS 时，必须为 Bucket 设置跨域规则（CORS）：
+
+- 来源：本站的地址，例如 `https://testcase.example.com`。
+- 允许的方法：`PUT`、`GET` 和 `HEAD`。
+- 允许的头：`*`。
+- 暴露的头：`ETag`。
+
+最好为 Bucket 绑定一个自定义域名，然后把它填写为「公开基础地址」。新开通的 OSS 账号用默认域名直接打开文件时，浏览器下载文件，不显示文件。
 
 这个目录不在数据库备份中，所以必须单独备份它。可以使用以下一种方法：
 

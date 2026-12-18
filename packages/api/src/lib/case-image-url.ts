@@ -1,4 +1,4 @@
-import type { ObjectStorage } from "./object-storage-model";
+import type { ObjectBackend } from "./object-storage-model";
 
 const TRAILING_SLASHES = /\/+$/;
 
@@ -14,7 +14,7 @@ function publicCaseImageUrl(baseUrl: string, storageKey: string): string {
  * 执行页的附件不使用此函数，继续使用 R2 签名链接。
  */
 export function caseImageDownloadUrl(
-	storage: Pick<ObjectStorage, "presignDownload">,
+	storage: Pick<ObjectBackend, "presignDownload">,
 	storageKey: string,
 	publicBaseUrl: string | null
 ): Promise<string> {

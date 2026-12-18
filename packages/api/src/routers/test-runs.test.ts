@@ -12,7 +12,9 @@ const mocks = vi.hoisted(() => ({
 	isProjectMember: vi.fn(),
 	markTestRunReviewed: vi.fn(),
 	publishInvalidate: vi.fn(),
-	storage: null as { presignDownload: (key: string) => Promise<string> } | null,
+	storage: null as {
+		presignDownload: (file: { storageKey: string }) => Promise<string>;
+	} | null,
 	submitTestRun: vi.fn(),
 	unmarkTestRunReviewed: vi.fn(),
 	updateTestRun: vi.fn(),
@@ -260,7 +262,8 @@ describe("testRuns.report：失败和阻塞用例的附件带下载地址", () =
 		[
 			"存储可用：每个附件一个签名地址",
 			{
-				presignDownload: (key: string) => Promise.resolve(`https://r2/${key}`),
+				presignDownload: (file: { storageKey: string }) =>
+					Promise.resolve(`https://r2/${file.storageKey}`),
 			},
 			["https://r2/actual", "https://r2/auto"],
 		],

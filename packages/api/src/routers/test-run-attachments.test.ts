@@ -35,8 +35,10 @@ vi.mock(
 );
 vi.mock("../lib/object-storage", () => ({
 	getObjectStorage: () => ({
-		...mocks.store,
-		presignUpload: mocks.presignUpload,
+		remove: (file: { storageKey: string }) =>
+			mocks.store?.remove(file.storageKey),
+		uploadBackend: "oss",
+		uploads: { ...mocks.store, presignUpload: mocks.presignUpload },
 	}),
 }));
 vi.mock("../lib/realtime-publish", () => ({
@@ -174,6 +176,7 @@ describe("testRunAttachments：每个步骤的实际附件", () => {
 				contentType: "image/png",
 				runCaseId: RUN_CASE_ID,
 				stepId: "s2",
+				storageBackend: "oss",
 				storageKey: STORAGE_KEY,
 			})
 		);

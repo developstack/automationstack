@@ -1,6 +1,7 @@
 import { asc, eq, inArray } from "drizzle-orm";
 
 import { db } from "../index";
+import type { StorageBackendId } from "../schema/storage-settings";
 import {
 	type TestRunAttachment,
 	testRunAttachments,
@@ -38,6 +39,8 @@ export interface RegisterAttachmentInput {
 	kind: TestRunAttachmentKind;
 	runCaseId: string;
 	sizeBytes: number;
+	/** 文件所在的存储：上传时的存储方式。 */
+	storageBackend: StorageBackendId;
 	storageKey: string;
 	uploadedVia?: TestRunExecutedVia;
 }
@@ -94,6 +97,7 @@ async function insertAttachmentInTx(
 			runCaseId: input.runCaseId,
 			sizeBytes: input.sizeBytes,
 			stepId: target.stepId,
+			storageBackend: input.storageBackend,
 			storageKey: input.storageKey,
 			uploadedVia: input.uploadedVia ?? null,
 		})

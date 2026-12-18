@@ -48,7 +48,7 @@ export const caseAttachmentsRouter = {
 			return await Promise.all(
 				attachments.map(async (attachment) => ({
 					attachment,
-					url: await storage.caseImageUrl(attachment.storageKey),
+					url: await storage.caseImageUrl(attachment),
 				}))
 			);
 		}),
@@ -78,7 +78,7 @@ export const caseAttachmentsRouter = {
 			const verified = await verifyUploadedCaseImage(
 				{
 					scope: prepared.scope,
-					storage,
+					storage: storage.uploads,
 					storageKey: input.storageKey,
 				},
 				errors
@@ -91,6 +91,7 @@ export const caseAttachmentsRouter = {
 				isStorageKeyOwned: (scope) =>
 					isCaseAttachmentKeyOwnedBy(input.storageKey, scope),
 				sizeBytes: verified.sizeBytes,
+				storageBackend: storage.uploadBackend,
 				storageKey: input.storageKey,
 			});
 			if (result.kind === "invalid-storage-key") {

@@ -48,7 +48,7 @@ export async function presignCaseImageUpload(
 		contentType: input.contentType,
 	});
 	const storage = await getObjectStorage();
-	const uploadUrl = await storage.presignUpload(storageKey, {
+	const uploadUrl = await storage.uploads.presignUpload(storageKey, {
 		contentLength: input.sizeBytes,
 		contentType: input.contentType,
 	});

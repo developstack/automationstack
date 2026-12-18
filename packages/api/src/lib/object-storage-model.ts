@@ -1,3 +1,5 @@
+import type { StorageBackendId } from "@automationstack/db/schema/storage-settings";
+
 import type { AttachmentObjectStore } from "./attachment-ingest";
 
 /** 上传地址允许的对象：类型和准确的字节数。 */
@@ -6,8 +8,8 @@ export interface UploadObject {
 	contentType: string;
 }
 
-/** 对象存储：服务器本地目录或 Cloudflare R2。调用方不需要知道是哪一种。 */
-export interface ObjectStorage extends AttachmentObjectStore {
+/** 一个存储：服务器本地目录、Cloudflare R2 或阿里云 OSS。 */
+export interface ObjectBackend extends AttachmentObjectStore {
 	/** 用例图片的下载地址。地址长期不变，所以浏览器可以缓存它。 */
 	caseImageUrl: (storageKey: string) => Promise<string>;
 	/** 有过期时间的下载地址。执行页的附件使用它。 */
@@ -22,4 +24,34 @@ export interface ObjectStorage extends AttachmentObjectStore {
 		body: Uint8Array,
 		contentType: string
 	) => Promise<void>;
+}
+
+/**
+ * 数据库中记录的一个文件：路径和所在的存储（ADR 0012）。
+ * storageBackend 为 null 表示记录存储方式之前上传的文件。
+ */
+export interface StoredObject {
+	storageBackend: StorageBackendId | null;
+	storageKey: string;
+}
+
+/**
+ * 所有存储合在一起。新文件写到 uploads，数据库记录 uploadBackend。
+ * 读取和删除已登记的文件时，按记录的存储找到文件。
+ */
+export interface ObjectStorage {
+	caseImageUrl: (file: StoredObject) => Promise<string>;
+	presignDownload: (file: StoredObject) => Promise<string>;
+	readObject: (file: StoredObject) => Promise<Uint8Array | null>;
+	remove: (file: StoredObject) => Promise<void>;
+	/** 新上传的文件写到哪一个存储。登记文件时把它写入数据库。 */
+	uploadBackend: StorageBackendId;
+	/** 新上传的文件写到这个存储。签发上传地址、检查刚上传的文件、复制文件时使用。 */
+	uploads: ObjectBackend;
+}
+
+/** 登记刚上传的文件时需要的部分：检查文件，并记录文件所在的存储。 */
+export interface UploadTarget {
+	uploadBackend: StorageBackendId;
+	uploads: AttachmentObjectStore;
 }

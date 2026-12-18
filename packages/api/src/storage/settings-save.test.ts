@@ -26,6 +26,13 @@ const ACTOR = { id: "user-1", username: "admin" };
 const ENV_R2: EffectiveStorageSettings = {
 	backend: "r2",
 	credentialProblem: null,
+	oss: {
+		accessKeyId: null,
+		accessKeySecret: { present: false, value: null },
+		bucket: null,
+		publicBaseUrl: null,
+		region: null,
+	},
 	r2: {
 		accessKeyId: "env-key",
 		bucket: "env-bucket",
@@ -40,6 +47,11 @@ const ENV_R2: EffectiveStorageSettings = {
 
 const LOCAL_INPUT: SaveStorageSettingsInput = {
 	backend: "local",
+	ossAccessKeyId: null,
+	ossAccessKeySecret: { kind: "keep" },
+	ossBucket: null,
+	ossPublicBaseUrl: null,
+	ossRegion: null,
 	publicBaseUrl: null,
 	r2AccessKeyId: "env-key",
 	r2Bucket: "env-bucket",
@@ -56,11 +68,12 @@ beforeEach(() => {
 
 describe("saveEffectiveStorageSettings", () => {
 	it("first save from env: keeps the env secret encrypted, logs only field names", async () => {
-		const check = vi.fn();
+		const checks = { oss: vi.fn(), r2: vi.fn() };
 		await expect(
-			saveEffectiveStorageSettings(LOCAL_INPUT, ACTOR, check)
+			saveEffectiveStorageSettings(LOCAL_INPUT, ACTOR, checks)
 		).resolves.toEqual({ kind: "ok" });
-		expect(check).not.toHaveBeenCalled();
+		expect(checks.r2).not.toHaveBeenCalled();
+		expect(checks.oss).not.toHaveBeenCalled();
 		const saved = mocks.save.mock.calls[0]?.[0];
 		expect(saved.values.backend).toBe("local");
 		expect(saved.values.r2SecretAccessKeyCipher).toEqual(expect.any(String));
@@ -78,7 +91,7 @@ describe("saveEffectiveStorageSettings", () => {
 			r2SecretAccessKey: { kind: "set", value: "new-secret" },
 		} as const;
 		await expect(
-			saveEffectiveStorageSettings(input, ACTOR, check)
+			saveEffectiveStorageSettings(input, ACTOR, { oss: vi.fn(), r2: check })
 		).resolves.toEqual({
 			kind: "connection-failed",
 			message: "R2 拒绝了请求",
@@ -95,8 +108,41 @@ describe("saveEffectiveStorageSettings", () => {
 	it("without a master key, a secret cannot be saved", async () => {
 		mocks.env.SECRET_ENCRYPTION_KEY = undefined;
 		await expect(
-			saveEffectiveStorageSettings(LOCAL_INPUT, ACTOR, vi.fn())
+			saveEffectiveStorageSettings(LOCAL_INPUT, ACTOR, {
+				oss: vi.fn(),
+				r2: vi.fn(),
+			})
 		).resolves.toEqual({ kind: "master-key-missing" });
 		expect(mocks.save).not.toHaveBeenCalled();
+	});
+
+	it("OSS: checks the connection, then saves the secret encrypted and logs it by name", async () => {
+		const checks = { oss: vi.fn().mockResolvedValue(null), r2: vi.fn() };
+		const input = {
+			...LOCAL_INPUT,
+			backend: "oss",
+			ossAccessKeyId: "oss-key",
+			ossAccessKeySecret: { kind: "set", value: "oss-secret" },
+			ossBucket: "automationstack",
+			ossRegion: "cn-hangzhou",
+		} as const;
+		await expect(
+			saveEffectiveStorageSettings(input, ACTOR, checks)
+		).resolves.toEqual({ kind: "ok" });
+		expect(checks.oss).toHaveBeenCalledWith(
+			expect.objectContaining({
+				accessKeySecret: "oss-secret",
+				bucket: "automationstack",
+				region: "cn-hangzhou",
+			})
+		);
+		expect(checks.r2).not.toHaveBeenCalled();
+		const saved = mocks.save.mock.calls[0]?.[0];
+		expect(saved.values.ossAccessKeySecretCipher).toEqual(expect.any(String));
+		expect(saved.values.ossAccessKeySecretCipher).not.toContain("oss-secret");
+		expect(saved.changedFields).toContainEqual({
+			change: "changed",
+			field: "ossAccessKeySecret",
+		});
 	});
 });
