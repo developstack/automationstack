@@ -14,7 +14,13 @@ import {
 	RUN_STATUS_LABELS,
 } from "@/components/test-runs/test-run-meta";
 import { TEST_RUN_STATUS_VALUES } from "@/components/test-runs/test-run-rates";
-import type { TestRunsSearch } from "@/components/test-runs/test-runs-search";
+import {
+	RUN_SCOPE_LABELS,
+	RUN_SCOPE_VALUES,
+	type RunScope,
+	runScopeOf,
+	type TestRunsSearch,
+} from "@/components/test-runs/test-runs-search";
 
 const ALL_STATUS = "all";
 
@@ -67,10 +73,51 @@ function StatusFilter({ onChange, status }: StatusFilterProps) {
 	);
 }
 
+const SCOPE_OPTIONS = RUN_SCOPE_VALUES.map((value) => ({
+	label: RUN_SCOPE_LABELS[value],
+	value,
+}));
+
+interface ScopeFilterProps {
+	onChange: (scope: RunScope) => void;
+	scope: RunScope;
+}
+
+function ScopeFilter({ onChange, scope }: ScopeFilterProps) {
+	const handleValueChange = useCallback(
+		(next: RunScope | null) => {
+			if (next !== null) {
+				onChange(next);
+			}
+		},
+		[onChange]
+	);
+
+	return (
+		<Select
+			items={SCOPE_OPTIONS}
+			onValueChange={handleValueChange}
+			value={scope}
+		>
+			<SelectTrigger aria-label="按范围筛选测试任务">
+				<SelectValue />
+			</SelectTrigger>
+			<SelectContent>
+				{SCOPE_OPTIONS.map((option) => (
+					<SelectItem key={option.value} value={option.value}>
+						{option.label}
+					</SelectItem>
+				))}
+			</SelectContent>
+		</Select>
+	);
+}
+
 interface TestRunListToolbarProps {
 	count: number;
 	loaded: boolean;
 	onKeywordChange: (keyword: string) => void;
+	onScopeChange: (scope: RunScope) => void;
 	onStatusChange: (status: TestRunStatus | undefined) => void;
 	search: TestRunsSearch;
 }
@@ -79,6 +126,7 @@ export function TestRunListToolbar({
 	count,
 	loaded,
 	onKeywordChange,
+	onScopeChange,
 	onStatusChange,
 	search,
 }: TestRunListToolbarProps) {
@@ -90,6 +138,7 @@ export function TestRunListToolbar({
 					label="搜索测试任务名称"
 					onChange={onKeywordChange}
 				/>
+				<ScopeFilter onChange={onScopeChange} scope={runScopeOf(search)} />
 				<StatusFilter onChange={onStatusChange} status={search.runStatus} />
 			</div>
 			<span

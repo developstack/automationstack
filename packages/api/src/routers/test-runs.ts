@@ -20,7 +20,11 @@ import { requireRunMember } from "../lib/project-scope";
 import { publishInvalidate } from "../lib/realtime-publish";
 import { withDownloadUrls } from "../lib/run-attachment-urls";
 import { rejectRunWrite, testRunErrors } from "../lib/test-run-errors";
-import { runIdSchema, testRunStatusSchema } from "../schemas/test-run";
+import {
+	runIdSchema,
+	testRunListScopeSchema,
+	testRunStatusSchema,
+} from "../schemas/test-run";
 import { testRunEventProcedures } from "./test-run-events";
 import { testRunExecutionProcedures } from "./test-run-execution";
 import { testRunReportProcedures } from "./test-run-reports";
@@ -33,10 +37,15 @@ const listTestRunsSchema = z.object({
 	page: z.number().int().min(1).optional(),
 	pageSize: z.number().int().min(1).max(TEST_RUN_MAX_PAGE_SIZE).optional(),
 	projectId: z.uuid(),
+	/** 不填时列出全部成员的测试任务。 */
+	scope: testRunListScopeSchema.optional(),
 	status: testRunStatusSchema.optional(),
 });
 
+const INVALID_ASSIGNEE_MESSAGE = "指派的人不是项目成员，或账号已停用";
+
 const createTestRunSchema = z.object({
+	assigneeId: z.uuid().optional(),
 	caseIds: z.array(z.uuid()).min(1),
 	description: z.string().nullable().optional(),
 	name: z.string().min(1),
@@ -50,6 +59,7 @@ const updateTestRunSchema = z.object({
 });
 
 const createFromFailedSchema = z.object({
+	assigneeId: z.uuid().optional(),
 	description: z.string().nullable().optional(),
 	name: z.string().min(1),
 	sourceRunId: z.uuid(),
@@ -72,6 +82,7 @@ export const testRunsRouter = {
 		.use(requireProjectMember)
 		.handler(async ({ context, errors, input }) => {
 			const result = await createTestRun({
+				assigneeId: input.assigneeId,
 				caseIds: input.caseIds,
 				createdBy: context.user.id,
 				description: input.description,
@@ -85,6 +96,9 @@ export const testRunsRouter = {
 				throw errors.BAD_REQUEST({
 					message: `以下用例不存在或不属于该项目：${result.invalidCaseIds.join("、")}`,
 				});
+			}
+			if (result.kind === "invalid-assignee") {
+				throw errors.BAD_REQUEST({ message: INVALID_ASSIGNEE_MESSAGE });
 			}
 			publishInvalidate({
 				action: "create",
@@ -101,6 +115,7 @@ export const testRunsRouter = {
 		.use(requireRunMember, toSourceRunScope)
 		.handler(async ({ context, errors, input }) => {
 			const result = await createTestRunFromFailed({
+				assigneeId: input.assigneeId,
 				createdBy: context.user.id,
 				description: input.description,
 				name: input.name,
@@ -114,6 +129,9 @@ export const testRunsRouter = {
 			}
 			if (result.kind === "invalid-cases") {
 				throw errors.BAD_REQUEST({ message: "源测试任务引用了已失效的用例" });
+			}
+			if (result.kind === "invalid-assignee") {
+				throw errors.BAD_REQUEST({ message: INVALID_ASSIGNEE_MESSAGE });
 			}
 			publishInvalidate({
 				action: "create",
@@ -138,8 +156,12 @@ export const testRunsRouter = {
 	list: protectedProcedure
 		.input(listTestRunsSchema)
 		.use(requireProjectMember)
-		.handler(({ input }) =>
+		.handler(({ context, input }) =>
 			listTestRuns(input.projectId, {
+				involving: input.scope && {
+					scope: input.scope,
+					userId: context.user.id,
+				},
 				keyword: input.keyword,
 				page: input.page,
 				pageSize: input.pageSize,

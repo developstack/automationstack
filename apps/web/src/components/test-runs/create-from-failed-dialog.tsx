@@ -17,6 +17,7 @@ interface CreateFromFailedDialogProps {
 	failedCount: number;
 	onClose: () => void;
 	open: boolean;
+	projectId: string;
 	sourceName: string;
 	sourceRunId: string;
 }
@@ -25,6 +26,7 @@ export function CreateFromFailedDialog({
 	failedCount,
 	onClose,
 	open,
+	projectId,
 	sourceName,
 	sourceRunId,
 }: CreateFromFailedDialogProps) {
@@ -47,6 +49,7 @@ export function CreateFromFailedDialog({
 							failedCount={failedCount}
 							form={form}
 							onCancel={retest.requestClose}
+							projectId={projectId}
 							sourceName={sourceName}
 						/>
 					) : null}

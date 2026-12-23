@@ -25,6 +25,7 @@ const COLUMNS = [
 	{ label: "进度", width: "w-24" },
 	{ label: "通过率", width: "w-20" },
 	{ label: "耗时", width: "w-32" },
+	{ label: "指派给", width: "" },
 	{ label: "创建人", width: "" },
 	{ label: "创建时间", width: "w-28" },
 	{ label: "操作", width: "w-12" },
@@ -33,6 +34,7 @@ const COLUMNS = [
 const NUM_CLASS = "whitespace-nowrap tabular-nums";
 
 const CREATOR_UNKNOWN = "—";
+const UNASSIGNED = "—";
 
 function ProgressCell({ item }: { item: TestRunListItem }) {
 	const progress = testRunProgress(item.counts);
@@ -72,6 +74,9 @@ function TestRunRow({ item, onEdit }: TestRunRowProps) {
 			<ProgressCell item={item} />
 			<TableCell className={NUM_CLASS}>{formatPassRate(item.counts)}</TableCell>
 			<TestRunDurationCell run={item.run} />
+			<TableCell className="text-muted-foreground">
+				{item.assigneeNames.join("、") || UNASSIGNED}
+			</TableCell>
 			<TableCell className="text-muted-foreground">
 				{item.createdByName ?? CREATOR_UNKNOWN}
 			</TableCell>

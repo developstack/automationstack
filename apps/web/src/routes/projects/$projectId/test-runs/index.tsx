@@ -16,6 +16,7 @@ import type { RouterAppContext } from "@/routes/__root";
 const testRunListLoaderDeps = ({ search }: { search: TestRunsSearch }) => ({
 	runPage: search.runPage,
 	runPageSize: search.runPageSize,
+	runScope: search.runScope,
 	runStatus: search.runStatus,
 });
 

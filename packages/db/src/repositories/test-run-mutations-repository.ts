@@ -4,11 +4,14 @@ import { testCases } from "../schema/test-cases";
 import { testRunEvents } from "../schema/test-run-events";
 import { type TestRun, testRunCases, testRuns } from "../schema/test-runs";
 import type { DbTransaction } from "./repository-types";
+import { isActiveProjectMemberInTx } from "./run-assignee";
 import { caseModuleIdsInTx } from "./run-case-module";
 import type { RunWriteLock } from "./test-run-status-core";
 import { ensureRunWritable } from "./test-run-status-repository";
 
 export interface CreateTestRunInput {
+	/** 测试任务中全部用例的指派人。不填时是创建者。 */
+	assigneeId?: string;
 	caseIds: string[];
 	createdBy: string | null;
 	description?: string | null;
@@ -19,7 +22,8 @@ export interface CreateTestRunInput {
 export type CreateTestRunResult =
 	| { invalidCaseIds: string[]; kind: "invalid-cases" }
 	| { kind: "created"; run: TestRun }
-	| { kind: "empty-cases" };
+	| { kind: "empty-cases" }
+	| { kind: "invalid-assignee" };
 
 function dedupe(ids: string[]): string[] {
 	return [...new Set(ids)];
@@ -43,6 +47,17 @@ async function findInvalidCaseIds(
 	return caseIds.filter((id) => !owned.has(id));
 }
 
+/** 创建者总是可以指派给自己：管理员可以不是项目成员。其他人必须是没有停用的项目成员。 */
+async function canAssignOnCreate(
+	tx: DbTransaction,
+	{ assigneeId, createdBy, projectId }: CreateTestRunInput
+): Promise<boolean> {
+	if (assigneeId === undefined || assigneeId === createdBy) {
+		return true;
+	}
+	return await isActiveProjectMemberInTx(tx, projectId, assigneeId);
+}
+
 export async function createTestRunInTx(
 	tx: DbTransaction,
 	input: CreateTestRunInput
@@ -54,6 +69,9 @@ export async function createTestRunInTx(
 	const invalidCaseIds = await findInvalidCaseIds(tx, input.projectId, caseIds);
 	if (invalidCaseIds.length > 0) {
 		return { invalidCaseIds, kind: "invalid-cases" };
+	}
+	if (!(await canAssignOnCreate(tx, input))) {
+		return { kind: "invalid-assignee" };
 	}
 	const [run] = await tx
 		.insert(testRuns)
@@ -70,6 +88,7 @@ export async function createTestRunInTx(
 	const moduleIds = await caseModuleIdsInTx(tx, caseIds);
 	await tx.insert(testRunCases).values(
 		caseIds.map((caseId, sortOrder) => ({
+			assigneeId: input.assigneeId ?? input.createdBy,
 			caseId,
 			moduleId: moduleIds.get(caseId),
 			runId: run.id,
@@ -133,6 +152,7 @@ export function updateTestRun(
 }
 
 export interface CreateTestRunFromFailedInput {
+	assigneeId?: string;
 	createdBy: string | null;
 	description?: string | null;
 	name: string;
@@ -170,6 +190,7 @@ export function createTestRunFromFailed(
 			return { kind: "no-failed-cases" as const };
 		}
 		return await createTestRunInTx(tx, {
+			assigneeId: input.assigneeId,
 			caseIds: rows.map((row) => row.caseId),
 			createdBy: input.createdBy,
 			description: input.description ?? null,

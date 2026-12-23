@@ -9,6 +9,7 @@ import {
 } from "@automationstack/ui/components/sheet";
 
 import { CasePicker } from "@/components/test-runs/case-picker";
+import { RunAssigneeField } from "@/components/test-runs/run-assignee-field";
 import {
 	type CreateRunController,
 	useCreateRunDraft,
@@ -78,6 +79,11 @@ function CreateForm({
 				name={controller.draft.name}
 				onDescriptionChange={controller.setDescription}
 				onNameChange={controller.setName}
+			/>
+			<RunAssigneeField
+				onChange={controller.setAssigneeId}
+				projectId={projectId}
+				value={controller.draft.assigneeId}
 			/>
 			<div className="flex min-h-0 flex-1 flex-col gap-2">
 				<p className="font-medium text-sm">选择用例</p>

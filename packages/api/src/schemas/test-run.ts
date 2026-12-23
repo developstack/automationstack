@@ -9,6 +9,13 @@ export const testRunStatusSchema = z.enum([
 	"voided",
 ]);
 
+/** 列表范围：指派给我的、我创建的，或两者之一。 */
+export const testRunListScopeSchema = z.enum([
+	"assigned",
+	"created",
+	"related",
+]);
+
 export const testRunCaseResultSchema = z.enum([
 	"untested",
 	"passed",

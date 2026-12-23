@@ -62,6 +62,7 @@ export function TestRunRowActions({ item, onEdit }: TestRunRowActionsProps) {
 				failedCount={counts.failed}
 				onClose={closeRetest}
 				open={retesting}
+				projectId={run.projectId}
 				sourceName={run.name}
 				sourceRunId={run.id}
 			/>

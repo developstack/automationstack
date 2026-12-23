@@ -91,6 +91,13 @@ export async function openMenuItems(buttonName: string): Promise<string[]> {
 	return screen.getAllByRole("menuitem").map((item) => item.textContent ?? "");
 }
 
+/** 在已经打开的下拉框中选一项。Base UI 只接受从选项上按下的鼠标点击，所以先按下再点击。 */
+export async function pickOption(name: string): Promise<void> {
+	const option = await screen.findByRole("option", { name });
+	fireEvent.pointerDown(option);
+	fireEvent.click(option);
+}
+
 /** 比 Base UI Tooltip 悬停打开的延迟更长 */
 const TOOLTIP_HOVER_WAIT_MS = 700;
 

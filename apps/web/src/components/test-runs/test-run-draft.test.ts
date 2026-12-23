@@ -7,6 +7,7 @@ import {
 
 function draft(input: Partial<TestRunDraft> = {}): TestRunDraft {
 	return {
+		assigneeId: input.assigneeId,
 		caseIds: input.caseIds ?? [],
 		description: input.description ?? "",
 		name: input.name ?? "",
@@ -18,6 +19,7 @@ describe("isTestRunDraftDirty", () => {
 		["空表单与空基线相同", {}, {}, false],
 		["填了名称就是脏的", { name: "v2.4.0 回归" }, {}, true],
 		["只敲了空格也算改动", { description: "  " }, {}, true],
+		["选了其他指派人就是脏的", { assigneeId: "u-bob" }, {}, true],
 		["勾了用例就是脏的", { caseIds: ["c1"] }, {}, true],
 		[
 			"勾选顺序不同但集合相同，不算改动",

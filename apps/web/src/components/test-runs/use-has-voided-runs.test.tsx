@@ -48,10 +48,10 @@ it.each<[string, number, boolean]>([
 	["有已作废的测试任务", 1, true],
 	["没有已作废的测试任务", 0, false],
 ])(
-	"不筛选、列表为空，%s：按「已作废」查一次列表",
+	"范围是全部、不筛选、列表为空，%s：按「已作废」查一次列表",
 	async (_name, voided, expected) => {
 		api.list.mockResolvedValue({ total: voided });
-		const result = renderHasVoided({}, true);
+		const result = renderHasVoided({ runScope: "all" }, true);
 		// 查询返回前还不知道，为 undefined：列表等它返回再显示空列表的说明
 		expect(result.current).toBeUndefined();
 		await waitFor(() => expect(result.current).toBe(expected));
@@ -60,15 +60,17 @@ it.each<[string, number, boolean]>([
 			page: undefined,
 			pageSize: undefined,
 			projectId: "project-1",
+			scope: undefined,
 			status: "voided",
 		});
 	}
 );
 
 it.each<[string, TestRunsSearch, boolean]>([
-	["列表不为空", {}, false],
-	["有关键词", { runKeyword: "登录" }, true],
-	["选了状态", { runStatus: "submitted" }, true],
+	["列表不为空", { runScope: "all" }, false],
+	["默认范围", {}, true],
+	["有关键词", { runKeyword: "登录", runScope: "all" }, true],
+	["选了状态", { runScope: "all", runStatus: "submitted" }, true],
 ])("%s：不查询，返回 false", (_name, search, listEmpty) => {
 	const result = renderHasVoided(search, listEmpty);
 	expect(result.current).toBe(false);

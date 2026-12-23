@@ -42,6 +42,7 @@ function useCreateSubmit({
 				return;
 			}
 			create.mutate({
+				assigneeId: draft.assigneeId,
 				caseIds: draft.caseIds,
 				description: draft.description.trim() === "" ? null : draft.description,
 				name: draft.name.trim(),
@@ -77,6 +78,11 @@ export function useCreateRunDraft(projectId: string, onClose: () => void) {
 		(description: string) => setDraft((prev) => ({ ...prev, description })),
 		[]
 	);
+	const setAssigneeId = useCallback(
+		(assigneeId: string | undefined) =>
+			setDraft((prev) => ({ ...prev, assigneeId })),
+		[]
+	);
 	const setCaseIds = useCallback(
 		(caseIds: string[]) => setDraft((prev) => ({ ...prev, caseIds })),
 		[]
@@ -95,6 +101,7 @@ export function useCreateRunDraft(projectId: string, onClose: () => void) {
 		hint: blockedHint(draft, create.isPending),
 		pending: create.isPending,
 		requestClose,
+		setAssigneeId,
 		setCaseIds,
 		setDescription,
 		setName,

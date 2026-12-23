@@ -28,6 +28,7 @@ function AllRunsLink({ projectId, totalCount }: AllRunsLinkProps) {
 		<Link
 			className={buttonVariants({ size: "sm", variant: "ghost" })}
 			params={{ projectId }}
+			search={{ runScope: "all" }}
 			to="/projects/$projectId/test-runs"
 		>
 			{`全部 ${formatCount(totalCount)} 个`}
