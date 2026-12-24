@@ -69,6 +69,20 @@ describe("testRuns.submittedReports：已提交的测试报告列表", () => {
 		});
 	});
 
+	it("scope 换成当前用户的条件，创建人和执行人原样传入", async () => {
+		mocks.listSubmittedReports.mockResolvedValue({});
+		await listReports({
+			creator: SUBMITTER_ID,
+			executor: SUBMITTER_ID,
+			scope: "related",
+		});
+		expect(mocks.listSubmittedReports).toHaveBeenCalledWith(PROJECT_ID, {
+			creator: SUBMITTER_ID,
+			executor: SUBMITTER_ID,
+			involving: { scope: "related", userId: viewer.id },
+		});
+	});
+
 	it("提交人既不是 uuid 也不是 system：拒绝，不查数据库", async () => {
 		await expect(listReports({ submitter: "alice" })).rejects.toMatchObject({
 			code: "BAD_REQUEST",

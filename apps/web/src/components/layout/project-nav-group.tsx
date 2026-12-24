@@ -12,6 +12,7 @@ import { ProjectSettingsNavItem } from "@/components/layout/project-settings-nav
 import { ProjectUsersNavItem } from "@/components/layout/project-users-nav-item";
 import { ReportsNavItem } from "@/components/layout/reports-nav-item";
 import { TestRunsNavItem } from "@/components/layout/test-runs-nav-item";
+import { VaultNavItem } from "@/components/layout/vault-nav-item";
 
 const selectPathname = (state: { location: { pathname: string } }) =>
 	state.location.pathname;
@@ -74,6 +75,7 @@ export function ProjectNavGroup({ projectId }: ProjectNavGroupProps) {
 				<CasesNavItem pathname={pathname} projectId={projectId} />
 				<TestRunsNavItem pathname={pathname} projectId={projectId} />
 				<ReportsNavItem pathname={pathname} projectId={projectId} />
+				<VaultNavItem pathname={pathname} projectId={projectId} />
 				<ProjectUsersNavItem pathname={pathname} projectId={projectId} />
 				<ProjectSettingsNavItem pathname={pathname} projectId={projectId} />
 			</SidebarMenu>

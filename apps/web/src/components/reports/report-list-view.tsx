@@ -8,12 +8,12 @@ import { PageHeader } from "@/components/layout/page-header";
 import { PageTransition } from "@/components/layout/page-transition";
 import { WORKSPACE_VIEW_LABELS } from "@/components/layout/workspace-path";
 import { ReportListEmpty } from "@/components/reports/report-list-empty";
-import { ReportListToolbar } from "@/components/reports/report-list-toolbar";
-import { ReportTable } from "@/components/reports/report-table";
 import {
-	isFilteredReportSearch,
-	reportListInput,
-} from "@/components/reports/reports-search";
+	ReportListToolbar,
+	type ReportPeople,
+} from "@/components/reports/report-list-toolbar";
+import { ReportTable } from "@/components/reports/report-table";
+import { reportListInput } from "@/components/reports/reports-search";
 import { useReportListFilters } from "@/components/reports/use-report-list-filters";
 import { orpc } from "@/utils/orpc";
 
@@ -22,9 +22,9 @@ const routeApi = getRouteApi("/projects/$projectId/reports/");
 export const REPORT_LIST_MAIN =
 	"flex min-h-0 flex-col gap-3 overflow-y-auto p-4";
 
-const NO_SUBMITTERS = [] as const;
+const NO_PEOPLE: ReportPeople = { creators: [], executors: [], submitters: [] };
 
-/** 已提交的测试报告列表：按名称、提交人和提交日期筛选，每页 20 份。 */
+/** 已提交的测试报告列表：默认只显示与当前用户有关的。按范围、名称、创建人、执行人、提交人和提交日期筛选，每页 20 份。 */
 export function ReportListView({ projectId }: { projectId: string }) {
 	const search = routeApi.useSearch();
 	const navigate = useNavigate({ from: "/projects/$projectId/reports/" });
@@ -42,8 +42,8 @@ export function ReportListView({ projectId }: { projectId: string }) {
 			<PageHeader title={WORKSPACE_VIEW_LABELS.reports} />
 			<ReportListToolbar
 				filters={filters}
+				people={data ?? NO_PEOPLE}
 				search={search}
-				submitters={data?.submitters ?? NO_SUBMITTERS}
 			/>
 			{query.isError && data === undefined ? (
 				<CaseListError query={query} title="测试报告列表加载失败" />
@@ -51,7 +51,7 @@ export function ReportListView({ projectId }: { projectId: string }) {
 			{data === undefined ? null : (
 				<>
 					{data.items.length === 0 ? (
-						<ReportListEmpty filtered={isFilteredReportSearch(search)} />
+						<ReportListEmpty search={search} />
 					) : (
 						<ReportTable items={data.items} />
 					)}

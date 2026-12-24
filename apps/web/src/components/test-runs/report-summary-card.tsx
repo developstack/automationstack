@@ -11,6 +11,7 @@ import { formatDateTime } from "@/components/cases/case-meta";
 import { formatRate, RATE_UNKNOWN } from "@/components/test-runs/rate-format";
 import { ReportCounts } from "@/components/test-runs/report-counts";
 import type { TestRunReportView } from "@/components/test-runs/report-meta";
+import { ReportPeople } from "@/components/test-runs/report-people";
 import {
 	type RunDuration,
 	runDuration,
@@ -78,6 +79,7 @@ export function ReportSummaryCard({ report }: ReportSummaryCardProps) {
 				</CardDescription>
 			</CardHeader>
 			<CardContent>
+				<ReportPeople report={report} />
 				<ReportCounts
 					automatedCount={report.automatedCount}
 					counts={report.counts}

@@ -131,6 +131,8 @@ curl --fail --silent --show-error -X PUT -H 'Content-Type: image/png' --upload-f
 
 - **`delete_cases`** —— 一次永久删除最多 100 条用例，这些用例必须在同一个项目中。**硬删除，没有回收站**，用例的版本历史也一起删除。只在用户明确要求删除这些用例（例如重复的用例、导入错误的用例）时调用。`id` 先从读工具拿到；不确定删除哪些用例时，先问用户。**下线正式用例库中的用例不是删除**：用 `change_case_status` 把它的 `status` 改为 `deprecated`。被测试任务用到的用例不能删除，因为测试任务不能删除，历史报告必须可以复现。工具跳过这些用例，在一个事务中删除其余的用例。不存在的 `id` 放在 `missingIds` 中，不影响其余的用例。返回 `{deleted[], skipped[], missingIds[]}`，`skipped` 中每条带 `referencedByRunCount`（用到它的测试任务数）。把跳过的用例告诉用户，并建议改为 `deprecated`。
 
+- **`delete_module`** —— 永久删除一个模块，**其中的全部子模块、用例和版本历史也一起删除**，不能恢复。只在用户明确要求删除这个模块时调用。`moduleId` 从 `get_module_tree` 拿。模块不为空时，第一次调用什么都不删，只返回子模块数和用例数：把模块名和数量告诉用户，用户确认后用 `deleteContents: true` 再调用一次。要保留用例，先用 `move_cases` 移走。模块中有用例被测试任务用到时，整个模块都不删除。返回 `{deleted, deletedCaseCount, deletedSubmoduleCount}`。
+
 ### 事后抽查
 
 - **`search_cases`** —— 按用例名的子串查，返回摘要行（新更新的在前）。它只回答一个问题：**这一条到底进去没有**。典型用法是导入一批之后抽查几条。

@@ -25,7 +25,7 @@ async function renderNav() {
 }
 
 describe("ProjectNavGroup：项目侧栏导航", () => {
-	it("只有一个列表，顺序是项目概览、用例管理、测试任务、测试报告、成员、设置；没有「工作」「项目」小标题", async () => {
+	it("只有一个列表，顺序是项目概览、用例管理、测试任务、测试报告、Vault、成员、设置；没有「工作」「项目」小标题", async () => {
 		await renderNav();
 		const names = within(screen.getByRole("list"))
 			.getAllByRole("link")
@@ -35,6 +35,7 @@ describe("ProjectNavGroup：项目侧栏导航", () => {
 			"用例管理",
 			"测试任务",
 			"测试报告",
+			"Vault",
 			"成员",
 			"设置",
 		]);

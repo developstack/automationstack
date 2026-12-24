@@ -2,7 +2,6 @@ import {
 	hashPassword,
 	MAX_PASSWORD_LENGTH,
 	MIN_PASSWORD_LENGTH,
-	verifyPassword,
 } from "@automationstack/db/password";
 import { updateUserPasswordHash } from "@automationstack/db/repositories/users-repository";
 import { toPublicUser } from "@automationstack/db/schema/users";
@@ -11,14 +10,9 @@ import { z } from "zod";
 
 import { loginWithLocalPassword } from "../auth/local-password-login";
 import { createSessionToken, sessionCookieHeader } from "../auth/session";
+import { verifyOwnPassword } from "../auth/verify-own-password";
 import { protectedProcedure, publicProcedure } from "../index";
-import {
-	checkLoginGate,
-	recordLoginFailure,
-	recordLoginSuccess,
-	runInVerificationSlot,
-	TOO_MANY_LOGIN_ATTEMPTS_MESSAGE,
-} from "../lib/login-rate-limit";
+import { TOO_MANY_LOGIN_ATTEMPTS_MESSAGE } from "../lib/login-rate-limit";
 import { getClientIp } from "../lib/request-client-ip";
 
 const loginSchema = z.object({
@@ -37,8 +31,7 @@ export const authRouter = {
 		.errors({ BAD_REQUEST: {}, TOO_MANY_REQUESTS: {} })
 		.input(changePasswordSchema)
 		.handler(async ({ context, errors, input }) => {
-			const storedHash = context.user.passwordHash;
-			if (storedHash === null) {
+			if (context.user.passwordHash === null) {
 				throw errors.BAD_REQUEST({
 					message: "该账号没有本地密码，不能在这里修改密码",
 				});
@@ -46,28 +39,19 @@ export const authRouter = {
 			if (input.newPassword === input.currentPassword) {
 				throw errors.BAD_REQUEST({ message: "新密码不能与当前密码相同" });
 			}
-			const attempt = {
-				clientIp: getClientIp(),
-				username: context.user.username,
-			};
-			if (checkLoginGate(attempt).kind === "rejected") {
-				throw errors.TOO_MANY_REQUESTS({
-					message: TOO_MANY_LOGIN_ATTEMPTS_MESSAGE,
-				});
-			}
-			const verification = await runInVerificationSlot(() =>
-				verifyPassword(input.currentPassword, storedHash)
+			const check = await verifyOwnPassword(
+				context.user,
+				input.currentPassword,
+				getClientIp()
 			);
-			if (verification.kind === "saturated") {
+			if (check.kind === "rate-limited") {
 				throw errors.TOO_MANY_REQUESTS({
 					message: TOO_MANY_LOGIN_ATTEMPTS_MESSAGE,
 				});
 			}
-			if (!verification.value) {
-				recordLoginFailure(attempt);
+			if (check.kind !== "ok") {
 				throw errors.BAD_REQUEST({ message: "当前密码错误" });
 			}
-			recordLoginSuccess(attempt);
 			await updateUserPasswordHash(
 				context.user.id,
 				await hashPassword(input.newPassword),

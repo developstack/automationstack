@@ -15,6 +15,7 @@ import { storageSettingsRouter } from "./storage-settings";
 import { testRunAttachmentsRouter } from "./test-run-attachments";
 import { testRunsRouter } from "./test-runs";
 import { usersRouter } from "./users";
+import { vaultRouter } from "./vault";
 
 export const appRouter = {
 	apiTokens: apiTokensRouter,
@@ -32,6 +33,7 @@ export const appRouter = {
 	testRunAttachments: testRunAttachmentsRouter,
 	testRuns: testRunsRouter,
 	users: usersRouter,
+	vault: vaultRouter,
 };
 export type AppRouter = typeof appRouter;
 export type AppRouterClient = RouterClient<typeof appRouter>;

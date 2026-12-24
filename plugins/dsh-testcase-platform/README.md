@@ -29,6 +29,7 @@
 | `create_project` | 新建一个项目。 |
 | `get_module_tree` | 读取模块树和每个模块的用例数。 |
 | `ensure_module_path` | 按路径找到模块。路径中不存在的模块，工具会新建。 |
+| `delete_module` | 删除一个模块，以及其中的子模块和用例。删除操作不能撤销。 |
 | `read_cases` | 读取用例，可按模块、关键字、状态等条件过滤。 |
 | `list_case_tags` | 列出项目中的全部标签。 |
 | `search_cases` | 按关键字搜索用例。 |

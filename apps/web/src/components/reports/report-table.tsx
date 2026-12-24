@@ -17,6 +17,9 @@ import {
 } from "@/components/reports/report-list-meta";
 import { formatPassRate } from "@/components/test-runs/test-run-rates";
 
+/** 创建人的账号已删除，或没有执行记录。 */
+const UNKNOWN_PERSON = "—";
+
 const NUM_CLASS = "whitespace-nowrap tabular-nums";
 
 function ReportRow({ item }: { item: SubmittedReportItem }) {
@@ -34,6 +37,12 @@ function ReportRow({ item }: { item: SubmittedReportItem }) {
 			</TableCell>
 			<TableCell className={cn(NUM_CLASS, "text-muted-foreground")}>
 				{run.submittedAt === null ? "—" : formatDateTime(run.submittedAt)}
+			</TableCell>
+			<TableCell className="text-muted-foreground">
+				{item.createdByName ?? UNKNOWN_PERSON}
+			</TableCell>
+			<TableCell className="text-muted-foreground">
+				{item.executorNames.join("、") || UNKNOWN_PERSON}
 			</TableCell>
 			<TableCell className="text-muted-foreground">
 				{submitterLabel(run.submittedBy, item.submittedByName)}
