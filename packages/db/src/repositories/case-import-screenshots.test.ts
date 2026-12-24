@@ -59,6 +59,7 @@ const attachment: NewCaseAttachmentRow = {
 	fileName: "新.png",
 	id: NEW_SHOT,
 	sizeBytes: 10,
+	storageBackend: "local",
 	storageKey: `test-cases/${PROJECT}/${CASE}/new.png`,
 };
 

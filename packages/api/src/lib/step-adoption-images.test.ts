@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { MAX_COLUMN_SCREENSHOTS } from "../schemas/case";
 import { MAX_CASE_IMAGE_BYTES } from "./case-attachment-policy";
-import type { ObjectStorage } from "./object-storage-model";
+import type { ObjectStorage, StoredObject } from "./object-storage-model";
 import {
 	copyStepImagesToCase,
 	removeCopiedImages,
@@ -15,6 +16,7 @@ interface FakeAttachment {
 	contentType: string;
 	fileName: string;
 	sizeBytes: number;
+	storageBackend: "r2";
 	storageKey: string;
 }
 
@@ -27,6 +29,7 @@ function attachment(
 		contentType,
 		fileName: name,
 		sizeBytes,
+		storageBackend: "r2",
 		storageKey: `test-runs/${name}`,
 	};
 }
@@ -35,13 +38,19 @@ function sourceOf(attachments: FakeAttachment[]) {
 	return { attachments, caseId: CASE_ID, projectId: PROJECT_ID };
 }
 
-/** 存储中有 files 里的对象；其他对象读出 null。 */
+/** 存储中有 files 里的对象；其他对象读出 null。新文件写到 OSS。 */
 function fakeStorage(files: Record<string, Uint8Array>) {
+	const writeObject = vi.fn(() => Promise.resolve());
 	return {
-		readObject: vi.fn((key: string) => Promise.resolve(files[key] ?? null)),
+		readObject: vi.fn((file: StoredObject) =>
+			Promise.resolve(files[file.storageKey] ?? null)
+		),
 		remove: vi.fn(() => Promise.resolve()),
-		writeObject: vi.fn(() => Promise.resolve()),
+		uploadBackend: "oss",
+		uploads: { writeObject },
+		writeObject,
 	} as unknown as ObjectStorage & {
+		readObject: ReturnType<typeof vi.fn>;
 		remove: ReturnType<typeof vi.fn>;
 		writeObject: ReturnType<typeof vi.fn>;
 	};
@@ -76,6 +85,13 @@ describe("copyStepImagesToCase：把实际附件中的图片复制为用例图�
 			"c.webp",
 		]);
 		expect(images.map((image) => image.sizeBytes)).toEqual([5, 6, 7]);
+		// 从源文件记录的存储读取，复制到新文件的存储，并记录这个存储
+		expect(storage.readObject).toHaveBeenCalledWith(items[0]);
+		expect(images.map((image) => image.storageBackend)).toEqual([
+			"oss",
+			"oss",
+			"oss",
+		]);
 		expect(images.map((image) => image.contentType)).toEqual([
 			"image/png",
 			"image/jpeg",
@@ -127,9 +143,10 @@ describe("copyStepImagesToCase：把实际附件中的图片复制为用例图�
 		expect(skipped).toBe(0);
 	});
 
-	it("copies at most 9 images and counts the rest as skipped", async () => {
-		const items = Array.from({ length: 11 }, (_, index) =>
-			attachment(`${index}.png`)
+	it(`copies at most ${MAX_COLUMN_SCREENSHOTS} images and counts the rest as skipped`, async () => {
+		const items = Array.from(
+			{ length: MAX_COLUMN_SCREENSHOTS + 2 },
+			(_, index) => attachment(`${index}.png`)
 		);
 		const storage = fakeStorage(filesFor(items));
 		const { images, skipped } = await copyStepImagesToCase(
@@ -137,10 +154,10 @@ describe("copyStepImagesToCase：把实际附件中的图片复制为用例图�
 			sourceOf(items)
 		);
 		expect(images.map((image) => image.fileName)).toEqual(
-			items.slice(0, 9).map((item) => item.fileName)
+			items.slice(0, MAX_COLUMN_SCREENSHOTS).map((item) => item.fileName)
 		);
 		expect(skipped).toBe(2);
-		expect(storage.writeObject).toHaveBeenCalledTimes(9);
+		expect(storage.writeObject).toHaveBeenCalledTimes(MAX_COLUMN_SCREENSHOTS);
 	});
 
 	it("skips a source file that is no longer in storage", async () => {
@@ -175,7 +192,9 @@ describe("copyStepImagesToCase：把实际附件中的图片复制为用例图�
 			failure
 		);
 		const written = storage.writeObject.mock.calls.map(([key]) => key);
-		const removed = storage.remove.mock.calls.map(([key]) => key);
+		const removed = storage.remove.mock.calls.map(
+			([file]) => (file as StoredObject).storageKey
+		);
 		expect(removed).toHaveLength(2);
 		expect(removed.every((key: string) => written.includes(key))).toBe(true);
 	});
@@ -184,17 +203,22 @@ describe("copyStepImagesToCase：把实际附件中的图片复制为用例图�
 describe("removeCopiedImages：删除复制的文件", () => {
 	it("removes every file and ignores remove failures", async () => {
 		const storage = fakeStorage({});
-		storage.remove.mockImplementation((key: string) =>
-			key === "k1" ? Promise.reject(new Error("gone")) : Promise.resolve()
+		storage.remove.mockImplementation((file: StoredObject) =>
+			file.storageKey === "k1"
+				? Promise.reject(new Error("gone"))
+				: Promise.resolve()
 		);
 		const images = ["k1", "k2"].map((storageKey) => ({
 			contentType: "image/png",
 			fileName: storageKey,
 			sizeBytes: 1,
+			storageBackend: "oss" as const,
 			storageKey,
 		}));
 		await expect(removeCopiedImages(storage, images)).resolves.toBeUndefined();
 		expect(storage.remove).toHaveBeenCalledTimes(2);
-		expect(storage.remove).toHaveBeenCalledWith("k2");
+		expect(storage.remove).toHaveBeenCalledWith(
+			expect.objectContaining({ storageBackend: "oss", storageKey: "k2" })
+		);
 	});
 });

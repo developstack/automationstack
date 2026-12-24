@@ -7,6 +7,7 @@ import {
 	uuid,
 } from "drizzle-orm/pg-core";
 
+import { storageBackendEnum } from "./storage-settings";
 import {
 	testRunAttachmentKindEnum,
 	testRunCases,
@@ -36,6 +37,11 @@ export const testRunAttachments = pgTable(
 		 * 自动化上传的附件，以及以前人工上传的整条用例的附件。
 		 */
 		stepId: text("step_id"),
+		/**
+		 * 文件所在的存储（ADR 0012）。null 表示记录存储方式之前上传的文件：
+		 * 读取时先查本地目录，本地没有时查 R2。
+		 */
+		storageBackend: storageBackendEnum("storage_backend"),
 		storageKey: text("storage_key").notNull(),
 		uploadedVia: testRunExecutedViaEnum("uploaded_via"),
 	},

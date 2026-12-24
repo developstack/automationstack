@@ -99,7 +99,7 @@ async function signGroup(
 				runName: group.runName,
 				sourceRef: item.sourceRef,
 				storageKey,
-				uploadUrl: await storage.presignUpload(storageKey, {
+				uploadUrl: await storage.uploads.presignUpload(storageKey, {
 					contentLength: item.sizeBytes,
 					contentType: item.contentType,
 				}),

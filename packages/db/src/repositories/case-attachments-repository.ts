@@ -5,6 +5,7 @@ import {
 	type CaseAttachment,
 	caseAttachments,
 } from "../schema/case-attachments";
+import type { StorageBackendId } from "../schema/storage-settings";
 import { testCases } from "../schema/test-cases";
 import type { DbTransaction, RepositoryNotFound } from "./repository-types";
 
@@ -50,6 +51,8 @@ export interface RegisterCaseAttachmentInput {
 	fileName: string;
 	isStorageKeyOwned: (scope: CaseAttachmentScope) => boolean;
 	sizeBytes: number;
+	/** 文件所在的存储：上传时的存储方式。 */
+	storageBackend: StorageBackendId;
 	storageKey: string;
 }
 
@@ -82,6 +85,7 @@ export function registerCaseAttachment(
 				createdBy: input.createdBy,
 				fileName: input.fileName,
 				sizeBytes: input.sizeBytes,
+				storageBackend: input.storageBackend,
 				storageKey: input.storageKey,
 			})
 			.returning();
@@ -123,6 +127,7 @@ export interface NewCaseAttachmentRow {
 	fileName: string;
 	id: string;
 	sizeBytes: number;
+	storageBackend: StorageBackendId;
 	storageKey: string;
 }
 

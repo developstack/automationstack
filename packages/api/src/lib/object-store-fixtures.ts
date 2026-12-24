@@ -1,7 +1,10 @@
+import type { StorageBackendId } from "@automationstack/db/schema/storage-settings";
+
 import type {
 	AttachmentObjectHead,
 	AttachmentObjectStore,
 } from "./attachment-ingest";
+import type { UploadTarget } from "./object-storage-model";
 
 export const VALID_HEAD: AttachmentObjectHead = {
 	contentLength: 1024,
@@ -28,4 +31,12 @@ export function createStore(
 			return Promise.resolve();
 		},
 	};
+}
+
+/** 新文件写到 store 的上传目标。登记的文件记录 backend。 */
+export function uploadTargetOf(
+	store: AttachmentObjectStore,
+	backend: StorageBackendId = "local"
+): UploadTarget {
+	return { uploadBackend: backend, uploads: store };
 }

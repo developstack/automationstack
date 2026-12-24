@@ -1,3 +1,4 @@
+import { MAX_STEP_ATTACHMENTS } from "@automationstack/db/repositories/test-run-step-attachments-core";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -68,8 +69,8 @@ describe("实际附件：按步骤分组", () => {
 
 	it.each([
 		[0, 3, 3, 0],
-		[7, 3, 2, 1],
-		[9, 1, 0, 1],
+		[MAX_STEP_ATTACHMENTS - 2, 3, 2, 1],
+		[MAX_STEP_ATTACHMENTS, 1, 0, 1],
 	])(
 		"with %i attachments on the step, %i new files: %i upload and %i are left out",
 		(existing, added, uploaded, skipped) => {

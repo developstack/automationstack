@@ -6,7 +6,6 @@ import {
 } from "@automationstack/db/schema/test-cases";
 
 import { MAX_NEW_CASE_ATTACHMENTS } from "../schemas/case";
-import type { AttachmentObjectStore } from "./attachment-ingest";
 import {
 	type CaseAttachmentErrorThrowers,
 	type VerifiedCaseImage,
@@ -17,6 +16,7 @@ import {
 	SCREENSHOT_UPLOAD_TOKEN_TTL_HOURS,
 	type ScreenshotUpload,
 } from "./case-screenshot-upload-token";
+import type { UploadTarget } from "./object-storage-model";
 
 /**
  * MCP 写用例步骤时，操作截图和预期截图中是上传凭证（uploadToken），不是附件 id。
@@ -58,7 +58,7 @@ export interface ScreenshotUploadContext {
 	now: number;
 	projectId: string;
 	secret: string;
-	storage: AttachmentObjectStore | null;
+	storage: UploadTarget | null;
 	/** 写用例的用户。凭证必须是这个用户取得的，登记的附件也记为这个用户上传。 */
 	userId: string | null;
 }
@@ -140,7 +140,7 @@ function throwersAt(location: string): CaseAttachmentErrorThrowers {
 function verifyUploads(
 	uploads: Map<string, ScreenshotUpload>,
 	locations: Map<string, string>,
-	context: ScreenshotUploadContext & { storage: AttachmentObjectStore }
+	context: ScreenshotUploadContext & { storage: UploadTarget }
 ): Promise<NewCaseAttachmentRow[]> {
 	return Promise.all(
 		[...uploads].map(async ([token, upload]) => {
@@ -149,7 +149,7 @@ function verifyUploads(
 				{
 					missingMessage: MISSING_FILE_MESSAGE,
 					scope: { caseId: upload.caseId, projectId: upload.projectId },
-					storage: context.storage,
+					storage: context.storage.uploads,
 					storageKey: upload.storageKey,
 				},
 				throwersAt(location)
@@ -165,6 +165,7 @@ function verifyUploads(
 				createdBy: context.userId,
 				fileName: upload.fileName,
 				id: upload.attachmentId,
+				storageBackend: context.storage.uploadBackend,
 				storageKey: upload.storageKey,
 			};
 		})

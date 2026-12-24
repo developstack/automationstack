@@ -17,7 +17,7 @@ function activeBackendLabel(view: StorageSettingsView): string {
 	const label = BACKEND_LABELS[view.activeBackend];
 	return view.activeBackend === view.backend
 		? label
-		: `${label}（R2 的配置不能使用，新文件暂时写在服务器本地）`;
+		: `${label}（${BACKEND_LABELS[view.backend]} 的配置不能使用，新文件暂时写在服务器本地）`;
 }
 
 export function StorageSettingsStatus({ view }: { view: StorageSettingsView }) {

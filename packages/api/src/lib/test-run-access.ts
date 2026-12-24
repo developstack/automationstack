@@ -14,3 +14,10 @@ export function canVoidTestRun(
 ): boolean {
 	return createdBy === viewer.userId || canAdministerProject(viewer);
 }
+
+/** 只有管理员可以解锁已提交的测试任务。服务端和 web 共用这条规则。 */
+export function canUnlockTestRun(
+	viewer: Pick<RunViewer, "platformRole">
+): boolean {
+	return canAdministerProject(viewer);
+}

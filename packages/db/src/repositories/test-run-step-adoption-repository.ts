@@ -2,6 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 
 import { db } from "../index";
 import { caseAttachments } from "../schema/case-attachments";
+import type { StorageBackendId } from "../schema/storage-settings";
 import { type CaseStep, type TestCase, testCases } from "../schema/test-cases";
 import { testRunAttachments } from "../schema/test-run-attachments";
 import {
@@ -26,6 +27,7 @@ export interface StepAdoptionSource {
 		contentType: string;
 		fileName: string;
 		sizeBytes: number;
+		storageBackend: StorageBackendId | null;
 		storageKey: string;
 	}[];
 	caseId: string;
@@ -51,6 +53,7 @@ export async function findStepAdoptionSource(
 			contentType: testRunAttachments.contentType,
 			fileName: testRunAttachments.fileName,
 			sizeBytes: testRunAttachments.sizeBytes,
+			storageBackend: testRunAttachments.storageBackend,
 			storageKey: testRunAttachments.storageKey,
 		})
 		.from(testRunAttachments)
@@ -69,6 +72,8 @@ export interface CopiedCaseImage {
 	contentType: string;
 	fileName: string;
 	sizeBytes: number;
+	/** 复制到的存储：复制时的存储方式。 */
+	storageBackend: StorageBackendId;
 	storageKey: string;
 }
 

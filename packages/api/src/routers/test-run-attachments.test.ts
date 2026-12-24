@@ -1,3 +1,4 @@
+import { MAX_STEP_ATTACHMENTS } from "@automationstack/db/repositories/test-run-step-attachments-core";
 import { call } from "@orpc/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -34,8 +35,10 @@ vi.mock(
 );
 vi.mock("../lib/object-storage", () => ({
 	getObjectStorage: () => ({
-		...mocks.store,
-		presignUpload: mocks.presignUpload,
+		remove: (file: { storageKey: string }) =>
+			mocks.store?.remove(file.storageKey),
+		uploadBackend: "oss",
+		uploads: { ...mocks.store, presignUpload: mocks.presignUpload },
 	}),
 }));
 vi.mock("../lib/realtime-publish", () => ({
@@ -149,9 +152,9 @@ describe("testRunAttachments：每个步骤的实际附件", () => {
 	it.each([
 		[{ kind: "unknown-step" }, "BAD_REQUEST", "这个步骤不属于该用例"],
 		[
-			{ kind: "step-attachment-limit", max: 9 },
+			{ kind: "step-attachment-limit", max: MAX_STEP_ATTACHMENTS },
 			"BAD_REQUEST",
-			"一个步骤最多 9 个实际附件",
+			`一个步骤最多 ${MAX_STEP_ATTACHMENTS} 个实际附件`,
 		],
 		[{ kind: "locked", submittedAt: SUBMITTED_AT }, "CONFLICT", "提交并锁定"],
 		[{ kind: "voided", voidedAt: SUBMITTED_AT }, "CONFLICT", "已作废"],
@@ -173,6 +176,7 @@ describe("testRunAttachments：每个步骤的实际附件", () => {
 				contentType: "image/png",
 				runCaseId: RUN_CASE_ID,
 				stepId: "s2",
+				storageBackend: "oss",
 				storageKey: STORAGE_KEY,
 			})
 		);
@@ -183,7 +187,10 @@ describe("testRunAttachments：每个步骤的实际附件", () => {
 
 	it.each([
 		[{ kind: "unknown-step" }, "BAD_REQUEST"],
-		[{ kind: "step-attachment-limit", max: 9 }, "BAD_REQUEST"],
+		[
+			{ kind: "step-attachment-limit", max: MAX_STEP_ATTACHMENTS },
+			"BAD_REQUEST",
+		],
 		[{ kind: "locked", submittedAt: SUBMITTED_AT }, "CONFLICT"],
 	])(
 		"keeps the stored object, which can belong to a registered attachment, when register is rejected with %j",

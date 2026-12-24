@@ -31,7 +31,7 @@ export function RunLockedBanner({
 					? SYSTEM_SUBMITTER
 					: `提交人：${submittedByName ?? "未知（账号已删除）"}`}
 			</span>
-			<span>需要继续测试请新建重测任务。</span>
+			<span>需要继续测试请新建重测任务，或请管理员解锁。</span>
 		</div>
 	);
 }

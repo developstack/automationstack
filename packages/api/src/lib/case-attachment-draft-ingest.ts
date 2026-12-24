@@ -1,7 +1,6 @@
 import type { NewCaseAttachmentRow } from "@automationstack/db/repositories/case-attachments-repository";
 import { ORPCError } from "@orpc/server";
 
-import type { AttachmentObjectStore } from "./attachment-ingest";
 import {
 	type CaseAttachmentErrorThrowers,
 	verifyUploadedCaseImage,
@@ -10,6 +9,7 @@ import {
 	type CaseAttachmentKeyScope,
 	isCaseAttachmentKeyOwnedBy,
 } from "./case-attachment-policy";
+import type { UploadTarget } from "./object-storage-model";
 
 export interface DraftCaseAttachmentEntry {
 	fileName: string;
@@ -21,7 +21,7 @@ export interface VerifyDraftCaseAttachmentsTarget {
 	createdBy: string | null;
 	entries: DraftCaseAttachmentEntry[];
 	scope: CaseAttachmentKeyScope;
-	storage: AttachmentObjectStore;
+	storage: UploadTarget;
 }
 
 export type DraftCaseAttachmentErrors = Pick<
@@ -67,7 +67,7 @@ export async function verifyDraftCaseAttachments(
 			const verified = await verifyUploadedCaseImage(
 				{
 					scope: target.scope,
-					storage: target.storage,
+					storage: target.storage.uploads,
 					storageKey: entry.storageKey,
 				},
 				ingestErrors
@@ -78,6 +78,7 @@ export async function verifyDraftCaseAttachments(
 				fileName: entry.fileName,
 				id: entry.id,
 				sizeBytes: verified.sizeBytes,
+				storageBackend: target.storage.uploadBackend,
 				storageKey: entry.storageKey,
 			};
 		})
@@ -89,7 +90,7 @@ export interface ResolveNewCaseAttachmentsInput {
 	createdBy: string | null;
 	id?: string;
 	projectId: string;
-	storage: AttachmentObjectStore | null;
+	storage: UploadTarget | null;
 }
 
 export function resolveNewCaseAttachments(

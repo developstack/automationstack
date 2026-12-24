@@ -120,7 +120,7 @@ export const moveCasesInputSchema = z.union([
 ]);
 
 /** 每个步骤每组截图（操作截图、预期截图）最多的数量。 */
-export const MAX_COLUMN_SCREENSHOTS = 9;
+export const MAX_COLUMN_SCREENSHOTS = 20;
 
 /**
  * 步骤的文字部分，多余的字段被丢弃。没有截图字段时，id 相同的步骤保留现有的截图

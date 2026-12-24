@@ -51,11 +51,12 @@ export const caseAttachmentDraftProcedures = {
 					throw errors.BAD_REQUEST({ message: "storageKey 不属于该用例" });
 				}
 			}
-			const storage = await getObjectStorage();
+			// 草稿还没有登记，文件在新上传的文件所在的存储中。
+			const { uploads } = await getObjectStorage();
 			return await Promise.all(
 				input.storageKeys.map(async (storageKey) => ({
 					storageKey,
-					url: await storage.caseImageUrl(storageKey),
+					url: await uploads.caseImageUrl(storageKey),
 				}))
 			);
 		}),
@@ -77,7 +78,7 @@ export const caseAttachmentDraftProcedures = {
 				{ contentType: input.contentType }
 			);
 			const storage = await getObjectStorage();
-			const uploadUrl = await storage.presignUpload(storageKey, {
+			const uploadUrl = await storage.uploads.presignUpload(storageKey, {
 				contentLength: input.sizeBytes,
 				contentType: input.contentType,
 			});

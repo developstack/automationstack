@@ -4,7 +4,7 @@ import {
 } from "@automationstack/db/repositories/test-run-attachments-repository";
 
 import { isAttachmentKeyOwnedBy } from "../attachment-policy";
-import type { ObjectStorage } from "../object-storage";
+import type { UploadTarget } from "../object-storage";
 import type {
 	IngestAttachmentRegistered,
 	IngestAttachmentRegisterRejection,
@@ -18,7 +18,7 @@ import {
 export interface RegisterOne {
 	item: AttachmentRegisterItem;
 	scope: AttachmentScope;
-	storage: ObjectStorage;
+	storage: UploadTarget;
 	userId: string;
 }
 
@@ -53,7 +53,7 @@ export async function registerOne(
 		kind: item.kind,
 		scope: input.scope,
 		storageKey: item.storageKey,
-		store: input.storage,
+		store: input.storage.uploads,
 	});
 	if (verified.kind !== "ok") {
 		return rejectOne(item, verified.reason);
@@ -67,6 +67,7 @@ export async function registerOne(
 		kind: item.kind,
 		runCaseId: item.runCaseId,
 		sizeBytes: verified.sizeBytes,
+		storageBackend: input.storage.uploadBackend,
 		storageKey: item.storageKey,
 		uploadedVia: "automation",
 	});

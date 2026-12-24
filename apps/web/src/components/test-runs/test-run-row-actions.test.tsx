@@ -10,6 +10,9 @@ import { openMenuItems } from "@/test-dom-fixtures";
 vi.mock("@/components/test-runs/create-from-failed-dialog", () => ({
 	CreateFromFailedDialog: () => null,
 }));
+vi.mock("@/components/test-runs/unlock-run-dialog", () => ({
+	UnlockRunDialog: () => null,
+}));
 vi.mock("@/components/test-runs/void-run-dialog", () => ({
 	VoidRunDialog: () => null,
 }));
@@ -99,6 +102,22 @@ describe("TestRunRowActions：菜单里只有能用的操作", () => {
 			creator,
 			["从失败用例创建"],
 		],
+		[
+			"管理员看已提交：可以解锁",
+			"submitted",
+			2,
+			admin,
+			["从失败用例创建", "解锁"],
+		],
+		[
+			"管理员看已提交、没有失败用例：只有「解锁」",
+			"submitted",
+			0,
+			admin,
+			["解锁"],
+		],
+		["管理员看已完成：没有「解锁」", "completed", 0, admin, ["编辑"]],
+		["管理员看已作废：没有「解锁」", "voided", 2, admin, ["从失败用例创建"]],
 		[
 			"已作废：只有「从失败用例创建」",
 			"voided",

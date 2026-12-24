@@ -12,7 +12,7 @@ function renderField(pending = false) {
 }
 
 describe("StorageBackendField：选择存储方式", () => {
-	it("两个单选项有名称和说明；当前的值被选中；点另一个选项报告新的值", () => {
+	it("单选项有名称和说明；当前的值被选中；点另一个选项报告新的值", () => {
 		const onChange = renderField();
 		const group = screen.getByRole("radiogroup", { name: "存储方式" });
 		expect(group).toBeDefined();
@@ -23,6 +23,17 @@ describe("StorageBackendField：选择存储方式", () => {
 		expect(r2.getAttribute("aria-describedby")).not.toBeNull();
 		fireEvent.click(r2);
 		expect(onChange).toHaveBeenCalledWith("r2");
+	});
+
+	it("三个选项：服务器本地、阿里云 OSS、Cloudflare R2；点「阿里云 OSS」报告 oss", () => {
+		const onChange = renderField();
+		const names = screen
+			.getAllByRole("radio")
+			.map((radio) => radio.getAttribute("aria-labelledby"))
+			.map((id) => document.getElementById(id ?? "")?.textContent);
+		expect(names).toEqual(["服务器本地", "阿里云 OSS", "Cloudflare R2"]);
+		fireEvent.click(screen.getByRole("radio", { name: "阿里云 OSS" }));
+		expect(onChange).toHaveBeenCalledWith("oss");
 	});
 
 	it("保存中：不能选择", () => {

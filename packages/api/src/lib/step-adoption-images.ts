@@ -21,9 +21,7 @@ export async function removeCopiedImages(
 	storage: ObjectStorage,
 	images: readonly CopiedCaseImage[]
 ): Promise<void> {
-	await Promise.allSettled(
-		images.map((image) => storage.remove(image.storageKey))
-	);
+	await Promise.allSettled(images.map((image) => storage.remove(image)));
 }
 
 async function copyImage(
@@ -31,16 +29,17 @@ async function copyImage(
 	source: StepAdoptionSource,
 	attachment: StepAdoptionSource["attachments"][number]
 ): Promise<CopiedCaseImage | null> {
-	const body = await storage.readObject(attachment.storageKey);
+	const body = await storage.readObject(attachment);
 	if (body === null) {
 		return null;
 	}
 	const storageKey = buildCaseAttachmentStorageKey(source, attachment);
-	await storage.writeObject(storageKey, body, attachment.contentType);
+	await storage.uploads.writeObject(storageKey, body, attachment.contentType);
 	return {
 		contentType: attachment.contentType,
 		fileName: attachment.fileName,
 		sizeBytes: body.byteLength,
+		storageBackend: storage.uploadBackend,
 		storageKey,
 	};
 }

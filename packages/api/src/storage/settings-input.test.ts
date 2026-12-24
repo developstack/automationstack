@@ -7,6 +7,11 @@ import {
 
 const R2_INPUT: SaveStorageSettingsInput = {
 	backend: "r2",
+	ossAccessKeyId: null,
+	ossAccessKeySecret: { kind: "keep" },
+	ossBucket: null,
+	ossPublicBaseUrl: null,
+	ossRegion: null,
 	publicBaseUrl: null,
 	r2AccessKeyId: "access-key",
 	r2Bucket: "bucket",
@@ -14,7 +19,21 @@ const R2_INPUT: SaveStorageSettingsInput = {
 	r2SecretAccessKey: { kind: "set", value: "secret" },
 };
 
-const options = { hasStoredSecret: false, production: true };
+const OSS_INPUT: SaveStorageSettingsInput = {
+	...R2_INPUT,
+	backend: "oss",
+	ossAccessKeyId: "oss-key",
+	ossAccessKeySecret: { kind: "set", value: "oss-secret" },
+	ossBucket: "automationstack",
+	ossPublicBaseUrl: "https://img.example.cn/",
+	ossRegion: "cn-hangzhou",
+};
+
+const options = {
+	hasStoredOssSecret: false,
+	hasStoredSecret: false,
+	production: true,
+};
 
 describe("checkStorageSettingsInput", () => {
 	it("normalizes the addresses: no trailing slash", () => {
@@ -92,5 +111,54 @@ describe("checkStorageSettingsInput", () => {
 			{ ...options, production: false }
 		);
 		expect(checked.kind).toBe("ok");
+	});
+
+	it("OSS: normalizes the public address", () => {
+		expect(checkStorageSettingsInput(OSS_INPUT, options)).toMatchObject({
+			input: { ossPublicBaseUrl: "https://img.example.cn" },
+			kind: "ok",
+		});
+	});
+
+	it.each([
+		["the region is missing", { ossRegion: null }, "地域"],
+		["the bucket is missing", { ossBucket: null }, "Bucket"],
+		["the AccessKey ID is missing", { ossAccessKeyId: null }, "AccessKey ID"],
+		[
+			"the secret is kept but none is stored",
+			{ ossAccessKeySecret: { kind: "keep" } },
+			"AccessKey Secret",
+		],
+		[
+			"the region is an endpoint",
+			{ ossRegion: "oss-cn-hangzhou.aliyuncs.com" },
+			"地域 ID",
+		],
+		["the bucket has an underscore", { ossBucket: "my_bucket" }, "小写字母"],
+		[
+			"the public address uses http in production",
+			{ ossPublicBaseUrl: "http://img.example.cn" },
+			"https",
+		],
+	] as const)("OSS: invalid when %s", (_name, patch, mentioned) => {
+		const checked = checkStorageSettingsInput(
+			{ ...OSS_INPUT, ...patch },
+			options
+		);
+		expect(checked.kind).toBe("invalid");
+		expect(checked.kind === "invalid" && checked.message).toContain(mentioned);
+	});
+
+	it.each([
+		[
+			"OSS keeps a stored secret",
+			{ ...OSS_INPUT, ossAccessKeySecret: { kind: "keep" } } as const,
+		],
+		["R2 needs no OSS field", { ...R2_INPUT, ossBucket: null } as const],
+	])("valid: %s", (_name, input) => {
+		expect(
+			checkStorageSettingsInput(input, { ...options, hasStoredOssSecret: true })
+				.kind
+		).toBe("ok");
 	});
 });

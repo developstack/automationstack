@@ -1,9 +1,10 @@
+import type { StorageBackendId } from "@automationstack/db/schema/storage-settings";
 import { describe, expect, it, vi } from "vitest";
 
 import type { EffectiveStorageSettings } from "../storage/settings-model";
 import type { LocalObjectStorage } from "./local-storage";
 import { composeObjectStorage, storagePartsOf } from "./object-storage";
-import type { ObjectStorage } from "./object-storage-model";
+import type { ObjectBackend, StoredObject } from "./object-storage-model";
 
 vi.mock("@automationstack/env/server", () => ({ env: {} }));
 vi.mock(
@@ -11,7 +12,7 @@ vi.mock(
 	() => ({})
 );
 
-function fakeStorage(name: string): ObjectStorage {
+function fakeBackend(name: string): ObjectBackend {
 	return {
 		caseImageUrl: (key) => Promise.resolve(`${name}:image:${key}`),
 		headObject: () => Promise.resolve({ contentLength: 1, contentType: name }),
@@ -26,64 +27,91 @@ function fakeStorage(name: string): ObjectStorage {
 
 function fakeLocal(keys: string[]): LocalObjectStorage {
 	return {
-		...fakeStorage("local"),
-		has: (key) => Promise.resolve(keys.includes(key)),
+		...fakeBackend("local"),
+		has: vi.fn((key: string) => Promise.resolve(keys.includes(key))),
 	};
 }
 
-describe("composeObjectStorage：新文件写到 upload，已有的文件从它所在的地方读取", () => {
+const file = (
+	storageKey: string,
+	storageBackend: StorageBackendId | null
+): StoredObject => ({ storageBackend, storageKey });
+
+describe("composeObjectStorage：按数据库记录的存储找文件（ADR 0012）", () => {
 	const local = fakeLocal(["old-local.png"]);
-	const r2 = fakeStorage("r2");
+	const r2 = fakeBackend("r2");
+	const oss = fakeBackend("oss");
+	const storage = composeObjectStorage({
+		local,
+		remotes: { oss, r2 },
+		uploadBackend: "oss",
+	});
 
-	it.each([
-		["a file on local disk", "old-local.png", "local"],
-		["a file that is not on local disk", "old-r2.png", "r2"],
-	])("reads and removes %s from %s", async (_name, key, holder) => {
-		const storage = composeObjectStorage({ local, r2, upload: local });
-		await expect(storage.presignDownload(key)).resolves.toBe(
-			`${holder}:get:${key}`
+	it.each<[string, StoredObject, string]>([
+		["a file recorded on local disk", file("a.png", "local"), "local"],
+		["a file recorded in R2", file("old-local.png", "r2"), "r2"],
+		["a file recorded in OSS", file("b.png", "oss"), "oss"],
+		[
+			"an old file without a record, on local disk",
+			file("old-local.png", null),
+			"local",
+		],
+		[
+			"an old file without a record, not on local disk",
+			file("c.png", null),
+			"r2",
+		],
+	])("reads and removes %s from %s", async (_name, target, holder) => {
+		const { storageKey } = target;
+		await expect(storage.presignDownload(target)).resolves.toBe(
+			`${holder}:get:${storageKey}`
 		);
-		await expect(storage.caseImageUrl(key)).resolves.toBe(
-			`${holder}:image:${key}`
+		await expect(storage.caseImageUrl(target)).resolves.toBe(
+			`${holder}:image:${storageKey}`
 		);
-		await storage.remove(key);
-		expect((holder === "local" ? local : r2).remove).toHaveBeenCalledWith(key);
-		const body = await storage.readObject(key);
+		const body = await storage.readObject(target);
 		expect(new TextDecoder().decode(body ?? undefined)).toBe(
-			`${holder}:${key}`
+			`${holder}:${storageKey}`
 		);
+		await storage.remove(target);
+		const backends: Record<string, ObjectBackend> = { local, oss, r2 };
+		expect(backends[holder]?.remove).toHaveBeenCalledWith(storageKey);
 	});
 
-	it("writes copied files to the upload backend, wherever the source is", async () => {
-		const storage = composeObjectStorage({ local, r2, upload: r2 });
-		const body = await storage.readObject("old-local.png");
-		await storage.writeObject(
-			"copy.png",
-			body ?? new Uint8Array(),
-			"image/png"
-		);
-		expect(r2.writeObject).toHaveBeenCalledWith("copy.png", body, "image/png");
-		expect(local.writeObject).not.toHaveBeenCalled();
+	it("does not look at local disk for a file with a record", async () => {
+		vi.mocked(local.has).mockClear();
+		await storage.presignDownload(file("b.png", "oss"));
+		expect(local.has).not.toHaveBeenCalled();
 	});
 
-	it("without R2, every read uses local disk", async () => {
-		const storage = composeObjectStorage({ local, r2: null, upload: local });
-		await expect(storage.presignDownload("old-r2.png")).resolves.toBe(
-			"local:get:old-r2.png"
-		);
-	});
-
-	it("uploads and checks uploads on the upload backend", async () => {
-		const storage = composeObjectStorage({ local, r2, upload: r2 });
+	it("uses local disk when the recorded storage is no longer configured", async () => {
+		const withoutRemotes = composeObjectStorage({
+			local,
+			remotes: {},
+			uploadBackend: "local",
+		});
 		await expect(
-			storage.presignUpload("new.png", {
+			withoutRemotes.presignDownload(file("b.png", "oss"))
+		).resolves.toBe("local:get:b.png");
+		await expect(
+			withoutRemotes.presignDownload(file("c.png", null))
+		).resolves.toBe("local:get:c.png");
+	});
+
+	it("sends new files to the upload backend and names it", async () => {
+		expect(storage.uploadBackend).toBe("oss");
+		await expect(
+			storage.uploads.presignUpload("new.png", {
 				contentLength: 1,
 				contentType: "image/png",
 			})
-		).resolves.toBe("r2:put:new.png");
-		await expect(storage.headObject("new.png")).resolves.toMatchObject({
-			contentType: "r2",
-		});
+		).resolves.toBe("oss:put:new.png");
+	});
+
+	it("refuses an upload backend that is not configured", () => {
+		expect(() =>
+			composeObjectStorage({ local, remotes: {}, uploadBackend: "oss" })
+		).toThrow("no oss storage");
 	});
 });
 
@@ -95,13 +123,23 @@ const COMPLETE_R2 = {
 	secretAccessKey: { present: true, value: "secret" },
 };
 
+const COMPLETE_OSS: EffectiveStorageSettings["oss"] = {
+	accessKeyId: "oss-id",
+	accessKeySecret: { present: true, value: "oss-secret" },
+	bucket: "automationstack",
+	publicBaseUrl: null,
+	region: "cn-hangzhou",
+};
+
 function settings(
-	backend: "local" | "r2",
-	r2: EffectiveStorageSettings["r2"]
+	backend: StorageBackendId,
+	r2: EffectiveStorageSettings["r2"],
+	oss: EffectiveStorageSettings["oss"] = { ...COMPLETE_OSS, bucket: null }
 ): EffectiveStorageSettings {
 	return {
 		backend,
 		credentialProblem: null,
+		oss,
 		r2,
 		source: "database",
 		updatedAt: null,
@@ -137,7 +175,22 @@ describe("storagePartsOf", () => {
 		],
 	])("%s: uploads go to %s", (_name, value, upload, hasR2) => {
 		const parts = storagePartsOf(value, local);
-		expect(parts.upload === local ? "local" : "r2").toBe(upload);
-		expect(parts.r2 !== null).toBe(hasR2);
+		expect(parts.uploadBackend).toBe(upload);
+		expect(parts.remotes.r2 !== undefined).toBe(hasR2);
+	});
+
+	it.each([
+		["oss, complete, R2 kept for old files", COMPLETE_OSS, "oss", true],
+		[
+			"oss, secret cannot be decrypted",
+			{ ...COMPLETE_OSS, accessKeySecret: { present: true, value: null } },
+			"local",
+			false,
+		],
+	])("%s: uploads go to %s", (_name, oss, upload, hasOss) => {
+		const parts = storagePartsOf(settings("oss", COMPLETE_R2, oss), local);
+		expect(parts.uploadBackend).toBe(upload);
+		expect(parts.remotes.oss !== undefined).toBe(hasOss);
+		expect(parts.remotes.r2).toBeDefined();
 	});
 });

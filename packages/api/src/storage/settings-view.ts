@@ -6,20 +6,30 @@ import {
 	isSecretStorageAvailable,
 } from "../settings/secrets";
 import {
+	activeBackendOf,
 	type EffectiveStorageSettings,
-	r2ConnectionOf,
+	ossEndpointOf,
 	type StorageSettingsSource,
 } from "./settings-model";
 
 /** 存储设置页面的数据。不包含密钥的值，只说明密钥是否已设置。 */
 export interface StorageSettingsView {
-	/** 新上传的文件实际写到哪里。存储方式是 R2 但 R2 不能使用时，这里是 local。 */
+	/** 新上传的文件实际写到哪里。选择的存储不能使用时，这里是 local。 */
 	activeBackend: StorageBackendId;
 	backend: StorageBackendId;
 	credentialProblem: CredentialProblem | null;
+	/** OSS 的 AccessKey Secret 是否已保存。 */
+	hasOssAccessKeySecret: boolean;
+	/** R2 的 Secret Access Key 是否已保存。 */
 	hasSecretAccessKey: boolean;
 	/** server 上本地存储的目录（环境变量 FILE_STORAGE_DIR）。页面不能修改。 */
 	localDirectory: string;
+	ossAccessKeyId: string | null;
+	ossBucket: string | null;
+	/** 由地域得出的 OSS Endpoint。没有地域时为 null。 */
+	ossEndpoint: string | null;
+	ossPublicBaseUrl: string | null;
+	ossRegion: string | null;
 	publicBaseUrl: string | null;
 	r2AccessKeyId: string | null;
 	r2Bucket: string | null;
@@ -30,14 +40,6 @@ export interface StorageSettingsView {
 	updatedByUsername: string | null;
 }
 
-export function activeBackendOf(
-	settings: EffectiveStorageSettings
-): StorageBackendId {
-	return settings.backend === "r2" && r2ConnectionOf(settings.r2) !== null
-		? "r2"
-		: "local";
-}
-
 export async function toStorageSettingsView(
 	settings: EffectiveStorageSettings
 ): Promise<StorageSettingsView> {
@@ -45,8 +47,15 @@ export async function toStorageSettingsView(
 		activeBackend: activeBackendOf(settings),
 		backend: settings.backend,
 		credentialProblem: settings.credentialProblem,
+		hasOssAccessKeySecret: settings.oss.accessKeySecret.present,
 		hasSecretAccessKey: settings.r2.secretAccessKey.present,
 		localDirectory: localStorageRoot(),
+		ossAccessKeyId: settings.oss.accessKeyId,
+		ossBucket: settings.oss.bucket,
+		ossEndpoint:
+			settings.oss.region === null ? null : ossEndpointOf(settings.oss.region),
+		ossPublicBaseUrl: settings.oss.publicBaseUrl,
+		ossRegion: settings.oss.region,
 		publicBaseUrl: settings.r2.publicBaseUrl,
 		r2AccessKeyId: settings.r2.accessKeyId,
 		r2Bucket: settings.r2.bucket,

@@ -1,6 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import type { ObjectStorage } from "../object-storage";
-import { createStore } from "../object-store-fixtures";
+import { createStore, uploadTargetOf } from "../object-store-fixtures";
 import { registerOne } from "./attachment-register-one";
 
 const mocks = vi.hoisted(() => ({
@@ -36,10 +35,10 @@ beforeEach(() => {
 
 // 自动化上传的附件仍然挂在整条用例上（ADR 0005）：不带步骤，也不受实际附件的数量和格式限制
 test("an automation upload registers on the whole case, with the same receipt as before", async () => {
-	const storage = createStore({
-		contentLength: 2048,
-		contentType: "text/plain",
-	}) as unknown as ObjectStorage;
+	const storage = uploadTargetOf(
+		createStore({ contentLength: 2048, contentType: "text/plain" }),
+		"oss"
+	);
 	const result = await registerOne({
 		item: ITEM,
 		scope: SCOPE,
@@ -56,6 +55,7 @@ test("an automation upload registers on the whole case, with the same receipt as
 		kind: "log",
 		runCaseId: "rc",
 		sizeBytes: 2048,
+		storageBackend: "oss",
 		storageKey: STORAGE_KEY,
 		uploadedVia: "automation",
 	});

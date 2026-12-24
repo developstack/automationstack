@@ -153,9 +153,21 @@ export async function removeR2Object(
 const CONNECTION_CHECK_TIMEOUT_MS = 10_000;
 
 /** 检查能否访问 bucket。可以访问时返回 null，否则返回原因。只读，不写入任何对象。 */
+/** 连接检查失败时，错误信息中的服务名和要检查的字段。 */
+export interface BucketCheckNames {
+	fields: string;
+	service: string;
+}
+
+const R2_CHECK_NAMES: BucketCheckNames = {
+	fields: "Bucket、Access Key ID 和 Secret Access Key",
+	service: "R2",
+};
+
 export async function checkR2Bucket(
 	client: S3Client,
-	bucket: string
+	bucket: string,
+	names: BucketCheckNames = R2_CHECK_NAMES
 ): Promise<string | null> {
 	try {
 		await client.send(new HeadBucketCommand({ Bucket: bucket }), {
@@ -165,7 +177,7 @@ export async function checkR2Bucket(
 	} catch (error) {
 		if (error instanceof S3ServiceException) {
 			const status = error.$metadata.httpStatusCode;
-			return `R2 拒绝了请求（HTTP ${status ?? "未知"}，${error.name}）。检查 Bucket、Access Key ID 和 Secret Access Key`;
+			return `${names.service} 拒绝了请求（HTTP ${status ?? "未知"}，${error.name}）。检查 ${names.fields}`;
 		}
 		const reason = error instanceof Error ? error.message : String(error);
 		return `不能连接 Endpoint：${reason}`;

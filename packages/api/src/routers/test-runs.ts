@@ -30,6 +30,7 @@ import { testRunExecutionProcedures } from "./test-run-execution";
 import { testRunReportProcedures } from "./test-run-reports";
 import { testRunStepAdoptionProcedures } from "./test-run-step-adoption";
 import { testRunStepExecutionProcedures } from "./test-run-step-execution";
+import { testRunUnlockProcedures } from "./test-run-unlock";
 import { testRunVoidProcedures } from "./test-run-void";
 
 const listTestRunsSchema = z.object({
@@ -75,6 +76,7 @@ export const testRunsRouter = {
 	...testRunReportProcedures,
 	...testRunStepExecutionProcedures,
 	...testRunStepAdoptionProcedures,
+	...testRunUnlockProcedures,
 	...testRunVoidProcedures,
 	create: protectedProcedure
 		.errors(testRunErrors)

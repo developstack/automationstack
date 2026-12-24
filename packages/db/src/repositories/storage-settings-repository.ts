@@ -42,6 +42,11 @@ export interface SaveStorageSettingsInput {
 	changedFields: ChangedSettingsField[];
 	values: {
 		backend: StorageBackendId;
+		ossAccessKeyId: string | null;
+		ossAccessKeySecretCipher?: string | null;
+		ossBucket: string | null;
+		ossPublicBaseUrl: string | null;
+		ossRegion: string | null;
 		publicBaseUrl: string | null;
 		r2AccessKeyId: string | null;
 		r2Bucket: string | null;

@@ -32,7 +32,8 @@ vi.mock("../lib/object-storage", () => ({
 		Promise.resolve({
 			readObject: mocks.readObject,
 			remove: mocks.remove,
-			writeObject: mocks.writeObject,
+			uploadBackend: "oss",
+			uploads: { writeObject: mocks.writeObject },
 		}),
 }));
 vi.mock("../lib/realtime-publish", () => ({
@@ -50,12 +51,14 @@ const SOURCE = {
 			contentType: "image/png",
 			fileName: "a.png",
 			sizeBytes: 10,
+			storageBackend: "r2",
 			storageKey: "test-runs/a.png",
 		},
 		{
 			contentType: "video/mp4",
 			fileName: "v.mp4",
 			sizeBytes: 10,
+			storageBackend: "r2",
 			storageKey: "test-runs/v.mp4",
 		},
 	],
@@ -119,6 +122,7 @@ describe("testRuns.adoptActualAsExpected：设为预期结果", () => {
 					contentType: "image/png",
 					fileName: "a.png",
 					sizeBytes: 7,
+					storageBackend: "oss",
 					storageKey: expect.stringMatching(
 						new RegExp(`^test-cases/${PROJECT_ID}/${CASE_ID}/.+\\.png$`)
 					),
@@ -183,7 +187,10 @@ describe("testRuns.adoptActualAsExpected：设为预期结果", () => {
 			expect(mocks.writeObject).toHaveBeenCalledTimes(1);
 			expect(mocks.remove).toHaveBeenCalledTimes(1);
 			expect(mocks.remove).toHaveBeenCalledWith(
-				mocks.writeObject.mock.calls[0]?.[0]
+				expect.objectContaining({
+					storageBackend: "oss",
+					storageKey: mocks.writeObject.mock.calls[0]?.[0],
+				})
 			);
 			expect(mocks.publishInvalidate).not.toHaveBeenCalled();
 		}

@@ -35,7 +35,7 @@ beforeEach(() => {
 });
 
 function presignUpload(sizeBytes: number) {
-	mocks.storage = { presignUpload: mocks.presignUpload };
+	mocks.storage = { uploads: { presignUpload: mocks.presignUpload } };
 	return call(
 		caseAttachmentDraftProcedures.presignDraftUpload,
 		{ ...scope, contentType: "image/png", fileName: "a.png", sizeBytes },
@@ -63,8 +63,10 @@ describe("caseAttachments.presignDraftDownload：恢复新用例草稿中的图�
 			buildCaseAttachmentStorageKey(scope, { contentType: "image/png" })
 		);
 		mocks.storage = {
-			caseImageUrl: (storageKey: string) =>
-				Promise.resolve(`https://files.example.test/${storageKey}`),
+			uploads: {
+				caseImageUrl: (storageKey: string) =>
+					Promise.resolve(`https://files.example.test/${storageKey}`),
+			},
 		};
 		const urls = await presignDownload(storageKeys);
 		expect(urls).toHaveLength(200);
