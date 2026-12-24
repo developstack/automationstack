@@ -19,6 +19,7 @@ const VIEW: StorageSettingsView = {
 	ossAccessKeyId: null,
 	ossBucket: null,
 	ossEndpoint: null,
+	ossKeyPrefix: null,
 	ossPublicBaseUrl: null,
 	ossRegion: null,
 	publicBaseUrl: null,
@@ -38,6 +39,7 @@ const R2_VALUES: StorageSettingsFormValues = {
 	ossAccessKeyId: "",
 	ossAccessKeySecret: "",
 	ossBucket: "",
+	ossKeyPrefix: "",
 	ossPublicBaseUrl: "",
 	ossRegion: "",
 	publicBaseUrl: "",
@@ -53,6 +55,7 @@ const OSS_VALUES: StorageSettingsFormValues = {
 	ossAccessKeyId: "oss-key",
 	ossAccessKeySecret: "oss-secret",
 	ossBucket: "automationstack",
+	ossKeyPrefix: " testcases ",
 	ossRegion: "cn-hangzhou",
 	r2SecretAccessKey: "",
 };
@@ -160,6 +163,12 @@ describe("validateStorageSettingsForm", () => {
 			"ossBucket",
 			"只能包含小写字母、数字和短划线，长度 3 到 63 个字符",
 		],
+		[
+			"key prefix",
+			{ ossKeyPrefix: "../other" },
+			"ossKeyPrefix",
+			"只能包含字母、数字、点、下划线和短划线，用 / 分隔各级目录",
+		],
 		["AccessKey ID", { ossAccessKeyId: " " }, "ossAccessKeyId", "必须填写"],
 		["Secret", { ossAccessKeySecret: "" }, "ossAccessKeySecret", "必须填写"],
 		[
@@ -194,6 +203,7 @@ describe("validateStorageSettingsForm", () => {
 		expect(toStorageSettingsSaveInput(OSS_VALUES)).toMatchObject({
 			backend: "oss",
 			ossAccessKeySecret: { kind: "set", value: "oss-secret" },
+			ossKeyPrefix: "testcases",
 			ossRegion: "cn-hangzhou",
 			r2SecretAccessKey: { kind: "keep" },
 		});

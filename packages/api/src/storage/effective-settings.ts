@@ -9,6 +9,7 @@ const NO_OSS: OssSettings = {
 	accessKeyId: null,
 	accessKeySecret: NO_SECRET,
 	bucket: null,
+	keyPrefix: null,
 	publicBaseUrl: null,
 	region: null,
 };
@@ -60,6 +61,7 @@ export async function storageSettingsFromRow(
 			accessKeyId: row.ossAccessKeyId,
 			accessKeySecret: ossSecret.secret,
 			bucket: row.ossBucket,
+			keyPrefix: row.ossKeyPrefix,
 			publicBaseUrl: row.ossPublicBaseUrl,
 			region: row.ossRegion,
 		},

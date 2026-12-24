@@ -31,6 +31,7 @@ function plainFields(settings: EffectiveStorageSettings) {
 		backend: settings.backend,
 		ossAccessKeyId: settings.oss.accessKeyId,
 		ossBucket: settings.oss.bucket,
+		ossKeyPrefix: settings.oss.keyPrefix,
 		ossPublicBaseUrl: settings.oss.publicBaseUrl,
 		ossRegion: settings.oss.region,
 		publicBaseUrl: settings.r2.publicBaseUrl,
@@ -136,6 +137,7 @@ function ossConnectionOfInput(
 		accessKeyId: input.ossAccessKeyId,
 		accessKeySecret,
 		bucket: input.ossBucket,
+		keyPrefix: input.ossKeyPrefix,
 		publicBaseUrl: input.ossPublicBaseUrl,
 		region: input.ossRegion,
 	};
@@ -199,6 +201,7 @@ export async function saveEffectiveStorageSettings(
 			ossAccessKeyId: input.ossAccessKeyId,
 			ossAccessKeySecretCipher: ossSecret.cipher,
 			ossBucket: input.ossBucket,
+			ossKeyPrefix: input.ossKeyPrefix,
 			ossPublicBaseUrl: input.ossPublicBaseUrl,
 			ossRegion: input.ossRegion,
 			publicBaseUrl: input.publicBaseUrl,

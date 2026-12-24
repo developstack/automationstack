@@ -28,6 +28,7 @@ export interface StorageSettingsView {
 	ossBucket: string | null;
 	/** 由地域得出的 OSS Endpoint。没有地域时为 null。 */
 	ossEndpoint: string | null;
+	ossKeyPrefix: string | null;
 	ossPublicBaseUrl: string | null;
 	ossRegion: string | null;
 	publicBaseUrl: string | null;
@@ -54,6 +55,7 @@ export async function toStorageSettingsView(
 		ossBucket: settings.oss.bucket,
 		ossEndpoint:
 			settings.oss.region === null ? null : ossEndpointOf(settings.oss.region),
+		ossKeyPrefix: settings.oss.keyPrefix,
 		ossPublicBaseUrl: settings.oss.publicBaseUrl,
 		ossRegion: settings.oss.region,
 		publicBaseUrl: settings.r2.publicBaseUrl,

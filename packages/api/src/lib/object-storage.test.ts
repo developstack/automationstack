@@ -127,6 +127,7 @@ const COMPLETE_OSS: EffectiveStorageSettings["oss"] = {
 	accessKeyId: "oss-id",
 	accessKeySecret: { present: true, value: "oss-secret" },
 	bucket: "automationstack",
+	keyPrefix: null,
 	publicBaseUrl: null,
 	region: "cn-hangzhou",
 };

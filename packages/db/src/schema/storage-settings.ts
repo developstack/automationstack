@@ -33,6 +33,8 @@ export const storageSettings = pgTable(
 		/** 阿里云 OSS 的 AccessKey Secret，用 SECRET_ENCRYPTION_KEY 加密。 */
 		ossAccessKeySecretCipher: text("oss_access_key_secret_cipher"),
 		ossBucket: text("oss_bucket"),
+		/** OSS 中所有文件的目录前缀，例如 testcases。开头和结尾没有 /。为空时文件从 Bucket 的根目录开始存。 */
+		ossKeyPrefix: text("oss_key_prefix"),
 		/** OSS 中用例图片的公开基础地址：绑定到 Bucket 的自定义域名或 CDN 域名。 */
 		ossPublicBaseUrl: text("oss_public_base_url"),
 		/** OSS 的地域 ID，例如 cn-hangzhou。服务端由它得出 Endpoint。 */

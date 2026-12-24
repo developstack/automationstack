@@ -1,0 +1,1 @@
+ALTER TABLE "storage_settings" ADD COLUMN "oss_key_prefix" text;
