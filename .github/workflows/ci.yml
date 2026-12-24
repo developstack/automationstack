@@ -145,6 +145,8 @@ jobs:
     name: 构建镜像 (${{ matrix.app }})
     needs: check
     runs-on: ubuntu-latest
+    # 推送到 ACR 有时会卡住。main 的构建要排队，所以卡住的构建必须自动失败，不能阻塞后面的构建。
+    timeout-minutes: 30
     permissions:
       contents: read
     strategy:

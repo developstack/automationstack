@@ -199,7 +199,7 @@ export AS_TOKEN='<粘贴你的 token>'
 - 选项：`--url`（平台 MCP 端点）、`--platform`（`claude` | `codex` | `opencode` | `zcode` | `all`）、`--scope`（`project` 写进当前目录 / `user` 写进 `$HOME`）、`--skill-only`（只装 skill，完全不碰 MCP 配置）、`--dry-run`、`-h`。
 - `--url` 里不能出现引号、反斜杠、`|`、`&`——前两者会写坏 JSON，后两者会在 sed 替换时把 skill 正文悄悄改成别的东西。
 - 用 `command -v` 探测本机装了哪些 agent；`--platform all`（默认）只给探测到的装，显式指定某一家时即使没探测到也照装。
-- skill 真身装在 `<作用域>/.agents/skills/<skill 名>/`，**两个 skill 各一个目录**，每个都含 `SKILL.md` 与若干 `references/*.md`；另在 `<作用域>/.claude/skills/<skill 名>` 各建一个指向真身的符号链接——Claude Code 只认自己那个目录。
+- skill 真身装在 `<作用域>/.agents/skills/<skill 名>/`，**两个 skill 各一个目录**，每个都含 `SKILL.md`、若干 `references/*.md`，以及写着更新日期的 `VERSION`；另在 `<作用域>/.claude/skills/<skill 名>` 各建一个指向真身的符号链接——Claude Code 只认自己那个目录。
 - skill 正文是**嵌在脚本里**的（由 `.claude/skills/` 下的真身生成），所以安装过程完全离线，不会「下到一半」或「下到旧版本」。
 - 合并 JSON 优先用 `jq`，没有就用 `python3`；两个都没有时它**拒绝动手**，并把该写的内容原样打印出来让你手抄（退出码 3）。
 - 改动前先备份成 `<文件>.bak.<纪元秒>`；目标 JSON 已经损坏时退出码 1 且不碰它；内容与要写的完全相同就跳过写入，所以重复跑不会堆一堆备份。

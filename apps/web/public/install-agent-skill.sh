@@ -281,15 +281,16 @@ install_content() {
 
 # >>> BEGIN GENERATED SKILLS
 SKILL_NAMES="testcase-authoring testcase-migration"
+SKILL_UPDATED_AT="2026-12-24"
 
 # skill_file_list <skill 名>：这个 skill 由哪些文件组成（相对 skill 目录）。
 skill_file_list() {
 	case "$1" in
 		'testcase-authoring')
-			printf '%s\n' 'SKILL.md' 'references/case-quality.md' 'references/platform-contract.md' 'references/techniques.md' 'references/worked-example.md'
+			printf '%s\n' 'SKILL.md' 'references/case-quality.md' 'references/platform-contract.md' 'references/techniques.md' 'references/worked-example.md' 'VERSION'
 			;;
 		'testcase-migration')
-			printf '%s\n' 'SKILL.md' 'references/case-schema.md' 'references/mapping-examples.md' 'references/source-formats.md'
+			printf '%s\n' 'SKILL.md' 'references/case-schema.md' 'references/mapping-examples.md' 'references/source-formats.md' 'VERSION'
 			;;
 	esac
 }
@@ -1015,6 +1016,9 @@ testcase-platform:import_test_cases(
 > 需求若有改动，重跑时用 `onDuplicate: "overwrite"` 就地出新版本（可回滚）。
 TCP_SKILL_EOF_5
 			;;
+		'testcase-authoring/VERSION')
+		printf '%s\n' '2026-12-24'
+			;;
 		'testcase-migration/SKILL.md')
 		cat <<'TCP_SKILL_EOF_6'
 ---
@@ -1575,6 +1579,9 @@ TestRail 数值型 priority_id（1=Low…4=Critical）：4→P0、3→P1、2→P
 | `deprecated` | 废弃、作废、失效、Deprecated、Obsolete、Rejected |
 TCP_SKILL_EOF_9
 			;;
+		'testcase-migration/VERSION')
+		printf '%s\n' '2026-12-24'
+			;;
 	esac
 }
 # <<< END GENERATED SKILLS
@@ -1980,6 +1987,7 @@ main() {
 	say "测试用例平台 · 本地 agent 一键安装"
 	say "--------------------------------------------"
 	say "  MCP 端点 : $MCP_URL"
+	say "  skill 更新日期 : $SKILL_UPDATED_AT"
 	say "  平台     : $PLATFORM"
 	say "  作用域   : $SCOPE  ($BASE_DIR)"
 	if [ "$SKILL_ONLY" -eq 1 ]; then

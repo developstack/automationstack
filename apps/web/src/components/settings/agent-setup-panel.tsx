@@ -14,6 +14,7 @@ import {
 	type AgentDocTab,
 	DEFAULT_AGENT_DOC_TAB,
 } from "@/components/settings/agent-client-tab";
+import { AgentInstallCard } from "@/components/settings/agent-install-card";
 import { buildAgentSetupDoc } from "@/components/settings/agent-setup-doc";
 import { SettingsSection } from "@/components/settings/settings-section";
 
@@ -75,6 +76,7 @@ export function AgentSetupPanel() {
 			headingId={HEADING_ID}
 			title={SECTION_TITLE}
 		>
+			<AgentInstallCard mcpUrl={mcpUrl} scriptUrl={scriptUrl} />
 			<Tabs
 				className="min-h-0 w-full gap-3"
 				onValueChange={selectTab}
