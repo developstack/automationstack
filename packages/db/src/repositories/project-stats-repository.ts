@@ -1,4 +1,4 @@
-import { count, eq, lt, type SQL, sql } from "drizzle-orm";
+import { and, count, eq, isNull, lt, type SQL, sql } from "drizzle-orm";
 
 import { db } from "../index";
 import { type CasePriority, testCases } from "../schema/test-cases";
@@ -82,6 +82,8 @@ export async function getProjectOverviewStats(
 			totalCount: count(),
 		})
 		.from(testCases)
-		.where(eq(testCases.projectId, projectId));
+		.where(
+			and(eq(testCases.projectId, projectId), isNull(testCases.deletedAt))
+		);
 	return toOverviewStats(row ?? EMPTY_OVERVIEW_ROW);
 }

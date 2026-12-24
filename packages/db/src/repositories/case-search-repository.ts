@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, isNull } from "drizzle-orm";
 
 import { db } from "../index";
 import type { CasePriority, CaseStatus, CaseType } from "../schema/test-cases";
@@ -49,9 +49,39 @@ export function searchTestCases(
 		.where(
 			and(
 				eq(testCases.projectId, input.projectId),
+				isNull(testCases.deletedAt),
 				ilike(testCases.name, `%${escaped}%`)
 			)
 		)
 		.orderBy(desc(testCases.updatedAt))
 		.limit(limit);
+}
+
+export interface CaseLinkTarget {
+	id: string;
+	name: string;
+	priority: CasePriority;
+	status: CaseStatus;
+}
+
+/** 用例链接指向的用例。已删除和其他项目中的用例不在结果中。 */
+export function listCaseLinkTargets(
+	projectId: string,
+	caseIds: readonly string[]
+): Promise<CaseLinkTarget[]> {
+	return db
+		.select({
+			id: testCases.id,
+			name: testCases.name,
+			priority: testCases.priority,
+			status: testCases.status,
+		})
+		.from(testCases)
+		.where(
+			and(
+				eq(testCases.projectId, projectId),
+				inArray(testCases.id, [...caseIds]),
+				isNull(testCases.deletedAt)
+			)
+		);
 }

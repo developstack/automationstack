@@ -2,6 +2,7 @@ import { Button } from "@automationstack/ui/components/button";
 import { Separator } from "@automationstack/ui/components/separator";
 import type { EditorView } from "@codemirror/view";
 import {
+	AtSignIcon,
 	BoldIcon,
 	CodeIcon,
 	ItalicIcon,
@@ -18,6 +19,7 @@ import {
 } from "react";
 
 import { useCaseAttachments } from "@/components/cases/case-attachment-context";
+import { startCaseLink } from "@/components/cases/case-link-completion";
 import { MARKDOWN_TOOLBAR_CLASS } from "@/components/cases/markdown-editor-classes";
 import { HintTooltip } from "@/components/interaction/hint-tooltip";
 
@@ -50,7 +52,7 @@ function prefixLines(view: EditorView, prefix: string) {
 
 interface ToolbarCommand {
 	/** 同一组的按钮挨在一起，组与组之间有分隔线。 */
-	group: "inline" | "list";
+	group: "inline" | "link" | "list";
 	Icon: typeof BoldIcon;
 	label: string;
 	run: (view: EditorView) => void;
@@ -89,9 +91,25 @@ const COMMANDS: readonly ToolbarCommand[] = [
 	},
 ];
 
-function startsGroup(index: number): boolean {
-	const previous = COMMANDS[index - 1];
-	return previous !== undefined && previous.group !== COMMANDS[index]?.group;
+const COMMANDS_WITH_CASE_LINK: readonly ToolbarCommand[] = [
+	...COMMANDS,
+	{ group: "link", Icon: AtSignIcon, label: "关联用例", run: startCaseLink },
+];
+
+function startsGroup(
+	commands: readonly ToolbarCommand[],
+	index: number
+): boolean {
+	const previous = commands[index - 1];
+	return previous !== undefined && previous.group !== commands[index]?.group;
+}
+
+function toolbarHint(canPasteImages: boolean, canLinkCases: boolean): string {
+	return [
+		"Markdown",
+		...(canPasteImages ? ["可粘贴图片"] : []),
+		...(canLinkCases ? ["输入 @ 关联用例"] : []),
+	].join(" · ");
 }
 
 function useRovingIndex(count: number) {
@@ -179,9 +197,16 @@ function ToolbarButton({
 	);
 }
 
-export function MarkdownToolbar({ view }: { view: EditorView | null }) {
+export function MarkdownToolbar({
+	canLinkCases,
+	view,
+}: {
+	canLinkCases: boolean;
+	view: EditorView | null;
+}) {
+	const commands = canLinkCases ? COMMANDS_WITH_CASE_LINK : COMMANDS;
 	const { activeIndex, buttonsRef, handleKeyDown } = useRovingIndex(
-		COMMANDS.length
+		commands.length
 	);
 	const handleRegister = useCallback(
 		(index: number, node: HTMLButtonElement | null) => {
@@ -198,9 +223,9 @@ export function MarkdownToolbar({ view }: { view: EditorView | null }) {
 			className={MARKDOWN_TOOLBAR_CLASS}
 			role="toolbar"
 		>
-			{COMMANDS.map((command, index) => (
+			{commands.map((command, index) => (
 				<Fragment key={command.label}>
-					{startsGroup(index) ? (
+					{startsGroup(commands, index) ? (
 						<Separator
 							className="mx-1 h-4 data-vertical:self-center"
 							orientation="vertical"
@@ -217,7 +242,7 @@ export function MarkdownToolbar({ view }: { view: EditorView | null }) {
 				</Fragment>
 			))}
 			<span className="ml-auto hidden select-none px-1.5 text-kbd-hint text-muted-foreground sm:inline">
-				{uploadPasted === null ? "Markdown" : "Markdown · 可粘贴图片"}
+				{toolbarHint(uploadPasted !== null, canLinkCases)}
 			</span>
 		</div>
 	);

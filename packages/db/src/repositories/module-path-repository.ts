@@ -43,7 +43,8 @@ async function findChildByName(
 			and(
 				eq(modules.projectId, group.projectId),
 				parentCondition,
-				eq(modules.name, group.name)
+				eq(modules.name, group.name),
+				isNull(modules.deletedAt)
 			)
 		)
 		.orderBy(asc(modules.sortOrder), asc(modules.createdAt))

@@ -2,12 +2,14 @@ import {
 	extractCaseAttachmentIds,
 	isCaseAttachmentRef,
 } from "@automationstack/api/lib/case-attachment-ref";
+import { parseCaseLinkRef } from "@automationstack/api/lib/case-link-ref";
 import { extractCaseUploadingToken } from "@/components/cases/case-upload-placeholder";
 import type { MarkdownSyntaxNode } from "@/components/cases/markdown-parser";
 import { isSafeHttpUrl } from "@/components/test-runs/report-meta";
 
 export type MarkdownInline =
 	| { attachmentId: string; from: number; kind: "image"; pending: boolean }
+	| { caseId: string; from: number; kind: "caseLink"; label: string }
 	| { children: MarkdownInline[]; from: number; kind: "emphasis" }
 	| { children: MarkdownInline[]; from: number; kind: "link"; url: string }
 	| { children: MarkdownInline[]; from: number; kind: "strong" }
@@ -58,6 +60,10 @@ function imageInline(node: MarkdownSyntaxNode, source: string): MarkdownInline {
 
 function linkInline(node: MarkdownSyntaxNode, source: string): MarkdownInline {
 	const raw = source.slice(node.from, node.to);
+	const caseLink = parseCaseLinkRef(raw);
+	if (caseLink !== null) {
+		return { ...caseLink, from: node.from, kind: "caseLink" };
+	}
 	const marks: MarkdownSyntaxNode[] = [];
 	let url: MarkdownSyntaxNode | null = null;
 	for (let child = node.firstChild; child !== null; child = child.nextSibling) {

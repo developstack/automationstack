@@ -67,6 +67,23 @@ function renderEditor(
 const strip = (name: string) => screen.getByRole("list", { name });
 
 describe("步骤编辑：操作截图和预期截图", () => {
+	it("调整截图的顺序，只改这一组", () => {
+		const { lastStep } = renderEditor({
+			actionScreenshots: [SHOT_A, SHOT_B],
+			expectedScreenshots: [UPLOADED],
+		});
+		fireEvent.keyDown(
+			within(strip("第 1 步操作截图")).getByRole("button", {
+				name: "查看操作截图 2",
+			}),
+			{ altKey: true, key: "ArrowLeft" }
+		);
+		expect(lastStep()).toMatchObject({
+			actionScreenshots: [SHOT_B, SHOT_A],
+			expectedScreenshots: [UPLOADED],
+		});
+	});
+
 	it.each([
 		["第 1 步操作", "actionScreenshots", "expectedScreenshots"],
 		["第 1 步预期结果", "expectedScreenshots", "actionScreenshots"],

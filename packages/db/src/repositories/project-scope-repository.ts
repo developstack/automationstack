@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 
 import { db } from "../index";
 import { modules } from "../schema/modules";
@@ -29,7 +29,9 @@ export function listCaseProjects(
 	return db
 		.select({ caseId: testCases.id, projectId: testCases.projectId })
 		.from(testCases)
-		.where(inArray(testCases.id, [...caseIds]));
+		.where(
+			and(inArray(testCases.id, [...caseIds]), isNull(testCases.deletedAt))
+		);
 }
 
 export async function getProjectIdByModuleId(
@@ -38,7 +40,7 @@ export async function getProjectIdByModuleId(
 	const [row] = await db
 		.select({ projectId: modules.projectId })
 		.from(modules)
-		.where(eq(modules.id, moduleId))
+		.where(and(eq(modules.id, moduleId), isNull(modules.deletedAt)))
 		.limit(1);
 	return row?.projectId ?? null;
 }

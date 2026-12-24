@@ -1,4 +1,4 @@
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 
 import { db } from "../index";
 import { modules } from "../schema/modules";
@@ -40,7 +40,7 @@ export async function moveTestCasesInTx(
 	const [target] = await tx
 		.select({ projectId: modules.projectId })
 		.from(modules)
-		.where(eq(modules.id, input.moduleId))
+		.where(and(eq(modules.id, input.moduleId), isNull(modules.deletedAt)))
 		.limit(1);
 	if (target === undefined) {
 		return { kind: "invalid-module" };
@@ -48,7 +48,12 @@ export async function moveTestCasesInTx(
 	const locked = await tx
 		.select()
 		.from(testCases)
-		.where(inArray(testCases.id, [...new Set(input.caseIds)]))
+		.where(
+			and(
+				inArray(testCases.id, [...new Set(input.caseIds)]),
+				isNull(testCases.deletedAt)
+			)
+		)
 		.orderBy(asc(testCases.id))
 		.for("update");
 	if (locked.some((testCase) => testCase.projectId !== target.projectId)) {

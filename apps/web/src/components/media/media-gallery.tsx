@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { MediaItem } from "@/components/media/media-item";
 import { MediaLightbox } from "@/components/media/media-lightbox";
 import { MediaThumbStrip } from "@/components/media/media-thumb-strip";
+import type { MediaMoveHandler } from "@/components/media/sortable-media";
 import { useMediaLightbox } from "@/components/media/use-media-lightbox";
 
 export interface MediaGalleryProps {
@@ -12,6 +13,8 @@ export interface MediaGalleryProps {
 	/** 缩略图列表的无障碍名称，例如「第 2 步操作截图」。 */
 	label: string;
 	maxVisible?: number;
+	/** 传入时可以拖动缩略图改变顺序。 */
+	onMove?: MediaMoveHandler;
 	/** 大图浏览中当前文件的操作，例如编辑模式中的「删除」。 */
 	renderActions?: (item: MediaItem) => ReactNode;
 	/** 大图浏览标题的前一部分，例如「第 2 步 · 操作截图」。 */
@@ -24,6 +27,7 @@ export function MediaGallery({
 	items,
 	label,
 	maxVisible,
+	onMove,
 	renderActions,
 	titlePrefix,
 }: MediaGalleryProps) {
@@ -34,6 +38,7 @@ export function MediaGallery({
 				items={items}
 				label={label}
 				maxVisible={maxVisible}
+				onMove={onMove}
 				onOpen={lightbox.open}
 			>
 				{children}

@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { db } from "../index";
 import { caseAttachments } from "../schema/case-attachments";
@@ -12,6 +12,7 @@ import {
 } from "../schema/test-runs";
 import { writeCaseMutation } from "./case-snapshot-core";
 import type { DbTransaction, RepositoryNotFound } from "./repository-types";
+import { ATTACHMENT_ORDER } from "./test-run-attachment-order";
 import { normalizeActualResult } from "./test-run-step-results-core";
 import {
 	prepareStepVerdictWrite,
@@ -63,7 +64,7 @@ export async function findStepAdoptionSource(
 				eq(testRunAttachments.stepId, stepId)
 			)
 		)
-		.orderBy(asc(testRunAttachments.createdAt), asc(testRunAttachments.id));
+		.orderBy(...ATTACHMENT_ORDER);
 	return { ...runCase, attachments };
 }
 

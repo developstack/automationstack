@@ -9,7 +9,14 @@
 }
 
 @utility grid-cols-run-execution {
-	grid-template-columns: minmax(18rem, 24rem) 1fr;
+	/* 用例列表的宽度由用户拖动，最多占一半。中间是分隔条 */
+	grid-template-columns:
+		minmax(18rem, min(var(--run-list-width, 24rem), 50%))
+		auto minmax(0, 1fr);
+}
+
+@utility grid-cols-run-execution-collapsed {
+	grid-template-columns: auto minmax(0, 1fr);
 }
 
 @utility grid-rows-run-execution {

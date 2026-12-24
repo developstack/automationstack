@@ -7,6 +7,7 @@ import type {
 	MediaItem,
 	MediaOpenHandler,
 } from "@/components/media/media-item";
+import { SORT_KEY_SHORTCUTS } from "@/components/media/use-sortable-item";
 
 /** 缩略图和「+N」共用的按钮样式：40×40，与「+」按钮同样大小。 */
 export const MEDIA_THUMB_CLASS =
@@ -38,6 +39,7 @@ function ThumbPreview({ item }: { item: MediaItem }) {
 		<img
 			alt=""
 			className="size-full object-cover"
+			draggable={false}
 			height={40}
 			loading="lazy"
 			src={item.url}
@@ -50,6 +52,8 @@ interface MediaThumbProps {
 	index: number;
 	item: MediaItem;
 	onOpen: MediaOpenHandler;
+	/** 可以拖动排序，在提示中说明。 */
+	sortable?: boolean;
 }
 
 const STATUS_SUFFIX: Record<NonNullable<MediaItem["status"]>, string> = {
@@ -58,15 +62,21 @@ const STATUS_SUFFIX: Record<NonNullable<MediaItem["status"]>, string> = {
 };
 
 /** 一个缩略图：点击或按 Enter 打开大图浏览。录屏显示播放图标；上传中显示转圈，上传失败显示红框。 */
-export function MediaThumb({ index, item, onOpen }: MediaThumbProps) {
+export function MediaThumb({
+	index,
+	item,
+	onOpen,
+	sortable = false,
+}: MediaThumbProps) {
 	const open = useCallback(
 		(event: MouseEvent<HTMLButtonElement>) =>
 			onOpen(index, event.currentTarget),
 		[index, onOpen]
 	);
 	return (
-		<HintTooltip label={item.name}>
+		<HintTooltip label={sortable ? `${item.name}（拖动调整顺序）` : item.name}>
 			<Button
+				aria-keyshortcuts={sortable ? SORT_KEY_SHORTCUTS : undefined}
 				aria-label={`查看${item.name}${item.status === undefined ? "" : STATUS_SUFFIX[item.status]}`}
 				className={cn(
 					MEDIA_THUMB_CLASS,

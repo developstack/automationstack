@@ -68,6 +68,10 @@ export const testCases = pgTable(
 			.notNull()
 			.defaultNow(),
 		currentVersion: integer("current_version").notNull().default(1),
+		/**
+		 * 删除时间（ADR 0014）。随模块删除，但是历史测试任务还用到它时，保留这一行。null 表示没有删除。
+		 */
+		deletedAt: timestamp("deleted_at", { withTimezone: true }),
 		id: uuid("id").primaryKey().defaultRandom(),
 		lastModifiedBy: text("last_modified_by"),
 		maintainer: text("maintainer"),

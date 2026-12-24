@@ -2,6 +2,7 @@ import { MAX_STEP_ATTACHMENTS } from "@automationstack/db/repositories/test-run-
 import type { CaseStep } from "@automationstack/db/schema/test-cases";
 import type { TestRunStepResult } from "@automationstack/db/schema/test-runs";
 import {
+	cleanup,
 	fireEvent,
 	render,
 	screen,
@@ -58,6 +59,7 @@ function renderStep(
 		],
 		pending: [],
 		remove: vi.fn(),
+		reorder: vi.fn(),
 		storageUnavailable: false,
 		upload: vi.fn(),
 		...overrides,
@@ -90,6 +92,24 @@ beforeEach(() => {
 });
 
 describe("实际结果一栏中的实际附件", () => {
+	it("编辑时可以调整顺序，只发送这个步骤的附件；只读时不能调整", () => {
+		const pressRight = () =>
+			fireEvent.keyDown(
+				within(strip()).getByRole("button", { name: "查看shot.file" }),
+				{ altKey: true, key: "ArrowRight" }
+			);
+		const { reorder } = renderStep();
+		pressRight();
+		expect(reorder).toHaveBeenCalledWith({
+			orderedIds: ["rec", "shot"],
+			stepId: "s2",
+		});
+		cleanup();
+		const readOnly = renderStep({}, false);
+		pressRight();
+		expect(readOnly.reorder).not.toHaveBeenCalled();
+	});
+
 	it.each([
 		["editing", true],
 		["read-only (also submitted or voided)", false],

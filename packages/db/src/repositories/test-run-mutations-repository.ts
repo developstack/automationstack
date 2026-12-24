@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "../index";
 import { testCases } from "../schema/test-cases";
 import { testRunEvents } from "../schema/test-run-events";
@@ -41,7 +41,11 @@ async function findInvalidCaseIds(
 		.select({ id: testCases.id })
 		.from(testCases)
 		.where(
-			and(eq(testCases.projectId, projectId), inArray(testCases.id, caseIds))
+			and(
+				eq(testCases.projectId, projectId),
+				inArray(testCases.id, caseIds),
+				isNull(testCases.deletedAt)
+			)
 		);
 	const owned = new Set(rows.map((row) => row.id));
 	return caseIds.filter((id) => !owned.has(id));

@@ -21,6 +21,10 @@ vi.mock("@/components/test-runs/use-attachment-upload", () => ({
 	useUploadStepAttachments: () => ({ mutate: vi.fn() }),
 }));
 
+vi.mock("@/components/test-runs/use-attachment-reorder", () => ({
+	useReorderStepAttachments: () => ({ mutate: vi.fn() }),
+}));
+
 function saved(
 	id: string,
 	stepId: string | null,

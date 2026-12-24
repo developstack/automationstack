@@ -10,6 +10,7 @@ import {
 } from "vitest";
 
 import { migrateAll } from "../migration-harness";
+import { reorderStepAttachments } from "./test-run-attachment-order";
 import {
 	listAttachments,
 	prepareAttachmentUpload,
@@ -144,6 +145,38 @@ describe("测试任务的附件：实际附件挂在步骤上，自动化附件�
 			[names[1], "s2"],
 			[names[2], "s1"],
 		]);
+	});
+
+	it("reorders the attachments of one step; a new upload goes to the end", async () => {
+		const ids: string[] = [];
+		for (const stepId of ["s1", "s1", "s1", "s2"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: 按顺序上传
+			const result = await register({ stepId });
+			ids.push(result.kind === "registered" ? result.attachment.id : "");
+		}
+		const [a = "", b = "", c = "", other = ""] = ids;
+		const reorder = (orderedIds: string[]) =>
+			reorderStepAttachments({ orderedIds, runCaseId: RUN_CASE, stepId: "s1" });
+		await expect(reorder([c, a, b])).resolves.toMatchObject({ kind: "ok" });
+		const added = await register();
+		const last = added.kind === "registered" ? added.attachment.id : "";
+		const stepIds = async (stepId: string) =>
+			(await listAttachments(RUN_CASE))
+				.filter((row) => row.stepId === stepId)
+				.map((row) => row.id);
+		expect(await stepIds("s1")).toEqual([c, a, b, last]);
+		expect(await stepIds("s2")).toEqual([other]);
+		for (const wrong of [
+			[a, b, c],
+			[a, b, c, other],
+			[a, a, b, c],
+		]) {
+			// biome-ignore lint/performance/noAwaitInLoops: 逐个检查
+			expect(await reorder(wrong)).toEqual({ kind: "invalid-set" });
+		}
+		await setRunStatus("submitted");
+		expect((await reorder([a, b, c, last])).kind).toBe("locked");
+		expect(await stepIds("s1")).toEqual([c, a, b, last]);
 	});
 
 	it("registers an automation upload without a step on the whole case, as before", async () => {

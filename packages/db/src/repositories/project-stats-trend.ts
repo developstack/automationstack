@@ -1,4 +1,4 @@
-import { and, eq, gt, gte } from "drizzle-orm";
+import { and, eq, gt, gte, isNull } from "drizzle-orm";
 
 import { db } from "../index";
 import { caseVersions, testCases } from "../schema/test-cases";
@@ -40,6 +40,7 @@ export async function getCaseTrend(
 			.where(
 				and(
 					eq(testCases.projectId, projectId),
+					isNull(testCases.deletedAt),
 					gte(testCases.createdAt, trendStart(now))
 				)
 			),
@@ -53,6 +54,7 @@ export async function getCaseTrend(
 			.where(
 				and(
 					eq(testCases.projectId, projectId),
+					isNull(testCases.deletedAt),
 					gt(caseVersions.version, FIRST_VERSION),
 					gte(caseVersions.createdAt, daysBefore(now, RECENT_WINDOW_DAYS))
 				)

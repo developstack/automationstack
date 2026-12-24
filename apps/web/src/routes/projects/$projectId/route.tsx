@@ -6,6 +6,7 @@ import {
 	useRouterState,
 } from "@tanstack/react-router";
 
+import { CaseLinkScopeProvider } from "@/components/cases/case-link-context";
 import {
 	HEADER_PATH_LINK_CLASS,
 	HeaderPath,
@@ -148,7 +149,13 @@ function WorkspaceLayout() {
 					/>
 					<div className="relative min-h-0 min-w-0 overflow-hidden">
 						<div className="absolute inset-0 overflow-y-auto">
-							<Outlet />
+							{/* 在用例库中，链接在当前页面打开；在其他页面中，在新标签页打开 */}
+							<CaseLinkScopeProvider
+								newTab={view !== "list"}
+								projectId={projectId}
+							>
+								<Outlet />
+							</CaseLinkScopeProvider>
 						</div>
 					</div>
 				</div>

@@ -8,11 +8,13 @@ import {
 } from "react";
 
 import { useCaseAttachments } from "@/components/cases/case-attachment-context";
+import { moveCaseImage } from "@/components/cases/case-image-order";
 import {
 	buildCaseUploadingRef,
 	replaceCaseImageRef,
 } from "@/components/cases/case-upload-placeholder";
 import type { CasePasteTarget } from "@/components/cases/use-case-upload-commands";
+import type { MediaMoveHandler } from "@/components/media/sortable-media";
 
 const IMAGE_MIME_PREFIX = "image/";
 
@@ -139,6 +141,8 @@ export interface MarkdownFieldPaste {
 	handleTextareaPaste: (
 		event: ReactClipboardEvent<HTMLTextAreaElement>
 	) => void;
+	/** 把正文中的一张图片移到另一张图片的位置，然后把焦点放回编辑区。 */
+	moveImage: MediaMoveHandler;
 	/** 删掉一个上传中的占位。编辑器打开时改编辑器中的文字，否则改字段的值。 */
 	removeUploadingRef: (token: string) => void;
 	setView: (view: EditorView | null) => void;
@@ -225,10 +229,23 @@ export function useMarkdownFieldPaste(
 		target
 	);
 
+	const { value } = options;
+	const moveImage = useCallback(
+		(id: string, overId: string) => {
+			const change = moveCaseImage(value, id, overId);
+			if (change !== null) {
+				target.replace(change.from, change.to);
+				focusField();
+			}
+		},
+		[focusField, target, value]
+	);
+
 	return {
 		focusField,
 		handlePasteFiles,
 		handleTextareaPaste,
+		moveImage,
 		removeUploadingRef,
 		setView,
 	};

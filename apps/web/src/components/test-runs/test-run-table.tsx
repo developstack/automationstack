@@ -9,9 +9,9 @@ import {
 } from "@automationstack/ui/components/table";
 import { cn } from "@automationstack/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-
 import { formatDateTime } from "@/components/cases/case-meta";
 import { StatusBadge } from "@/components/status/status-badge";
+import { RunDescriptionTip } from "@/components/test-runs/run-description-tip";
 import { TestRunDurationCell } from "@/components/test-runs/test-run-duration-cell";
 import {
 	formatPassRate,
@@ -60,13 +60,16 @@ function TestRunRow({ item, onEdit }: TestRunRowProps) {
 	return (
 		<TableRow>
 			<TableCell>
-				<Link
-					className="text-left font-medium hover:underline"
-					params={{ projectId: run.projectId, runId: run.id }}
-					to="/projects/$projectId/test-runs/$runId"
-				>
-					{run.name}
-				</Link>
+				<div className="flex items-center gap-1">
+					<Link
+						className="text-left font-medium hover:underline"
+						params={{ projectId: run.projectId, runId: run.id }}
+						to="/projects/$projectId/test-runs/$runId"
+					>
+						{run.name}
+					</Link>
+					<RunDescriptionTip description={run.description} runName={run.name} />
+				</div>
 			</TableCell>
 			<TableCell>
 				<StatusBadge kind="runStatus" value={run.status} />

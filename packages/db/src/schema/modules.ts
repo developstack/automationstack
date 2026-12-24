@@ -16,6 +16,10 @@ export const modules = pgTable(
 		createdAt: timestamp("created_at", { withTimezone: true })
 			.notNull()
 			.defaultNow(),
+		/**
+		 * 删除时间（ADR 0014）。历史测试任务还用到其中的用例时，保留这一行。null 表示没有删除。
+		 */
+		deletedAt: timestamp("deleted_at", { withTimezone: true }),
 		id: uuid("id").primaryKey().defaultRandom(),
 		name: text("name").notNull(),
 		parentId: uuid("parent_id").references((): AnyPgColumn => modules.id, {

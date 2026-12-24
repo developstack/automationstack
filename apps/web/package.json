@@ -13,6 +13,7 @@
     "@automationstack/db": "workspace:*",
     "@automationstack/env": "workspace:*",
     "@automationstack/ui": "workspace:*",
+    "@codemirror/autocomplete": "6.20.4",
     "@codemirror/commands": "6.11.0",
     "@codemirror/language": "6.12.4",
     "@codemirror/state": "6.7.1",

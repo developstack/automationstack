@@ -42,11 +42,12 @@ function coverageCtes(param: SQLWrapper): SQL {
 		with recursive subtree as (
 				select id as ancestor_id, id as node_id
 				from modules
-				where project_id = ${param}
+				where project_id = ${param} and deleted_at is null
 			union all
 				select s.ancestor_id, m.id
 				from modules m
 				inner join subtree s on m.parent_id = s.node_id
+				where m.deleted_at is null
 		),
 		direct_counts as (
 			select
@@ -54,7 +55,7 @@ function coverageCtes(param: SQLWrapper): SQL {
 				(count(*))::int as case_count,
 				(count(*) filter (where status = 'active'))::int as active_count
 			from test_cases
-			where project_id = ${param}
+			where project_id = ${param} and deleted_at is null
 			group by module_id
 		),
 		rolled as (
@@ -97,7 +98,7 @@ async function queryCoverageRows(
 		from modules m
 		left join rolled r on r.module_id = m.id
 		left join direct_counts d on d.module_id = m.id
-		where m.project_id = ${param}
+		where m.project_id = ${param} and m.deleted_at is null
 		order by m.sort_order asc, m.name asc
 	`);
 	return result.rows;

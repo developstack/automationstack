@@ -25,7 +25,8 @@ export async function listProjectCaseTags(
 	const result = await db.execute<{ tag: string }>(sql`
 		select distinct tag
 		from ${testCases}, jsonb_array_elements_text(${testCases.tags}) as tag
-		where ${testCases.projectId} = ${sql.param(projectId)} ${inModule}
+		where ${testCases.projectId} = ${sql.param(projectId)}
+			and ${testCases.deletedAt} is null ${inModule}
 		order by tag
 	`);
 	return result.rows.map((row) => row.tag);

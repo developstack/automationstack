@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, max } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, max } from "drizzle-orm";
 
 import { db } from "../index";
 import { modules } from "../schema/modules";
@@ -93,7 +93,7 @@ export async function getExecutionCoverage(
 				parentId: modules.parentId,
 			})
 			.from(modules)
-			.where(eq(modules.projectId, projectId))
+			.where(and(eq(modules.projectId, projectId), isNull(modules.deletedAt)))
 			.orderBy(asc(modules.sortOrder), asc(modules.name)),
 	]);
 	const coverage = buildExecutionCoverage({

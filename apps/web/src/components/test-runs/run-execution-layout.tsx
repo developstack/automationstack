@@ -1,18 +1,20 @@
-import type { TestRunCaseResult } from "@automationstack/db/schema/test-runs";
 import { cn } from "@automationstack/ui/lib/utils";
 
 import { AddRunCasesSheet } from "@/components/test-runs/add-run-cases-sheet";
-import { RunCaseList } from "@/components/test-runs/run-case-list";
-import { RunCasePanel } from "@/components/test-runs/run-case-panel";
 import { RunEvents } from "@/components/test-runs/run-events";
+import { RunExecutionBody } from "@/components/test-runs/run-execution-body";
 import { RunExecutionHeader } from "@/components/test-runs/run-execution-header";
-import type { RunCaseDetail } from "@/components/test-runs/run-execution-meta";
 import type { RunExecutionState } from "@/components/test-runs/run-execution-state";
 import { RunLockedBanner } from "@/components/test-runs/run-locked-banner";
+import { RunMindmapView } from "@/components/test-runs/run-mindmap-view";
+import type { RunView } from "@/components/test-runs/run-view-switch";
 import { RunVoidedBanner } from "@/components/test-runs/run-voided-banner";
 
 export interface RunExecutionLayoutProps extends RunExecutionState {
+	onOpenInList: (runCaseId: string) => void;
+	onViewChange: (view: RunView) => void;
 	projectId: string;
+	view: RunView;
 }
 
 function RunExecutionBanner({ data }: Pick<RunExecutionLayoutProps, "data">) {
@@ -53,11 +55,26 @@ export function RunExecutionLayout(props: RunExecutionLayoutProps) {
 		>
 			<RunExecutionHeader
 				counts={{ ...props.selection.counts, total: data.cases.length }}
+				onViewChange={props.onViewChange}
 				projectId={props.projectId}
 				run={data.run}
+				view={props.view}
 			/>
 			{showBanner ? <RunExecutionBanner data={data} /> : null}
-			<RunExecutionBody {...props} />
+			{props.view === "mindmap" ? (
+				<div className="h-dvh min-h-0 lg:h-auto">
+					<RunMindmapView
+						canEditCases={data.permissions.canEditCases}
+						cases={data.cases}
+						onAddCases={props.onOpenAdd}
+						onOpenInList={props.onOpenInList}
+						projectId={props.projectId}
+						run={data.run}
+					/>
+				</div>
+			) : (
+				<RunExecutionBody {...props} />
+			)}
 			<RunEvents runId={data.run.id} />
 			<AddRunCasesSheet
 				onClose={props.onCloseAdd}
@@ -65,88 +82,6 @@ export function RunExecutionLayout(props: RunExecutionLayoutProps) {
 				projectId={props.projectId}
 				runId={data.run.id}
 			/>
-		</div>
-	);
-}
-
-function RunExecutionBody(props: RunExecutionLayoutProps) {
-	const { bulk, checked, data, selection, verdict } = props;
-	return (
-		<div className="grid min-h-0 grid-cols-1 lg:grid-cols-run-execution">
-			<RunCaseList
-				canConclude={data.permissions.canConclude}
-				canEditCases={data.permissions.canEditCases}
-				cases={selection.visibleCases}
-				checkedIds={checked.checkedIds}
-				filter={data.filter}
-				moduleOptions={selection.moduleOptions}
-				onAddCases={props.onOpenAdd}
-				onAssignToMe={bulk.handleAssignToMe}
-				onBulkPass={bulk.handleBulkPass}
-				onFilterChange={data.setFilter}
-				onRemoveCases={bulk.handleRemoveCases}
-				onSelect={verdict.handleSelect}
-				onToggleAll={bulk.handleToggleAll}
-				onToggleChecked={checked.toggle}
-				projectId={props.projectId}
-				runId={data.run.id}
-				selectedModuleId={selection.selected?.testCase.moduleId ?? null}
-				selectedRunCaseId={selection.selected?.runCase.id ?? null}
-			/>
-			<RunExecutionCasePane
-				canConclude={data.permissions.canConclude}
-				locked={data.permissions.locked}
-				onCommentSave={verdict.handleCommentSave}
-				onPick={verdict.handleVerdict}
-				onReset={verdict.handleReset}
-				onStorageUnavailable={props.storage.markUnavailable}
-				selected={selection.selected}
-				storageUnavailable={props.storage.unavailable}
-			/>
-		</div>
-	);
-}
-
-interface RunExecutionCasePaneProps {
-	canConclude: boolean;
-	locked: boolean;
-	onCommentSave: (comment: string | null) => void;
-	onPick: (result: TestRunCaseResult) => void;
-	onReset: () => void;
-	onStorageUnavailable: () => void;
-	selected: RunCaseDetail | null;
-	storageUnavailable: boolean;
-}
-
-function RunExecutionCasePane({
-	canConclude,
-	locked,
-	onCommentSave,
-	onPick,
-	onReset,
-	onStorageUnavailable,
-	selected,
-	storageUnavailable,
-}: RunExecutionCasePaneProps) {
-	return (
-		<div className="relative min-h-0 overflow-y-auto bg-muted/40">
-			{selected === null ? (
-				<p className="p-8 text-center text-muted-foreground text-sm">
-					这个测试任务里还没有用例，先追加几条再开始测。
-				</p>
-			) : (
-				<RunCasePanel
-					canConclude={canConclude}
-					item={selected}
-					key={selected.runCase.id}
-					locked={locked}
-					onCommentSave={onCommentSave}
-					onPick={onPick}
-					onReset={onReset}
-					onStorageUnavailable={onStorageUnavailable}
-					storageUnavailable={storageUnavailable}
-				/>
-			)}
 		</div>
 	);
 }

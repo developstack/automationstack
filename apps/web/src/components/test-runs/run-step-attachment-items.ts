@@ -26,7 +26,7 @@ export function mediaKindOf(contentType: string): MediaKind {
 	return contentType.startsWith("video/") ? "video" : "image";
 }
 
-/** 一个步骤的实际附件：已登记的按上传顺序，后面是上传中的。 */
+/** 一个步骤的实际附件：已登记的按保存的顺序，后面是上传中的。 */
 export function stepAttachmentItems(
 	list: readonly RunAttachmentView[],
 	stepId: string,
@@ -74,4 +74,23 @@ export function takeUploadable(
 	const room = Math.max(0, MAX_STEP_ATTACHMENTS - existing);
 	const accepted = files.slice(0, room);
 	return { accepted, skipped: files.length - accepted.length };
+}
+
+/** 改变一个步骤的实际附件的顺序，其他附件的位置不变。保存完成前先用它更新列表。 */
+export function applyStepOrder<T extends RunAttachmentView>(
+	list: readonly T[],
+	stepId: string,
+	orderedIds: readonly string[]
+): T[] {
+	const byId = new Map(list.map((item) => [item.attachment.id, item]));
+	const ordered = orderedIds.flatMap((id) => byId.get(id) ?? []);
+	let next = 0;
+	return list.map((item) => {
+		if (item.attachment.stepId !== stepId) {
+			return item;
+		}
+		const replacement = ordered[next] ?? item;
+		next += 1;
+		return replacement;
+	});
 }

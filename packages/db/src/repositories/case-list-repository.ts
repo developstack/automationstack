@@ -5,6 +5,7 @@ import {
 	eq,
 	ilike,
 	inArray,
+	isNull,
 	type SQL,
 	sql,
 } from "drizzle-orm";
@@ -72,7 +73,10 @@ export async function buildCaseListConditions(
 	executor: ListExecutor,
 	filter: CaseListFilter
 ): Promise<SQL[]> {
-	const conditions: SQL[] = [eq(testCases.projectId, filter.projectId)];
+	const conditions: SQL[] = [
+		eq(testCases.projectId, filter.projectId),
+		isNull(testCases.deletedAt),
+	];
 	const moduleCondition = await buildModuleCondition(executor, filter);
 	if (moduleCondition) {
 		conditions.push(moduleCondition);

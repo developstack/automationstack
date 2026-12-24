@@ -12,6 +12,7 @@ const sampleCase: TestCase = {
 	caseType: "functional",
 	createdAt: new Date("2026-01-01T00:00:00Z"),
 	currentVersion: 3,
+	deletedAt: null,
 	id: "11111111-1111-4111-8111-111111111111",
 	lastModifiedBy: "qa-bot",
 	maintainer: "qa-bot",
