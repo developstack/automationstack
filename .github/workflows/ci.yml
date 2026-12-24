@@ -145,8 +145,9 @@ jobs:
     name: 构建镜像 (${{ matrix.app }})
     needs: check
     runs-on: ubuntu-latest
-    # 推送到 ACR 有时会卡住。main 的构建要排队，所以卡住的构建必须自动失败，不能阻塞后面的构建。
-    timeout-minutes: 30
+    # 上限要容纳两次「构建并推送」（每次最多 8 分钟）和前后的步骤。main 的构建要排队，
+    # 所以卡住的构建必须自动失败，不能阻塞后面的构建。
+    timeout-minutes: 20
     permissions:
       contents: read
     strategy:
@@ -217,9 +218,15 @@ jobs:
       # VITE_SERVER_URL 只对 web 有意义。它在构建时写进前端产物，运行时不能修改。
       # 修改地址后必须重新构建镜像，重启没有用。它是公开的地址，不是密钥，所以放在 Variables 中。
       # 标签 automationstack.server-url 记录这个值。make up:prod 用它检查镜像与 DOMAIN 是否相同。
-      - name: 构建并推送
+      #
+      # 推送到 ACR 有时会卡住。这一步通常用 2 到 3 分钟，所以超过 8 分钟就停止，然后重试一次。
+      # 第一次失败时任务继续（continue-on-error），由重试的结果决定任务是否成功。
+      - id: build
+        name: 构建并推送
+        continue-on-error: true
+        timeout-minutes: 8
         uses: docker/build-push-action@v6
-        with:
+        with: &build-inputs
           context: .
           file: apps/${{ matrix.app }}/Dockerfile
           push: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
@@ -233,3 +240,14 @@ jobs:
             VITE_SERVER_URL=${{ vars.VITE_SERVER_URL || 'http://localhost:3000' }}
           cache-from: type=gha,scope=${{ matrix.app }}
           cache-to: type=gha,mode=max,scope=${{ matrix.app }}
+
+      # 重试使用新的 builder，不使用可能还在等待推送的旧 builder。
+      - name: 重试前新建 builder
+        if: steps.build.outcome == 'failure'
+        uses: docker/setup-buildx-action@v3
+
+      - name: 重试构建并推送
+        if: steps.build.outcome == 'failure'
+        timeout-minutes: 8
+        uses: docker/build-push-action@v6
+        with: *build-inputs
