@@ -35,6 +35,7 @@ const CREATED_AT = new Date("2026-01-01T00:00:00Z");
 
 function listItem(status: TestRunStatus, failed: number): TestRunListItem {
 	return {
+		assigneeNames: [],
 		counts: {
 			blocked: 0,
 			failed,

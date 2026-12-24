@@ -40,6 +40,7 @@ export type RetestDraft = ReturnType<typeof useRetestDraft>;
 
 export interface RetestFormState {
 	blocked: boolean;
+	onAssigneeChange: (assigneeId: string | undefined) => void;
 	onDescriptionChange: (event: ChangeEvent<HTMLTextAreaElement>) => void;
 	onNameChange: (event: ChangeEvent<HTMLInputElement>) => void;
 	onSubmit: (event: FormEvent<HTMLFormElement>) => void;
@@ -48,6 +49,7 @@ export interface RetestFormState {
 
 function retestInput(draft: TestRunDraft, sourceRunId: string) {
 	return {
+		assigneeId: draft.assigneeId,
 		description: draft.description.trim() === "" ? null : draft.description,
 		name: draft.name.trim(),
 		sourceRunId,
@@ -60,6 +62,11 @@ export function useRetestForm(
 ): RetestFormState {
 	const { create, draft, setDraft } = retest;
 
+	const handleAssignee = useCallback(
+		(assigneeId: string | undefined) =>
+			setDraft((prev) => ({ ...prev, assigneeId })),
+		[setDraft]
+	);
 	const handleName = useCallback(
 		(event: ChangeEvent<HTMLInputElement>) =>
 			setDraft((prev) => ({ ...prev, name: event.target.value })),
@@ -85,6 +92,7 @@ export function useRetestForm(
 
 	return {
 		blocked,
+		onAssigneeChange: handleAssignee,
 		onDescriptionChange: handleDescription,
 		onNameChange: handleName,
 		onSubmit: handleSubmit,

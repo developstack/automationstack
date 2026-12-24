@@ -3,32 +3,14 @@ import type { TestRunStatus } from "@automationstack/db/schema/test-runs";
 import type { UseNavigateResult } from "@tanstack/react-router";
 import { useCallback } from "react";
 
+import {
+	DEFAULT_RUN_SCOPE,
+	type RunScope,
+} from "@/components/test-runs/test-runs-search";
+
 type ListNavigate = UseNavigateResult<"/projects/$projectId/test-runs/">;
 
-export function useTestRunListFilters(navigate: ListNavigate) {
-	const setStatus = useCallback(
-		(status: TestRunStatus | undefined) => {
-			navigate({
-				search: (prev) => ({ ...prev, runPage: undefined, runStatus: status }),
-			});
-		},
-		[navigate]
-	);
-
-	const setKeyword = useCallback(
-		(keyword: string) => {
-			const runKeyword = keyword === "" ? undefined : keyword;
-			navigate({
-				replace: true,
-				search: (prev) =>
-					prev.runKeyword === runKeyword
-						? prev
-						: { ...prev, runKeyword, runPage: undefined },
-			});
-		},
-		[navigate]
-	);
-
+function useTestRunListPaging(navigate: ListNavigate) {
 	const setPage = useCallback(
 		(page: number) => {
 			navigate({
@@ -55,5 +37,47 @@ export function useTestRunListFilters(navigate: ListNavigate) {
 		[navigate]
 	);
 
-	return { setKeyword, setPage, setPageSize, setStatus };
+	return { setPage, setPageSize };
+}
+
+export function useTestRunListFilters(navigate: ListNavigate) {
+	const paging = useTestRunListPaging(navigate);
+	const setStatus = useCallback(
+		(status: TestRunStatus | undefined) => {
+			navigate({
+				search: (prev) => ({ ...prev, runPage: undefined, runStatus: status }),
+			});
+		},
+		[navigate]
+	);
+
+	/** 默认范围不写进地址。 */
+	const setScope = useCallback(
+		(scope: RunScope) => {
+			navigate({
+				search: (prev) => ({
+					...prev,
+					runPage: undefined,
+					runScope: scope === DEFAULT_RUN_SCOPE ? undefined : scope,
+				}),
+			});
+		},
+		[navigate]
+	);
+
+	const setKeyword = useCallback(
+		(keyword: string) => {
+			const runKeyword = keyword === "" ? undefined : keyword;
+			navigate({
+				replace: true,
+				search: (prev) =>
+					prev.runKeyword === runKeyword
+						? prev
+						: { ...prev, runKeyword, runPage: undefined },
+			});
+		},
+		[navigate]
+	);
+
+	return { ...paging, setKeyword, setScope, setStatus };
 }

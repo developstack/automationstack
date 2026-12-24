@@ -136,6 +136,7 @@ export function TestRunListView({ projectId }: { projectId: string }) {
 				count={list.total}
 				loaded={list.loaded}
 				onKeywordChange={filters.setKeyword}
+				onScopeChange={filters.setScope}
 				onStatusChange={filters.setStatus}
 				search={search}
 			/>

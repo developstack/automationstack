@@ -9,6 +9,7 @@ import {
 	type SQL,
 	sql,
 } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import { db } from "../index";
 import {
@@ -37,6 +38,8 @@ export interface TestRunResultCounts {
 }
 
 export interface TestRunListItem {
+	/** 测试任务中用例的指派人，不重复，按用户名排序。 */
+	assigneeNames: string[];
 	counts: TestRunResultCounts;
 	createdByName: string | null;
 	run: TestRun;
@@ -67,6 +70,12 @@ export function runCountColumns() {
 	};
 }
 
+const assignee = alias(users, "assignee");
+
+const assigneeNamesColumn = sql<
+	string[]
+>`coalesce(array_agg(distinct ${assignee.username}) filter (where ${assignee.id} is not null), '{}')`;
+
 export type ListTestRunsOptions = Omit<ListTestRunsFilter, "projectId"> & {
 	page?: number;
 	/** 每页条数，默认 TEST_RUN_PAGE_SIZE。 */
@@ -94,10 +103,12 @@ export async function listTestRuns(
 		.select({
 			...getTableColumns(testRuns),
 			...runCountColumns(),
+			assigneeNames: assigneeNamesColumn,
 			createdByName: users.username,
 		})
 		.from(testRuns)
 		.leftJoin(testRunCases, eq(testRunCases.runId, testRuns.id))
+		.leftJoin(assignee, eq(assignee.id, testRunCases.assigneeId))
 		.leftJoin(users, eq(users.id, testRuns.createdBy))
 		.where(where)
 		.groupBy(testRuns.id, users.id)
@@ -106,6 +117,7 @@ export async function listTestRuns(
 		.offset((page - 1) * pageSize);
 	const items = rows.map(
 		({
+			assigneeNames,
 			blocked,
 			createdByName,
 			failed,
@@ -115,6 +127,7 @@ export async function listTestRuns(
 			untested,
 			...run
 		}) => ({
+			assigneeNames,
 			counts: { blocked, failed, passed, skipped, total, untested },
 			createdByName,
 			run,

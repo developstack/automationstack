@@ -33,6 +33,24 @@ describe("testRunsSearchSchema", () => {
 	});
 });
 
+it.each([
+	["created", "created"],
+	["nobody", undefined],
+])("范围 %s 读成 %s：不合法时使用默认范围", (runScope, expected) => {
+	expect(testRunsSearchSchema.parse({ runScope })).toEqual({
+		runScope: expected,
+	});
+});
+
+it.each([
+	[undefined, "related"],
+	["assigned", "assigned"],
+	["created", "created"],
+	["all", undefined],
+] as const)("地址中的范围 %s：列表接口的 scope 是 %s", (runScope, scope) => {
+	expect(testRunListInput("p1", { runScope }).scope).toBe(scope);
+});
+
 it("testRunListInput 把页码、关键词和状态传给列表接口", () => {
 	expect(
 		testRunListInput("p1", {
@@ -46,6 +64,7 @@ it("testRunListInput 把页码、关键词和状态传给列表接口", () => {
 		page: 2,
 		pageSize: 50,
 		projectId: "p1",
+		scope: "related",
 		status: "ready",
 	});
 });

@@ -8,7 +8,7 @@ const CREATE_TEST_RUN_DESCRIPTION =
 	"Create a test run (测试任务) in a project from a list of case ids, and " +
 	"return the new run. A test run is one review and execution of a set of " +
 	"cases. It does not change the cases in the case library. The new run " +
-	"starts in pending_review. Find the case ids with search_cases or " +
+	"starts in pending_review and its cases are assigned to you. Find the case ids with search_cases or " +
 	"read_cases. Duplicate ids are counted once. Each id must be a case of " +
 	"this project; if not, nothing is created and the error lists the bad " +
 	"ids. The run's URL is /projects/<projectId>/test-runs/<runId>. You must " +
