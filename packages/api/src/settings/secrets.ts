@@ -53,7 +53,10 @@ export async function openSecret(cipher: string | null): Promise<OpenedSecret> {
 	return { problem: null, secret: { present: true, value: decrypted.value } };
 }
 
-async function encryptWithMasterKey(value: string): Promise<string | null> {
+/** 用主密钥加密。没有主密钥时返回 null。 */
+export async function encryptWithMasterKey(
+	value: string
+): Promise<string | null> {
 	const masterKey = env.SECRET_ENCRYPTION_KEY;
 	if (!masterKey) {
 		return null;

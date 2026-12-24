@@ -1,4 +1,6 @@
 import { asc, count, desc, eq, type SQL, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+
 import { db } from "../index";
 import { modules } from "../schema/modules";
 import {
@@ -84,6 +86,10 @@ export interface TestRunReport {
 	autoSubmitAt: Date | null;
 	completionRate: number | null;
 	counts: TestRunResultCounts;
+	/** 测试任务创建人的用户名。账号已删除时为 null。 */
+	createdByName: string | null;
+	/** 执行过其中用例的人，不重复，按用户名排序。 */
+	executorNames: string[];
 	/** 失败和阻塞的用例：先列失败，再列阻塞。 */
 	failedAndBlockedCases: TestRunFailedAndBlockedCase[];
 	modules: TestRunModuleStat[];
@@ -156,6 +162,16 @@ async function loadPriorityStats(
 	return rows.map((row) => ({ ...row, passRate: computePassRate(row) }));
 }
 
+async function loadExecutorNames(runId: string): Promise<string[]> {
+	const rows = await db
+		.selectDistinct({ name: users.username })
+		.from(testRunCases)
+		.innerJoin(users, eq(users.id, testRunCases.executedBy))
+		.where(eq(testRunCases.runId, runId))
+		.orderBy(asc(users.username));
+	return rows.map((row) => row.name);
+}
+
 function computeAutoSubmitAt(run: TestRun, days: number): Date | null {
 	if (run.submittedAt !== null || run.completedAt === null) {
 		return null;
@@ -172,6 +188,7 @@ async function loadReportParts(run: TestRun) {
 		automationExecutions,
 		outOfScopeCases,
 		settings,
+		executorNames,
 	] = await Promise.all([
 		loadCounts(run.id),
 		loadModuleStats(run.id),
@@ -180,10 +197,12 @@ async function loadReportParts(run: TestRun) {
 		loadAutomationExecutions(run.id, run.name),
 		loadOutOfScopeCases(run.id),
 		getProjectSettings(run.projectId),
+		loadExecutorNames(run.id),
 	]);
 	return {
 		automationExecutions,
 		countsRow,
+		executorNames,
 		failedAndBlockedCases,
 		moduleStats,
 		outOfScopeCases,
@@ -192,13 +211,20 @@ async function loadReportParts(run: TestRun) {
 	};
 }
 
+const creator = alias(users, "creator");
+
 export async function getTestRunReport(
 	runId: string
 ): Promise<TestRunReport | null> {
 	await settleAutoSubmitForRun(runId);
 	const [row] = await db
-		.select({ run: testRuns, submittedByName: users.username })
+		.select({
+			createdByName: creator.username,
+			run: testRuns,
+			submittedByName: users.username,
+		})
 		.from(testRuns)
+		.leftJoin(creator, eq(creator.id, testRuns.createdBy))
 		.leftJoin(users, eq(users.id, testRuns.submittedBy))
 		.where(eq(testRuns.id, runId))
 		.limit(1);
@@ -215,6 +241,8 @@ export async function getTestRunReport(
 		autoSubmitAt: computeAutoSubmitAt(row.run, autoSubmitAfterCompletedDays),
 		completionRate: computeCompletionRate(counts),
 		counts,
+		createdByName: row.createdByName,
+		executorNames: parts.executorNames,
 		failedAndBlockedCases: parts.failedAndBlockedCases,
 		modules: parts.moduleStats,
 		outOfScopeCases: parts.outOfScopeCases,

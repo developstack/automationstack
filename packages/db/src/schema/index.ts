@@ -17,3 +17,4 @@ export * from "./test-run-enums";
 export * from "./test-run-events";
 export * from "./test-runs";
 export * from "./users";
+export * from "./vault-entries";

@@ -15,6 +15,8 @@ export const REPORT_COLUMNS = [
 		skeletonValue: "w-full",
 		width: "w-28",
 	},
+	{ label: "创建人", skeletonHead: "w-10", skeletonValue: "w-1/2", width: "" },
+	{ label: "执行人", skeletonHead: "w-10", skeletonValue: "w-1/2", width: "" },
 	{ label: "提交人", skeletonHead: "w-10", skeletonValue: "w-1/2", width: "" },
 	{
 		label: "用例数",

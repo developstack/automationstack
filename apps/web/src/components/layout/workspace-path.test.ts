@@ -19,6 +19,7 @@ describe("workspaceViewFor", () => {
 		["/projects/p1/reports/r1", "reports"],
 		["/projects/p1/settings", "settings"],
 		["/projects/p1/users", "users"],
+		["/projects/p1/vault", "vault"],
 	])("%s 属于 %s", (pathname, view) => {
 		expect(workspaceViewFor(pathname)).toBe(view);
 	});

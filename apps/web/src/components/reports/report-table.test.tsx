@@ -22,6 +22,8 @@ function makeItem(
 			total: 10,
 			untested: 1,
 		},
+		createdByName: "carol",
+		executorNames: ["bob", "dave"],
 		run: {
 			id: RUN_ID,
 			name: "回归",
@@ -43,14 +45,30 @@ async function renderTable(item: SubmittedReportItem) {
 }
 
 describe("ReportTable", () => {
-	it("名称链接到报告页，显示用例数、通过率、失败和阻塞", async () => {
+	it("名称链接到报告页，显示创建人、执行人、提交人、用例数、通过率、失败和阻塞", async () => {
 		await renderTable(makeItem({ submittedBy: "u1" }, "alice"));
 		expect(
 			screen.getByRole("link", { name: "回归" }).getAttribute("href")
 		).toBe(`/projects/${PROJECT_ID}/reports/${RUN_ID}`);
-		expect(screen.getByText("alice")).toBeTruthy();
 		const cells = screen.getAllByRole("cell").map((cell) => cell.textContent);
-		expect(cells.slice(3)).toEqual(["10", "75%", "2", "1"]);
+		expect(cells.slice(2)).toEqual([
+			"carol",
+			"bob、dave",
+			"alice",
+			"10",
+			"75%",
+			"2",
+			"1",
+		]);
+	});
+
+	it("创建人的账号已删除、没有执行记录：显示 —", async () => {
+		await renderTable({
+			...makeItem({ submittedBy: "u1" }, "alice"),
+			createdByName: null,
+			executorNames: [],
+		});
+		expect(screen.getAllByText("—")).toHaveLength(2);
 	});
 
 	it.each([

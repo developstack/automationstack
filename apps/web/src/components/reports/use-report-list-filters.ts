@@ -1,13 +1,19 @@
 import type { UseNavigateResult } from "@tanstack/react-router";
 import { useCallback } from "react";
 
-import type { ReportsSearch } from "@/components/reports/reports-search";
+import {
+	DEFAULT_REPORT_SCOPE,
+	type ReportPersonKey,
+	type ReportScope,
+	type ReportsSearch,
+	withReportPerson,
+} from "@/components/reports/reports-search";
 
 type ReportListNavigate = UseNavigateResult<"/projects/$projectId/reports/">;
 
-type FilterKey = "from" | "submitter" | "to";
+type DateKey = "from" | "to";
 
-function useFilterSetter(navigate: ReportListNavigate, key: FilterKey) {
+function useDateSetter(navigate: ReportListNavigate, key: DateKey) {
 	return useCallback(
 		(value: string | undefined) => {
 			navigate({
@@ -19,6 +25,33 @@ function useFilterSetter(navigate: ReportListNavigate, key: FilterKey) {
 			});
 		},
 		[key, navigate]
+	);
+}
+
+function usePersonSetter(navigate: ReportListNavigate, key: ReportPersonKey) {
+	return useCallback(
+		(id: string | undefined) => {
+			navigate({
+				search: (prev: ReportsSearch) => withReportPerson(prev, key, id),
+			});
+		},
+		[key, navigate]
+	);
+}
+
+/** 默认范围不写进地址。 */
+function useScopeSetter(navigate: ReportListNavigate) {
+	return useCallback(
+		(scope: ReportScope) => {
+			navigate({
+				search: (prev: ReportsSearch) => ({
+					...prev,
+					page: undefined,
+					scope: scope === DEFAULT_REPORT_SCOPE ? undefined : scope,
+				}),
+			});
+		},
+		[navigate]
 	);
 }
 
@@ -46,9 +79,14 @@ export function useReportListFilters(navigate: ReportListNavigate) {
 		},
 		[navigate]
 	);
-	const setFrom = useFilterSetter(navigate, "from");
-	const setSubmitter = useFilterSetter(navigate, "submitter");
-	const setTo = useFilterSetter(navigate, "to");
-
-	return { setFrom, setKeyword, setPage, setSubmitter, setTo };
+	return {
+		setCreator: usePersonSetter(navigate, "creator"),
+		setExecutor: usePersonSetter(navigate, "executor"),
+		setFrom: useDateSetter(navigate, "from"),
+		setKeyword,
+		setPage,
+		setScope: useScopeSetter(navigate),
+		setSubmitter: usePersonSetter(navigate, "submitter"),
+		setTo: useDateSetter(navigate, "to"),
+	};
 }

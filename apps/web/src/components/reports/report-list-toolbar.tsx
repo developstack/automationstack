@@ -1,22 +1,49 @@
-import type { ReportSubmitter } from "@automationstack/db/repositories/test-run-report-list-repository";
+import type { SubmittedReportPage } from "@automationstack/db/repositories/test-run-report-list-repository";
+import { useMemo } from "react";
 
 import { ReportDateFilter } from "@/components/reports/report-date-filter";
-import { ReportSubmitterFilter } from "@/components/reports/report-submitter-filter";
-import type { ReportsSearch } from "@/components/reports/reports-search";
+import { ReportPersonFilter } from "@/components/reports/report-person-filter";
+import {
+	peopleOptions,
+	submitterOptions,
+} from "@/components/reports/report-person-options";
+import { ReportScopeFilter } from "@/components/reports/report-scope-filter";
+import {
+	type ReportsSearch,
+	reportScopeOf,
+} from "@/components/reports/reports-search";
 import type { useReportListFilters } from "@/components/reports/use-report-list-filters";
 import { KeywordFilter } from "@/components/test-runs/keyword-filter";
 
+/** 三个按人筛选的选项。 */
+export type ReportPeople = Pick<
+	SubmittedReportPage,
+	"creators" | "executors" | "submitters"
+>;
+
 interface ReportListToolbarProps {
 	filters: ReturnType<typeof useReportListFilters>;
+	people: ReportPeople;
 	search: ReportsSearch;
-	submitters: readonly ReportSubmitter[];
+}
+
+function usePeopleOptions(people: ReportPeople) {
+	return useMemo(
+		() => ({
+			creators: peopleOptions(people.creators),
+			executors: peopleOptions(people.executors),
+			submitters: submitterOptions(people.submitters),
+		}),
+		[people]
+	);
 }
 
 export function ReportListToolbar({
 	filters,
+	people,
 	search,
-	submitters,
 }: ReportListToolbarProps) {
+	const options = usePeopleOptions(people);
 	return (
 		<div className="flex flex-wrap items-center gap-2">
 			<KeywordFilter
@@ -24,10 +51,27 @@ export function ReportListToolbar({
 				label="搜索测试报告名称"
 				onChange={filters.setKeyword}
 			/>
-			<ReportSubmitterFilter
+			<ReportScopeFilter
+				onChange={filters.setScope}
+				scope={reportScopeOf(search)}
+			/>
+			<ReportPersonFilter
+				onChange={filters.setCreator}
+				people={options.creators}
+				personRole="创建人"
+				selected={search.creator}
+			/>
+			<ReportPersonFilter
+				onChange={filters.setExecutor}
+				people={options.executors}
+				personRole="执行人"
+				selected={search.executor}
+			/>
+			<ReportPersonFilter
 				onChange={filters.setSubmitter}
-				submitter={search.submitter}
-				submitters={submitters}
+				people={options.submitters}
+				personRole="提交人"
+				selected={search.submitter}
 			/>
 			<ReportDateFilter
 				from={search.from}

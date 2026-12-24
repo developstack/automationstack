@@ -21,6 +21,7 @@ import { Route as ProjectsProjectIdMindmapRouteImport } from './routes/projects/
 import { Route as ProjectsProjectIdOverviewRouteImport } from './routes/projects/$projectId/overview'
 import { Route as ProjectsProjectIdSettingsRouteImport } from './routes/projects/$projectId/settings'
 import { Route as ProjectsProjectIdUsersRouteImport } from './routes/projects/$projectId/users'
+import { Route as ProjectsProjectIdVaultRouteImport } from './routes/projects/$projectId/vault'
 import { Route as ProjectsProjectIdReportsIndexRouteImport } from './routes/projects/$projectId/reports/index'
 import { Route as ProjectsProjectIdReportsRunIdRouteImport } from './routes/projects/$projectId/reports/$runId'
 import { Route as ProjectsProjectIdTestRunsIndexRouteImport } from './routes/projects/$projectId/test-runs/index'
@@ -90,6 +91,11 @@ const ProjectsProjectIdUsersRoute = ProjectsProjectIdUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => ProjectsProjectIdRouteRoute,
 } as any)
+const ProjectsProjectIdVaultRoute = ProjectsProjectIdVaultRouteImport.update({
+  id: '/vault',
+  path: '/vault',
+  getParentRoute: () => ProjectsProjectIdRouteRoute,
+} as any)
 const ProjectsProjectIdReportsIndexRoute =
   ProjectsProjectIdReportsIndexRouteImport.update({
     id: '/reports/',
@@ -133,6 +139,7 @@ export interface FileRoutesByFullPath {
   '/projects/$projectId/overview': typeof ProjectsProjectIdOverviewRoute
   '/projects/$projectId/settings': typeof ProjectsProjectIdSettingsRoute
   '/projects/$projectId/users': typeof ProjectsProjectIdUsersRoute
+  '/projects/$projectId/vault': typeof ProjectsProjectIdVaultRoute
   '/projects/$projectId/': typeof ProjectsProjectIdIndexRoute
   '/projects/$projectId/reports/$runId': typeof ProjectsProjectIdReportsRunIdRoute
   '/projects/$projectId/reports/': typeof ProjectsProjectIdReportsIndexRoute
@@ -151,6 +158,7 @@ export interface FileRoutesByTo {
   '/projects/$projectId/overview': typeof ProjectsProjectIdOverviewRoute
   '/projects/$projectId/settings': typeof ProjectsProjectIdSettingsRoute
   '/projects/$projectId/users': typeof ProjectsProjectIdUsersRoute
+  '/projects/$projectId/vault': typeof ProjectsProjectIdVaultRoute
   '/projects/$projectId': typeof ProjectsProjectIdIndexRoute
   '/projects/$projectId/reports/$runId': typeof ProjectsProjectIdReportsRunIdRoute
   '/projects/$projectId/reports': typeof ProjectsProjectIdReportsIndexRoute
@@ -171,6 +179,7 @@ export interface FileRoutesById {
   '/projects/$projectId/overview': typeof ProjectsProjectIdOverviewRoute
   '/projects/$projectId/settings': typeof ProjectsProjectIdSettingsRoute
   '/projects/$projectId/users': typeof ProjectsProjectIdUsersRoute
+  '/projects/$projectId/vault': typeof ProjectsProjectIdVaultRoute
   '/projects/$projectId/': typeof ProjectsProjectIdIndexRoute
   '/projects/$projectId/reports/$runId': typeof ProjectsProjectIdReportsRunIdRoute
   '/projects/$projectId/reports/': typeof ProjectsProjectIdReportsIndexRoute
@@ -192,6 +201,7 @@ export interface FileRouteTypes {
     | '/projects/$projectId/overview'
     | '/projects/$projectId/settings'
     | '/projects/$projectId/users'
+    | '/projects/$projectId/vault'
     | '/projects/$projectId/'
     | '/projects/$projectId/reports/$runId'
     | '/projects/$projectId/reports/'
@@ -210,6 +220,7 @@ export interface FileRouteTypes {
     | '/projects/$projectId/overview'
     | '/projects/$projectId/settings'
     | '/projects/$projectId/users'
+    | '/projects/$projectId/vault'
     | '/projects/$projectId'
     | '/projects/$projectId/reports/$runId'
     | '/projects/$projectId/reports'
@@ -229,6 +240,7 @@ export interface FileRouteTypes {
     | '/projects/$projectId/overview'
     | '/projects/$projectId/settings'
     | '/projects/$projectId/users'
+    | '/projects/$projectId/vault'
     | '/projects/$projectId/'
     | '/projects/$projectId/reports/$runId'
     | '/projects/$projectId/reports/'
@@ -333,6 +345,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsProjectIdUsersRouteImport
       parentRoute: typeof ProjectsProjectIdRouteRoute
     }
+    '/projects/$projectId/vault': {
+      id: '/projects/$projectId/vault'
+      path: '/vault'
+      fullPath: '/projects/$projectId/vault'
+      preLoaderRoute: typeof ProjectsProjectIdVaultRouteImport
+      parentRoute: typeof ProjectsProjectIdRouteRoute
+    }
     '/projects/$projectId/reports/': {
       id: '/projects/$projectId/reports/'
       path: '/reports'
@@ -376,6 +395,7 @@ interface ProjectsProjectIdRouteRouteChildren {
   ProjectsProjectIdOverviewRoute: typeof ProjectsProjectIdOverviewRoute
   ProjectsProjectIdSettingsRoute: typeof ProjectsProjectIdSettingsRoute
   ProjectsProjectIdUsersRoute: typeof ProjectsProjectIdUsersRoute
+  ProjectsProjectIdVaultRoute: typeof ProjectsProjectIdVaultRoute
   ProjectsProjectIdIndexRoute: typeof ProjectsProjectIdIndexRoute
   ProjectsProjectIdReportsRunIdRoute: typeof ProjectsProjectIdReportsRunIdRoute
   ProjectsProjectIdReportsIndexRoute: typeof ProjectsProjectIdReportsIndexRoute
@@ -390,6 +410,7 @@ const ProjectsProjectIdRouteRouteChildren: ProjectsProjectIdRouteRouteChildren =
     ProjectsProjectIdOverviewRoute: ProjectsProjectIdOverviewRoute,
     ProjectsProjectIdSettingsRoute: ProjectsProjectIdSettingsRoute,
     ProjectsProjectIdUsersRoute: ProjectsProjectIdUsersRoute,
+    ProjectsProjectIdVaultRoute: ProjectsProjectIdVaultRoute,
     ProjectsProjectIdIndexRoute: ProjectsProjectIdIndexRoute,
     ProjectsProjectIdReportsRunIdRoute: ProjectsProjectIdReportsRunIdRoute,
     ProjectsProjectIdReportsIndexRoute: ProjectsProjectIdReportsIndexRoute,
@@ -419,10 +440,13 @@ export const routeTree = rootRouteImport
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
+
 import type { createStart } from '@tanstack/react-start'
+
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
+
     router: Awaited<ReturnType<typeof getRouter>>
   }
 }

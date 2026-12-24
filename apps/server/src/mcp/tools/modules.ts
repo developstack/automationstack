@@ -2,6 +2,7 @@ import { ensurePathSchema } from "@automationstack/api/routers/modules";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 
+import { registerDeleteModuleTool } from "./delete-module";
 import { flattenWithCoverage, renderOutline } from "./module-coverage";
 import {
 	type ApiClient,
@@ -72,4 +73,5 @@ export function registerModuleTools(
 				jsonResult(await client.modules.ensurePath(input))
 			)
 	);
+	registerDeleteModuleTool(server, client);
 }

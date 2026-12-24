@@ -4,6 +4,7 @@ import {
 	isFilteredReportSearch,
 	reportListInput,
 	reportsSearchSchema,
+	withReportPerson,
 } from "@/components/reports/reports-search";
 
 const USER_ID = "00000000-0000-4000-8000-000000000001";
@@ -25,10 +26,34 @@ describe("reportListInput", () => {
 			keyword: "冒烟",
 			page: 2,
 			projectId: "p1",
+			scope: "related",
 			submittedBefore: undefined,
 			submittedFrom: undefined,
 			submitter: "system",
 		});
+	});
+});
+
+describe("范围和按人筛选", () => {
+	it.each([
+		["默认是与我相关", {}, "related"],
+		["选择的范围", { scope: "executed" }, "executed"],
+		["全部：不传范围", { scope: "all" }, undefined],
+	] as const)("%s", (_name, search, scope) => {
+		expect(reportListInput("p1", search).scope).toBe(scope);
+	});
+
+	it("选了一个人：范围改为全部，回到第 1 页；取消时范围不变", () => {
+		const picked = withReportPerson({ kw: "a", page: 3 }, "creator", USER_ID);
+		expect(picked).toEqual({ creator: USER_ID, kw: "a", scope: "all" });
+		expect(reportListInput("p1", picked).creator).toBe(USER_ID);
+		expect(
+			withReportPerson(
+				{ executor: USER_ID, scope: "created" },
+				"executor",
+				undefined
+			)
+		).toEqual({ scope: "created" });
 	});
 });
 
@@ -38,6 +63,8 @@ describe("reportsSearchSchema", () => {
 		["页码不是正整数", { page: 0 }],
 		["页码不是整数", { page: 1.5 }],
 		["提交人既不是 uuid 也不是 system", { submitter: "alice" }],
+		["创建人和执行人不是 uuid", { creator: "system", executor: "bob" }],
+		["范围不存在", { scope: "mine" }],
 	])("%s：忽略这个条件，不报错", (_name, raw) => {
 		expect(reportsSearchSchema.parse(raw)).toEqual({});
 	});
@@ -57,12 +84,14 @@ describe("reportsSearchSchema", () => {
 describe("isFilteredReportSearch", () => {
 	it.each([
 		[{}, false],
-		[{ page: 3 }, false],
+		[{ page: 3, scope: "created" }, false],
+		[{ creator: USER_ID }, true],
+		[{ executor: USER_ID }, true],
 		[{ kw: "a" }, true],
 		[{ submitter: "system" }, true],
 		[{ from: "2026-03-01" }, true],
 		[{ to: "2026-03-01" }, true],
-	])("%j → %s", (search, filtered) => {
+	] as const)("%j → %s", (search, filtered) => {
 		expect(isFilteredReportSearch(search)).toBe(filtered);
 	});
 });
