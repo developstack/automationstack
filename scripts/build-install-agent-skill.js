@@ -8,6 +8,15 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SKILLS_ROOT = join(REPO_ROOT, ".claude/skills");
 const TARGET = join(REPO_ROOT, "apps/web/public/install-agent-skill.sh");
 
+/** 设置页显示的更新日期，与脚本中的 SKILL_UPDATED_AT 相同。 */
+const VERSION_TARGET = join(
+	REPO_ROOT,
+	"apps/web/src/components/settings/agent-setup/skill-version.json"
+);
+/** 装到每个 skill 目录中，用户用它查看已安装的是哪一天的版本。 */
+const VERSION_FILE = "VERSION";
+const UPDATED_AT_PATTERN = /^SKILL_UPDATED_AT="([^"]+)"$/m;
+
 const SKILLS = ["testcase-authoring", "testcase-migration"];
 
 const DEFAULT_MCP_URL = "http://localhost:3000/mcp";
@@ -45,7 +54,7 @@ function heredoc(index, content) {
 
 function renderFileList() {
 	const branches = SKILLS.map((skill) => {
-		const quoted = skillFiles(skill)
+		const quoted = [...skillFiles(skill), VERSION_FILE]
 			.map((name) => `'${name}'`)
 			.join(" ");
 		return `\t\t'${skill}')\n\t\t\tprintf '%s\\n' ${quoted}\n\t\t\t;;\n`;
@@ -61,7 +70,7 @@ function renderFileList() {
 	].join("\n");
 }
 
-function renderFileContent() {
+function renderFileContent(updatedAt) {
 	let index = 0;
 	let branches = "";
 	for (const skill of SKILLS) {
@@ -70,6 +79,8 @@ function renderFileContent() {
 			branches += `\t\t'${skill}/${relativePath}')\n`;
 			branches += heredoc(index, readSkillFile(skill, relativePath));
 		}
+		branches += `\t\t'${skill}/${VERSION_FILE}')\n`;
+		branches += `\t\tprintf '%s\\n' '${updatedAt}'\n\t\t\t;;\n`;
 	}
 	return [
 		"# skill_file_content <skill 名> <相对路径>：把该文件的正文吐到 stdout。",
@@ -81,13 +92,14 @@ function renderFileContent() {
 	].join("\n");
 }
 
-function renderBlock() {
+function renderBlock(updatedAt) {
 	return [
 		BEGIN_MARKER,
 		`SKILL_NAMES="${SKILLS.join(" ")}"`,
+		`SKILL_UPDATED_AT="${updatedAt}"`,
 		"",
 		renderFileList(),
-		renderFileContent(),
+		renderFileContent(updatedAt),
 		END_MARKER,
 	].join("\n");
 }
@@ -110,6 +122,22 @@ function missingSkillSources() {
 	);
 }
 
+function today() {
+	// sv-SE 的日期格式是 YYYY-MM-DD，使用本机时区
+	return new Date().toLocaleDateString("sv-SE");
+}
+
+/** skill 正文没有改变时保留原来的日期，改变时使用今天的日期。 */
+function renderTargets(current) {
+	const updatedAt = UPDATED_AT_PATTERN.exec(current)?.[1] ?? today();
+	const same = spliceBlock(current, renderBlock(updatedAt));
+	const date = same === current ? updatedAt : today();
+	return {
+		script: spliceBlock(current, renderBlock(date)),
+		version: `${JSON.stringify({ updatedAt: date }, null, "\t")}\n`,
+	};
+}
+
 function main() {
 	const check = process.argv.includes("--check");
 	const missing = missingSkillSources();
@@ -125,9 +153,12 @@ function main() {
 		);
 	}
 	const current = readFileSync(TARGET, "utf-8");
-	const next = spliceBlock(current, renderBlock());
+	const next = renderTargets(current);
+	const currentVersion = existsSync(VERSION_TARGET)
+		? readFileSync(VERSION_TARGET, "utf-8")
+		: "";
 
-	if (current === next) {
+	if (current === next.script && currentVersion === next.version) {
 		console.log("✅ install-agent-skill.sh 与 .claude/skills/ 一致");
 		return;
 	}
@@ -138,7 +169,8 @@ function main() {
 		);
 		process.exit(1);
 	}
-	writeFileSync(TARGET, next);
+	writeFileSync(TARGET, next.script);
+	writeFileSync(VERSION_TARGET, next.version);
 	console.log("✅ 已更新 install-agent-skill.sh 内嵌的 skill 正文");
 }
 
