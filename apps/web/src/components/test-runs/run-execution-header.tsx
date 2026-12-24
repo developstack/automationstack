@@ -3,9 +3,13 @@ import { Button, buttonVariants } from "@automationstack/ui/components/button";
 import { Link } from "@tanstack/react-router";
 import { FileTextIcon } from "lucide-react";
 import { useCallback } from "react";
-
 import { PageHeader } from "@/components/layout/page-header";
 import { StatusBadge } from "@/components/status/status-badge";
+import { RunDescriptionTip } from "@/components/test-runs/run-description-tip";
+import {
+	type RunView,
+	RunViewSwitch,
+} from "@/components/test-runs/run-view-switch";
 import {
 	formatPassRate,
 	type RunCounts,
@@ -20,8 +24,10 @@ export const RUN_EXECUTION_HEADER_CLASS = "px-4 pt-4 pb-3";
 
 export interface RunExecutionHeaderProps {
 	counts: RunCounts;
+	onViewChange: (view: RunView) => void;
 	projectId: string;
 	run: TestRun;
+	view: RunView;
 }
 
 function ReviewActions({ run }: { run: TestRun }) {
@@ -64,8 +70,10 @@ function ReviewActions({ run }: { run: TestRun }) {
 
 export function RunExecutionHeader({
 	counts,
+	onViewChange,
 	projectId,
 	run,
+	view,
 }: RunExecutionHeaderProps) {
 	const progress = testRunProgress(counts);
 
@@ -73,6 +81,7 @@ export function RunExecutionHeader({
 		<PageHeader
 			actions={
 				<>
+					<RunViewSwitch onChange={onViewChange} value={view} />
 					<ReviewActions run={run} />
 					<Link
 						className={buttonVariants({ variant: "outline" })}
@@ -84,7 +93,12 @@ export function RunExecutionHeader({
 					</Link>
 				</>
 			}
-			badge={<StatusBadge kind="runStatus" value={run.status} />}
+			badge={
+				<>
+					<StatusBadge kind="runStatus" value={run.status} />
+					<RunDescriptionTip description={run.description} runName={run.name} />
+				</>
+			}
 			className={RUN_EXECUTION_HEADER_CLASS}
 			summary={
 				<span className="tabular-nums">

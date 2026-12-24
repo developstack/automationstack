@@ -1,4 +1,4 @@
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 
 import { db } from "../index";
 import { modules } from "../schema/modules";
@@ -63,7 +63,7 @@ async function moduleBelongsToProject(
 	const [targetModule] = await tx
 		.select({ projectId: modules.projectId })
 		.from(modules)
-		.where(eq(modules.id, moduleId))
+		.where(and(eq(modules.id, moduleId), isNull(modules.deletedAt)))
 		.limit(1);
 	return targetModule?.projectId === projectId;
 }
@@ -204,7 +204,7 @@ export async function changeCaseStatusInTx(
 	const locked = await tx
 		.select({ id: testCases.id, status: testCases.status })
 		.from(testCases)
-		.where(inArray(testCases.id, caseIds))
+		.where(and(inArray(testCases.id, caseIds), isNull(testCases.deletedAt)))
 		.orderBy(asc(testCases.id))
 		.for("update");
 	const previousById = new Map(locked.map((row) => [row.id, row.status]));

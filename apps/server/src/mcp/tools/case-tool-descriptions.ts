@@ -1,5 +1,13 @@
 import { MAX_NEW_CASE_ATTACHMENTS } from "@automationstack/api/schemas/case";
 
+/** 用例链接的写法。读取和写入用例的工具都要说明，格式见 packages/api/src/lib/case-link-ref.ts。 */
+const CASE_LINK_SYNTAX =
+	"Links between cases: the text of preconditions, step and expected can link " +
+	"to another case of the SAME project. The syntax is " +
+	"[@<case name>](case:<case id>), for example " +
+	"[@Login succeeds](case:3f2b8c1e-5d47-4a90-9c36-1e7a2b4d6f80). In the web " +
+	"page the user types @ to add a link and clicks a link to open that case. ";
+
 export const READ_CASES_DESCRIPTION =
 	"Read existing test cases of a project, with their bodies. This is the tool " +
 	"to call BEFORE writing any new case: it is the only way to learn how this " +
@@ -15,6 +23,10 @@ export const READ_CASES_DESCRIPTION =
 	"steps, and is capped at 10 rows per page by default (20 max) because case " +
 	"bodies are expensive — page through them rather than asking for everything. " +
 	"Returns {detail, items[], page, pageSize, total}. " +
+	CASE_LINK_SYNTAX +
+	"When you read a body with such a link, the linked case is a related case or a " +
+	"prerequisite: use its name as the keyword to read it too if you need its " +
+	"content. " +
 	"Do not use it to check whether one specific case landed after an import — " +
 	"search_cases is cheaper for that.";
 
@@ -42,6 +54,13 @@ export const IMPORT_TEST_CASES_DESCRIPTION =
 	"draft|active|deprecated, preconditions, steps [{id, step, expected, " +
 	"actionScreenshots?, expectedScreenshots?}] (id must be a unique non-empty " +
 	"string, e.g. a uuid), tags, maintainer. " +
+	CASE_LINK_SYNTAX +
+	"When a case depends on or refers to another case, write such a link, not only " +
+	"the name of the case. Get the real id from search_cases, read_cases or the " +
+	"created[] of an earlier import; never invent an id. A case that is not in the " +
+	"platform yet has no id: import it first, then import the case that links to it. " +
+	"With onDuplicate 'overwrite', keep the links that are already in the text, " +
+	"unless the user asks to remove them. " +
 	"Screenshots: actionScreenshots and expectedScreenshots are ordered lists of " +
 	"uploadToken values from create_screenshot_upload, at most 9 in each group. " +
 	"Only an existing case can get screenshots. Use onDuplicate 'overwrite' and " +
@@ -90,6 +109,8 @@ export const DELETE_CASES_DESCRIPTION =
 	"read_cases or search_cases first. " +
 	"Do not delete a case to retire it from the real suite. Instead, set its " +
 	"status to 'deprecated' with change_case_status. " +
+	"Other cases can link to a deleted case. These links stop working and the page " +
+	"shows them as deleted. " +
 	"A case that a test run uses cannot be deleted, because test runs are " +
 	"permanent. The tool skips these cases and deletes the other cases in one " +
 	"transaction. If an id does not exist, the tool puts it in missingIds and " +

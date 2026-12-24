@@ -54,7 +54,7 @@ interface ColumnScreenshotEditorProps {
 
 /**
  * 编辑区中输入框下方的一组截图：缩略图条，末尾是「+」按钮。
- * 大图浏览中可以删除当前的截图，删除前确认。上传中和上传失败的截图列在缩略图条下方。
+ * 拖动缩略图改变顺序。大图浏览中可以删除当前的截图，删除前确认。上传中和上传失败的截图列在缩略图条下方。
  */
 export function ColumnScreenshotEditor({
 	edit,
@@ -78,6 +78,7 @@ export function ColumnScreenshotEditor({
 			<MediaGallery
 				items={items}
 				label={label}
+				onMove={edit.move}
 				renderActions={renderActions}
 				titlePrefix={titlePrefix}
 			>

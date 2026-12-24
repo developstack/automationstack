@@ -104,7 +104,7 @@ export async function getActivityFeed(
 			a.group_key,
 			a.micros::text as micros
 		from a
-		left join test_cases c on c.id = a.case_id
+		left join test_cases c on c.id = a.case_id and c.deleted_at is null
 		left join modules m on m.id = coalesce(c.module_id, a.module_id)
 		where ${before}
 		group by a.created_at, a.micros, a.action, a.group_key

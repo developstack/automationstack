@@ -15,6 +15,7 @@ const GRANDCHILD_ID = "33333333-3333-4333-8333-333333333333";
 
 const ROOT_MODULE: Module = {
 	createdAt: new Date(0),
+	deletedAt: null,
 	id: ROOT_ID,
 	name: "登录",
 	parentId: null,
@@ -167,7 +168,7 @@ describe("describeModuleDeleteBlock", () => {
 			})
 		);
 		expect(message).toBe(
-			"模块「登录」下有 2 条用例被 2 个测试任务引用，无法删除（登录成功、登录失败）；可先把这些用例改为「废弃」状态"
+			"模块「登录」下有 2 条用例被 2 个测试任务引用，无法删除（登录成功、登录失败）；请先把这些用例改为「废弃」状态，再删除模块"
 		);
 	});
 

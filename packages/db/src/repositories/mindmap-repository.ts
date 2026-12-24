@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 
 import { db } from "../index";
 import {
@@ -53,7 +53,7 @@ export function listMindmapCaseNodes(
 			steps: testCases.steps,
 		})
 		.from(testCases)
-		.where(eq(testCases.projectId, projectId))
+		.where(and(eq(testCases.projectId, projectId), isNull(testCases.deletedAt)))
 		.orderBy(asc(testCases.moduleId), asc(testCases.sortOrder));
 }
 

@@ -26,7 +26,7 @@ afterEach(() => {
 
 describe("MarkdownToolbar：格式按钮和键盘焦点", () => {
 	it("只有一个按钮在 Tab 顺序中，左右方向键跨过分组移动焦点", () => {
-		render(<MarkdownToolbar view={createView("登录")} />);
+		render(<MarkdownToolbar canLinkCases={false} view={createView("登录")} />);
 		const buttons = screen.getAllByRole("button");
 		expect(buttons.map((button) => button.tabIndex)).toEqual([
 			0, -1, -1, -1, -1,
@@ -41,7 +41,7 @@ describe("MarkdownToolbar：格式按钮和键盘焦点", () => {
 
 	it("按钮悬停时 Tooltip 显示名称，点击「加粗」包住选中的文字", async () => {
 		const editor = createView("登录");
-		render(<MarkdownToolbar view={editor} />);
+		render(<MarkdownToolbar canLinkCases={false} view={editor} />);
 		const bold = screen.getByRole("button", { name: "加粗" });
 		expect(await hoverTooltipText(bold)).toBe("加粗");
 		fireEvent.click(bold);
@@ -49,7 +49,7 @@ describe("MarkdownToolbar：格式按钮和键盘焦点", () => {
 	});
 
 	it("没有附件上传时提示只写 Markdown", () => {
-		render(<MarkdownToolbar view={createView("")} />);
+		render(<MarkdownToolbar canLinkCases={false} view={createView("")} />);
 		expect(screen.getByRole("toolbar").textContent).toContain("Markdown");
 		expect(screen.getByRole("toolbar").textContent).not.toContain("可粘贴图片");
 	});

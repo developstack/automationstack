@@ -9,12 +9,12 @@ import {
 } from "@automationstack/ui/components/table";
 import { cn } from "@automationstack/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-
 import { formatDateTime } from "@/components/cases/case-meta";
 import {
 	REPORT_COLUMNS,
 	submitterLabel,
 } from "@/components/reports/report-list-meta";
+import { RunDescriptionTip } from "@/components/test-runs/run-description-tip";
 import { formatPassRate } from "@/components/test-runs/test-run-rates";
 
 /** 创建人的账号已删除，或没有执行记录。 */
@@ -27,13 +27,16 @@ function ReportRow({ item }: { item: SubmittedReportItem }) {
 	return (
 		<TableRow>
 			<TableCell>
-				<Link
-					className="text-left font-medium hover:underline"
-					params={{ projectId: run.projectId, runId: run.id }}
-					to="/projects/$projectId/reports/$runId"
-				>
-					{run.name}
-				</Link>
+				<div className="flex items-center gap-1">
+					<Link
+						className="text-left font-medium hover:underline"
+						params={{ projectId: run.projectId, runId: run.id }}
+						to="/projects/$projectId/reports/$runId"
+					>
+						{run.name}
+					</Link>
+					<RunDescriptionTip description={run.description} runName={run.name} />
+				</div>
 			</TableCell>
 			<TableCell className={cn(NUM_CLASS, "text-muted-foreground")}>
 				{run.submittedAt === null ? "—" : formatDateTime(run.submittedAt)}

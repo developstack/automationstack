@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
 	publishInvalidate: vi.fn(),
 	registerStepAttachment: vi.fn(),
 	removeAttachment: vi.fn(),
+	reorderStepAttachments: vi.fn(),
 	store: null as FakeStore | null,
 }));
 
@@ -33,6 +34,9 @@ vi.mock(
 		removeAttachment: mocks.removeAttachment,
 	})
 );
+vi.mock("@automationstack/db/repositories/test-run-attachment-order", () => ({
+	reorderStepAttachments: mocks.reorderStepAttachments,
+}));
 vi.mock("../lib/object-storage", () => ({
 	getObjectStorage: () => ({
 		remove: (file: { storageKey: string }) =>
@@ -226,4 +230,34 @@ describe("testRunAttachments：每个步骤的实际附件", () => {
 			expect(mocks.store?.calls).toEqual([]);
 		}
 	);
+});
+
+describe("testRunAttachments.reorder：实际附件的顺序", () => {
+	const input = {
+		orderedIds: [ATTACHMENT_ID],
+		runCaseId: RUN_CASE_ID,
+		stepId: "s2",
+	};
+	const reorder = () =>
+		call(testRunAttachmentsRouter.reorder, input, options("reorder"));
+
+	it("saves the order and notifies other viewers", async () => {
+		mocks.reorderStepAttachments.mockResolvedValue({
+			kind: "ok",
+			scope: SCOPE,
+		});
+		await expect(reorder()).resolves.toEqual({ orderedIds: [ATTACHMENT_ID] });
+		expect(mocks.reorderStepAttachments).toHaveBeenCalledWith(input);
+		expect(mocks.publishInvalidate).toHaveBeenCalledTimes(1);
+	});
+
+	it.each([
+		[{ kind: "invalid-set" }, "CONFLICT"],
+		[{ kind: "locked", submittedAt: SUBMITTED_AT }, "CONFLICT"],
+		[{ kind: "not-found" }, "NOT_FOUND"],
+	])("maps %j to %s", async (rejection, code) => {
+		mocks.reorderStepAttachments.mockResolvedValue(rejection);
+		await expect(reorder()).rejects.toMatchObject({ code });
+		expect(mocks.publishInvalidate).not.toHaveBeenCalled();
+	});
 });

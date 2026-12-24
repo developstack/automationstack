@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 
 import { db } from "../index";
 import { testCases } from "../schema/test-cases";
@@ -42,7 +42,8 @@ export function undoCaseStatusChange(
 						.where(
 							and(
 								inArray(testCases.id, caseIds),
-								eq(testCases.projectId, input.projectId)
+								eq(testCases.projectId, input.projectId),
+								isNull(testCases.deletedAt)
 							)
 						)
 						.orderBy(asc(testCases.id))

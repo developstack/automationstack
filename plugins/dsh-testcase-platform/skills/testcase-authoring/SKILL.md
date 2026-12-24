@@ -133,6 +133,8 @@ description: 从需求文档、PRD、接口定义、用户故事或代码变更�
   是"改了再来"。对照表在 [references/platform-contract.md](references/platform-contract.md)。
 - **HTTP 状态码在这条通道上没有信息量**：FORBIDDEN / NOT_FOUND / BAD_REQUEST 全被折成
   HTTP 200 + `isError: true`，所以**每次调用都要看 `isError` 和文本**，别因为"没报错"就当成功。
+- **引用其他用例时写链接**：`[@用例名称](case:用例 id)`，`id` 必须是平台中真实的用例。写法见
+  [references/platform-contract.md](references/platform-contract.md) 的「关联其他用例」一节。
 - **`search_cases` 不返回 `steps` / `preconditions`**，拿它当上下文来源等于什么都没读。
   读正文只有 `read_cases(detail:"full")` 一条路。
 - **`overwrite` 不会移动模块**：它只覆盖内容字段，用例还留在原来的 `moduleId` 下。

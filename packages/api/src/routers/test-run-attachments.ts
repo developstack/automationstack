@@ -1,10 +1,14 @@
+import { reorderStepAttachments } from "@automationstack/db/repositories/test-run-attachment-order";
 import {
 	listAttachments,
 	prepareAttachmentUpload,
 	registerStepAttachment,
 	removeAttachment,
 } from "@automationstack/db/repositories/test-run-attachments-repository";
-import type { StepAttachmentRejection } from "@automationstack/db/repositories/test-run-step-attachments-core";
+import {
+	MAX_STEP_ATTACHMENTS,
+	type StepAttachmentRejection,
+} from "@automationstack/db/repositories/test-run-step-attachments-core";
 import { z } from "zod";
 
 import { protectedProcedure } from "../index";
@@ -66,6 +70,12 @@ const registerSchema = z.object({
 	runCaseId: z.uuid(),
 	stepId: stepIdSchema,
 	storageKey: z.string().min(1),
+});
+
+const reorderSchema = z.object({
+	orderedIds: z.array(z.uuid()).min(1).max(MAX_STEP_ATTACHMENTS),
+	runCaseId: z.uuid(),
+	stepId: stepIdSchema,
 });
 
 const runCaseSchema = z.object({ runCaseId: z.uuid() });
@@ -196,6 +206,31 @@ export const testRunAttachmentsRouter = {
 				projectId: result.scope.projectId,
 			});
 			return { id: result.attachment.id };
+		}),
+
+	/** 改变一个步骤的实际附件的顺序。 */
+	reorder: protectedProcedure
+		.errors(testRunErrors)
+		.input(reorderSchema)
+		.use(requireRunCaseMember)
+		.handler(async ({ context, errors, input }) => {
+			const result = await reorderStepAttachments(input);
+			if (result.kind === "invalid-set") {
+				throw errors.CONFLICT({
+					message: "实际附件已被其他人修改，请刷新后重新排序",
+				});
+			}
+			if (result.kind !== "ok") {
+				rejectAttachmentWrite(result, errors, "用例行不存在");
+			}
+			publishInvalidate({
+				action: "update",
+				context,
+				entity: "testRun",
+				ids: [result.scope.runId],
+				projectId: result.scope.projectId,
+			});
+			return { orderedIds: input.orderedIds };
 		}),
 
 	// 没有配置 R2 时，文件存储在服务器本地，所以存储总是可用。保留这个接口，前端不需要改动。

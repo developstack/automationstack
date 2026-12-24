@@ -2,6 +2,7 @@ import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { type RefObject, useEffect, useRef, useState } from "react";
 
+import type { SearchCaseLinks } from "@/components/cases/case-link-completion";
 import {
 	MARKDOWN_EDITOR_BODY_CLASS,
 	MARKDOWN_EDITOR_FRAME_CLASS,
@@ -17,6 +18,7 @@ interface MarkdownCodeEditorProps {
 	onPasteFiles?: (files: File[]) => boolean;
 	onView?: (view: EditorView | null) => void;
 	placeholder: string;
+	searchCases?: SearchCaseLinks;
 	value: string;
 }
 
@@ -36,6 +38,7 @@ function createEditorView(
 				onPasteFiles: (files) =>
 					callbacks.current.onPasteFiles?.(files) ?? false,
 				placeholder: props.placeholder,
+				searchCases: props.searchCases,
 			}),
 		}),
 	});
@@ -75,7 +78,10 @@ export function MarkdownCodeEditor(props: MarkdownCodeEditorProps) {
 	return (
 		<div className={MARKDOWN_EDITOR_FRAME_CLASS}>
 			<div className={MARKDOWN_EDITOR_BODY_CLASS} ref={setHost} />
-			<MarkdownToolbar view={view} />
+			<MarkdownToolbar
+				canLinkCases={props.searchCases !== undefined}
+				view={view}
+			/>
 		</div>
 	);
 }

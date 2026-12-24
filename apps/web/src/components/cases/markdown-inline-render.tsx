@@ -1,7 +1,8 @@
 import { buttonVariants } from "@automationstack/ui/components/button";
 import { cn } from "@automationstack/ui/lib/utils";
-import { Fragment, type ReactElement } from "react";
+import { Fragment, type ReactElement, type ReactNode } from "react";
 
+import { CaseLinkNode } from "@/components/cases/case-link-node";
 import { ImageNode } from "@/components/cases/image-node";
 import type { MarkdownInline } from "@/components/cases/markdown-inline";
 
@@ -10,6 +11,22 @@ export type MarkdownImageUrls = ReadonlyMap<string, string | null>;
 interface InlineNodesProps {
 	imageUrls: MarkdownImageUrls | undefined;
 	nodes: readonly MarkdownInline[];
+}
+
+function ExternalLink({ children, url }: { children: ReactNode; url: string }) {
+	return (
+		<a
+			className={cn(
+				buttonVariants({ size: "inline", variant: "link" }),
+				"underline underline-offset-2"
+			)}
+			href={url}
+			rel="noopener"
+			target="_blank"
+		>
+			{children}
+		</a>
+	);
 }
 
 function renderInline(
@@ -37,6 +54,8 @@ function renderInline(
 					<InlineNodes imageUrls={imageUrls} nodes={node.children} />
 				</strong>
 			);
+		case "caseLink":
+			return <CaseLinkNode caseId={node.caseId} label={node.label} />;
 		case "image":
 			return (
 				<ImageNode
@@ -47,17 +66,9 @@ function renderInline(
 			);
 		default:
 			return (
-				<a
-					className={cn(
-						buttonVariants({ size: "inline", variant: "link" }),
-						"underline underline-offset-2"
-					)}
-					href={node.url}
-					rel="noopener"
-					target="_blank"
-				>
+				<ExternalLink url={node.url}>
 					<InlineNodes imageUrls={imageUrls} nodes={node.children} />
-				</a>
+				</ExternalLink>
 			);
 	}
 }

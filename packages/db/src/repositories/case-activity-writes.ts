@@ -1,4 +1,4 @@
-import { asc, inArray } from "drizzle-orm";
+import { and, asc, inArray, isNull } from "drizzle-orm";
 import {
 	type CaseActivityAction,
 	caseActivities,
@@ -67,7 +67,9 @@ export async function recordModuleCaseDeletions(
 	const removed = await tx
 		.select()
 		.from(testCases)
-		.where(inArray(testCases.moduleId, moduleIds))
+		.where(
+			and(inArray(testCases.moduleId, moduleIds), isNull(testCases.deletedAt))
+		)
 		.orderBy(asc(testCases.id));
 	await recordCaseDeletions(tx, removed, actor);
 }

@@ -42,6 +42,44 @@ function renderField(
 	return { onChange, textarea };
 }
 
+describe("MarkdownField：预览中图片的顺序", () => {
+	it("移动图片后，正文中的图片引用交换位置，文字不动", () => {
+		const onChange = vi.fn();
+		const other = ATTACHMENT_REF.replaceAll("b", "a");
+		const ids = [ATTACHMENT_REF, other].map((ref) => ref.slice(15, -1));
+		render(
+			<CaseAttachmentProvider
+				value={{
+					discardUpload: vi.fn(),
+					imageUrls: new Map(ids.map((id) => [id, `blob:${id}`])),
+					retryUpload: vi.fn(),
+					uploading: false,
+					uploadPasted: null,
+					uploads: new Map(),
+				}}
+			>
+				<MarkdownField
+					ariaLabel="前置条件"
+					onChange={onChange}
+					placeholder="前置条件"
+					preview={true}
+					value={`前 ${ATTACHMENT_REF} 中 ${other} 后`}
+				/>
+			</CaseAttachmentProvider>
+		);
+		const [first] = screen.getAllByRole("button", {
+			name: "拖动用例插图调整顺序",
+		});
+		fireEvent.keyDown(first as HTMLElement, {
+			altKey: true,
+			key: "ArrowRight",
+		});
+		expect(onChange).toHaveBeenCalledWith(
+			`前 ${other} 中 ${ATTACHMENT_REF} 后`
+		);
+	});
+});
+
 const paste = (target: HTMLElement, file: File) =>
 	fireEvent.paste(target, { clipboardData: { files: [file] } });
 

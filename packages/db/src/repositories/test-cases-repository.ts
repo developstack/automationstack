@@ -1,4 +1,15 @@
-import { and, asc, count, eq, gt, gte, inArray, ne, sql } from "drizzle-orm";
+import {
+	and,
+	asc,
+	count,
+	eq,
+	gt,
+	gte,
+	inArray,
+	isNull,
+	ne,
+	sql,
+} from "drizzle-orm";
 
 import { db } from "../index";
 import { modules } from "../schema/modules";
@@ -48,7 +59,7 @@ export async function getTestCaseInTx(
 	const [row] = await tx
 		.select()
 		.from(testCases)
-		.where(eq(testCases.id, id))
+		.where(and(eq(testCases.id, id), isNull(testCases.deletedAt)))
 		.limit(1);
 	return row ?? null;
 }
@@ -104,7 +115,7 @@ export async function moveTestCaseInTx(
 	const [targetModule] = await tx
 		.select({ projectId: modules.projectId })
 		.from(modules)
-		.where(eq(modules.id, input.moduleId))
+		.where(and(eq(modules.id, input.moduleId), isNull(modules.deletedAt)))
 		.limit(1);
 	if (!targetModule || targetModule.projectId !== current.projectId) {
 		return { kind: "invalid-module" };
@@ -203,7 +214,8 @@ export async function removeTestCasesInTx(
 		.where(
 			and(
 				inArray(testCases.id, [...new Set(input.caseIds)]),
-				eq(testCases.projectId, input.projectId)
+				eq(testCases.projectId, input.projectId),
+				isNull(testCases.deletedAt)
 			)
 		)
 		.orderBy(asc(testCases.id))

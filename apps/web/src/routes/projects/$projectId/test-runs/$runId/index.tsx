@@ -6,10 +6,13 @@ import { PageHeaderSkeleton } from "@/components/layout/page-header-skeleton";
 import { PageTransition } from "@/components/layout/page-transition";
 import { RUN_EXECUTION_HEADER_CLASS } from "@/components/test-runs/run-execution-header";
 import { RunExecutionView } from "@/components/test-runs/run-execution-view";
+import type { RunView } from "@/components/test-runs/run-view-switch";
 import type { RouterAppContext } from "@/routes/__root";
 
 const runDetailSearchSchema = z.object({
 	runCaseId: z.string().optional(),
+	/** 不写时显示列表。 */
+	view: z.literal("mindmap").optional().catch(undefined),
 });
 
 const EXECUTION_MAIN = "flex min-h-0 flex-col lg:h-full lg:overflow-hidden";
@@ -68,12 +71,32 @@ function RunExecutionPending() {
 
 function RunExecutionPage() {
 	const { projectId, runId } = Route.useParams();
-	const { runCaseId } = Route.useSearch();
+	const { runCaseId, view } = Route.useSearch();
 	const navigate = Route.useNavigate();
 
 	const handleSelectRunCase = useCallback(
 		(nextId: string | undefined) => {
-			navigate({ replace: true, search: { runCaseId: nextId } });
+			navigate({
+				replace: true,
+				search: (previous) => ({ ...previous, runCaseId: nextId }),
+			});
+		},
+		[navigate]
+	);
+	const handleViewChange = useCallback(
+		(next: RunView) => {
+			navigate({
+				search: (previous) => ({
+					...previous,
+					view: next === "mindmap" ? next : undefined,
+				}),
+			});
+		},
+		[navigate]
+	);
+	const handleOpenInList = useCallback(
+		(nextId: string) => {
+			navigate({ search: { runCaseId: nextId } });
 		},
 		[navigate]
 	);
@@ -81,10 +104,13 @@ function RunExecutionPage() {
 	return (
 		<PageTransition className={EXECUTION_MAIN} phase="ready">
 			<RunExecutionView
+				onOpenInList={handleOpenInList}
 				onSelectRunCase={handleSelectRunCase}
+				onViewChange={handleViewChange}
 				projectId={projectId}
 				runId={runId}
 				selectedRunCaseId={runCaseId}
+				view={view ?? "list"}
 			/>
 		</PageTransition>
 	);

@@ -32,6 +32,8 @@ export const testRunAttachments = pgTable(
 			.notNull()
 			.references(() => testRunCases.id, { onDelete: "cascade" }),
 		sizeBytes: integer("size_bytes").notNull(),
+		/** 在步骤的实际附件中的位置。相同时按上传顺序。 */
+		sortOrder: integer("sort_order").notNull().default(0),
 		/**
 		 * 实际附件所属的步骤 id（见 CONTEXT.md）。null 表示附件挂在整条用例上：
 		 * 自动化上传的附件，以及以前人工上传的整条用例的附件。

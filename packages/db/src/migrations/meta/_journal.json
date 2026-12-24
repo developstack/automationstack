@@ -218,6 +218,13 @@
       "when": 1798095060344,
       "tag": "0030_project_vault",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798098513634,
+      "tag": "0031_module_delete_and_attachment_order",
+      "breakpoints": true
     }
   ]
 }

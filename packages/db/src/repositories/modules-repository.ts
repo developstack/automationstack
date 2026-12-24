@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 
 import { db } from "../index";
 import { type Module, modules } from "../schema/modules";
@@ -10,6 +10,7 @@ import {
 	checkModuleDeleteBlock,
 	type RemoveModuleResult,
 } from "./module-delete-guard";
+import { deleteModuleRows } from "./module-delete-rows";
 import {
 	clampIndex,
 	closeSlot,
@@ -55,7 +56,7 @@ async function getModuleInTx(
 	const [row] = await tx
 		.select()
 		.from(modules)
-		.where(eq(modules.id, id))
+		.where(and(eq(modules.id, id), isNull(modules.deletedAt)))
 		.limit(1);
 	return row ?? null;
 }
@@ -64,7 +65,7 @@ export function listModulesByProject(projectId: string): Promise<Module[]> {
 	return db
 		.select()
 		.from(modules)
-		.where(eq(modules.projectId, projectId))
+		.where(and(eq(modules.projectId, projectId), isNull(modules.deletedAt)))
 		.orderBy(asc(modules.sortOrder), asc(modules.createdAt));
 }
 
@@ -110,7 +111,7 @@ export async function renameModuleInTx(
 	const [row] = await tx
 		.update(modules)
 		.set({ name })
-		.where(eq(modules.id, id))
+		.where(and(eq(modules.id, id), isNull(modules.deletedAt)))
 		.returning();
 	return row ? { kind: "ok", module: row } : { kind: "not-found" };
 }
@@ -222,7 +223,7 @@ export async function removeModuleInTx(
 		return blocked;
 	}
 	await recordModuleCaseDeletions(tx, id, actor);
-	await tx.delete(modules).where(eq(modules.id, id));
+	await deleteModuleRows(tx, id);
 	await closeSlot(
 		tx,
 		{ parentId: current.parentId, projectId: current.projectId },

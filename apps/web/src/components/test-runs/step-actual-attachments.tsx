@@ -33,7 +33,7 @@ interface StepActualAttachmentsProps {
 
 /**
  * 实际结果一栏中的实际附件：缩略图条，录屏有播放图标，点击打开大图浏览。
- * 编辑时末尾是「+」按钮，大图浏览中可以删除当前的文件，删除前确认。
+ * 编辑时末尾是「+」按钮，拖动缩略图改变顺序，大图浏览中可以删除当前的文件，删除前确认。
  */
 export function StepActualAttachments({
 	attachments,
@@ -54,6 +54,7 @@ export function StepActualAttachments({
 			<MediaGallery
 				items={attachments.items}
 				label={`第 ${position} 步实际附件`}
+				onMove={attachments.move}
 				renderActions={renderActions}
 				titlePrefix={`第 ${position} 步 · 实际附件`}
 			>

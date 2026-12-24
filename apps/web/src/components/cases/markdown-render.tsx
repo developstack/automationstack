@@ -1,6 +1,11 @@
+import { extractCaseLinkIds } from "@automationstack/api/lib/case-link-ref";
 import { type ReactElement, useMemo } from "react";
 
 import { Block } from "@/components/cases/block";
+import {
+	CaseLinkTargets,
+	useCaseLinkScope,
+} from "@/components/cases/case-link-context";
 import type { MarkdownTextSize } from "@/components/cases/heading";
 import { parseMarkdownDoc } from "@/components/cases/markdown-doc";
 import type { MarkdownImageUrls } from "@/components/cases/markdown-inline-render";
@@ -22,7 +27,9 @@ export function MarkdownRender({
 	textSize = "sm",
 }: MarkdownRenderProps): ReactElement {
 	const blocks = useMemo(() => parseMarkdownDoc(text), [text]);
-	return (
+	const caseIds = useMemo(() => extractCaseLinkIds(text), [text]);
+	const scope = useCaseLinkScope();
+	const content = (
 		<div className={ROOT_CLASSES[textSize]}>
 			{blocks.map((block) => (
 				<Block
@@ -33,5 +40,12 @@ export function MarkdownRender({
 				/>
 			))}
 		</div>
+	);
+	return scope === null || caseIds.length === 0 ? (
+		content
+	) : (
+		<CaseLinkTargets caseIds={caseIds} projectId={scope.projectId}>
+			{content}
+		</CaseLinkTargets>
 	);
 }

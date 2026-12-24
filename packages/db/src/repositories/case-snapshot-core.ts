@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 
 import {
 	type CasePriority,
@@ -201,7 +201,7 @@ export async function writeCaseMutation(
 	const [current] = await tx
 		.select()
 		.from(testCases)
-		.where(eq(testCases.id, options.caseId))
+		.where(and(eq(testCases.id, options.caseId), isNull(testCases.deletedAt)))
 		.for("update")
 		.limit(1);
 	if (!current) {

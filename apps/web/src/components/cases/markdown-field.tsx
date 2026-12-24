@@ -11,6 +11,7 @@ import {
 import { useFocusOut } from "@/components/cases/markdown-field-focus";
 import { MarkdownFieldUploads } from "@/components/cases/markdown-field-uploads";
 import { MarkdownPreviewPane } from "@/components/cases/markdown-preview-pane";
+import { useCaseLinkSearch } from "@/components/cases/use-case-link-search";
 import {
 	type FieldActivation,
 	loadedMarkdownEditor,
@@ -88,6 +89,7 @@ function MarkdownFieldInput({
 	placeholder,
 	value,
 }: MarkdownFieldInputProps) {
+	const searchCases = useCaseLinkSearch();
 	if (activation.editing) {
 		const Editor = loadedMarkdownEditor() ?? LazyMarkdownCodeEditor;
 		return (
@@ -101,6 +103,7 @@ function MarkdownFieldInput({
 						onPasteFiles={paste.handlePasteFiles}
 						onView={onView}
 						placeholder={placeholder}
+						searchCases={searchCases}
 						value={value}
 					/>
 				</Suspense>
@@ -187,7 +190,9 @@ function MarkdownFieldControl({
 					text={value}
 				/>
 			</div>
-			{previewVisible ? <MarkdownPreviewPane text={value} /> : null}
+			{previewVisible ? (
+				<MarkdownPreviewPane onMoveImage={paste.moveImage} text={value} />
+			) : null}
 		</div>
 	);
 }

@@ -20,9 +20,10 @@ const DELETE_MODULE_DESCRIPTION =
 	"the counts, and ask for confirmation. After the user confirms, call the " +
 	"tool again with deleteContents: true. To keep the cases, move them first " +
 	"with move_cases. " +
-	"If a test run uses a case in the module, nothing is deleted, because test " +
-	"runs are permanent. Then offer to set these cases to 'deprecated' with " +
-	"change_case_status. Any member of the project can call it. " +
+	"If a test run uses a case in the module and the case is not 'deprecated', " +
+	"nothing is deleted. Then offer to set these cases to 'deprecated' with " +
+	"change_case_status, and call the tool again. Test runs that used these " +
+	"cases still show them. Any member of the project can call it. " +
 	"Returns {deleted: {id, name}, deletedCaseCount, deletedSubmoduleCount}.";
 
 const deleteModuleInput = {

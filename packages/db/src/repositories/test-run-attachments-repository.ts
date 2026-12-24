@@ -1,4 +1,4 @@
-import { asc, eq, inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 import { db } from "../index";
 import type { StorageBackendId } from "../schema/storage-settings";
@@ -12,6 +12,10 @@ import {
 	testRunCases,
 } from "../schema/test-runs";
 import type { DbTransaction, RepositoryNotFound } from "./repository-types";
+import {
+	ATTACHMENT_ORDER,
+	nextAttachmentSortOrder,
+} from "./test-run-attachment-order";
 import {
 	type AttachmentScope,
 	checkStepAttachmentInTx,
@@ -96,6 +100,11 @@ async function insertAttachmentInTx(
 			kind: input.kind,
 			runCaseId: input.runCaseId,
 			sizeBytes: input.sizeBytes,
+			sortOrder: await nextAttachmentSortOrder(
+				tx,
+				input.runCaseId,
+				target.stepId
+			),
 			stepId: target.stepId,
 			storageBackend: input.storageBackend,
 			storageKey: input.storageKey,
@@ -169,14 +178,14 @@ export function registerStepAttachment(
 	});
 }
 
-/** 一条用例的全部附件，按上传顺序。实际附件按 stepId 分到各个步骤，顺序不变。 */
+/** 一条用例的全部附件，按显示顺序。实际附件按 stepId 分到各个步骤，顺序不变。 */
 export function listAttachments(
 	runCaseId: string
 ): Promise<TestRunAttachment[]> {
 	return listAttachmentsForRunCases([runCaseId]);
 }
 
-/** 几条用例的全部附件，用一次查询读取，按上传顺序。报告用它读取全部失败用例的附件。 */
+/** 几条用例的全部附件，用一次查询读取，按显示顺序。报告用它读取全部失败用例的附件。 */
 export async function listAttachmentsForRunCases(
 	runCaseIds: readonly string[]
 ): Promise<TestRunAttachment[]> {
@@ -187,7 +196,7 @@ export async function listAttachmentsForRunCases(
 		.select()
 		.from(testRunAttachments)
 		.where(inArray(testRunAttachments.runCaseId, [...runCaseIds]))
-		.orderBy(asc(testRunAttachments.createdAt), asc(testRunAttachments.id));
+		.orderBy(...ATTACHMENT_ORDER);
 }
 
 export type RemoveAttachmentResult =

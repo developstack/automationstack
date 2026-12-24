@@ -2,6 +2,7 @@ import { MAX_STEP_ATTACHMENTS } from "@automationstack/db/repositories/test-run-
 import { describe, expect, it } from "vitest";
 
 import {
+	applyStepOrder,
 	caseLevelAttachments,
 	type PendingStepUpload,
 	type RunAttachmentView,
@@ -85,4 +86,27 @@ describe("实际附件：按步骤分组", () => {
 			]);
 		}
 	);
+});
+
+it("applyStepOrder：只改变这个步骤的顺序，其他附件的位置不变", () => {
+	const item = (id: string, stepId: string | null) => ({
+		attachment: {
+			contentType: "image/png",
+			fileName: id,
+			id,
+			sizeBytes: 1,
+			stepId,
+		},
+		url: null,
+	});
+	const list = [
+		item("a", "s1"),
+		item("x", "s2"),
+		item("b", "s1"),
+		item("whole", null),
+		item("c", "s1"),
+	];
+	expect(
+		applyStepOrder(list, "s1", ["c", "a", "b"]).map((row) => row.attachment.id)
+	).toEqual(["c", "x", "a", "whole", "b"]);
 });

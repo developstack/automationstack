@@ -9,7 +9,11 @@ import {
 } from "lucide-react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
-const Toaster = ({ theme = "system", ...props }: ToasterProps) => (
+const Toaster = ({
+	position = "top-center",
+	theme = "system",
+	...props
+}: ToasterProps) => (
 	<Sonner
 		className="toaster group"
 		containerAriaLabel="通知"
@@ -20,6 +24,7 @@ const Toaster = ({ theme = "system", ...props }: ToasterProps) => (
 			success: <CircleCheckIcon className="size-4" />,
 			warning: <TriangleAlertIcon className="size-4" />,
 		}}
+		position={position}
 		style={
 			{
 				"--border-radius": "var(--radius-lg)",

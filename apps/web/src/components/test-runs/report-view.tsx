@@ -1,5 +1,4 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-
 import { PageHeader } from "@/components/layout/page-header";
 import { PageTransition } from "@/components/layout/page-transition";
 import { StatusBadge } from "@/components/status/status-badge";
@@ -12,6 +11,7 @@ import { ReportPriorityCard } from "@/components/test-runs/report-priority-card"
 import { ReportResultCard } from "@/components/test-runs/report-result-card";
 import { ReportSubmitBar } from "@/components/test-runs/report-submit-bar";
 import { ReportSummaryCard } from "@/components/test-runs/report-summary-card";
+import { RunDescriptionTip } from "@/components/test-runs/run-description-tip";
 import { runPermissions } from "@/components/test-runs/test-run-meta";
 import { orpc } from "@/utils/orpc";
 
@@ -32,6 +32,21 @@ function hasSubmitBar(report: TestRunReportView): boolean {
 	return report.run.submittedAt !== null || report.run.status === "completed";
 }
 
+function ReportHeader({ run }: { run: TestRunReportView["run"] }) {
+	return (
+		<PageHeader
+			badge={
+				<>
+					<StatusBadge kind="runStatus" value={run.status} />
+					<RunDescriptionTip description={run.description} runName={run.name} />
+				</>
+			}
+			className={FULL_WIDTH}
+			title={run.name}
+		/>
+	);
+}
+
 export function ReportView({ projectId, runId }: ReportViewProps) {
 	const { data: report } = useSuspenseQuery(
 		orpc.testRuns.report.queryOptions({ input: { runId } })
@@ -39,11 +54,7 @@ export function ReportView({ projectId, runId }: ReportViewProps) {
 
 	return (
 		<PageTransition className={REPORT_MAIN} phase="ready">
-			<PageHeader
-				badge={<StatusBadge kind="runStatus" value={report.run.status} />}
-				className={FULL_WIDTH}
-				title={report.run.name}
-			/>
+			<ReportHeader run={report.run} />
 
 			{hasSubmitBar(report) ? (
 				<div className={FULL_WIDTH_ROW}>

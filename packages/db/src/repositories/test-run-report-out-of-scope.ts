@@ -1,4 +1,4 @@
-import { and, asc, eq, notExists, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, notExists, type SQL, sql } from "drizzle-orm";
 
 import { db } from "../index";
 import { automationExecutions } from "../schema/automation-executions";
@@ -46,6 +46,7 @@ export function loadOutOfScopeCases(
 		.where(
 			and(
 				sql`${testCases.id} in (${outOfScopeCaseIds(runId)})`,
+				isNull(testCases.deletedAt),
 				notExists(
 					db
 						.select({ one: sql`1` })

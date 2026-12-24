@@ -9,6 +9,8 @@ import {
 import { toast } from "sonner";
 
 import type { MediaItem } from "@/components/media/media-item";
+import { moveItem } from "@/components/media/media-order";
+import type { MediaMoveHandler } from "@/components/media/sortable-media";
 import { precheckAttachment } from "@/components/test-runs/attachment-policy";
 import {
 	type PendingStepUpload,
@@ -16,6 +18,10 @@ import {
 	stepAttachmentItems,
 	takeUploadable,
 } from "@/components/test-runs/run-step-attachment-items";
+import {
+	type StepOrder,
+	useReorderStepAttachments,
+} from "@/components/test-runs/use-attachment-reorder";
 import {
 	type StepUploadBatch,
 	useAttachmentList,
@@ -31,6 +37,7 @@ export interface RunStepAttachmentsValue {
 	list: readonly RunAttachmentView[];
 	pending: readonly PendingStepUpload[];
 	remove: (attachmentId: string) => void;
+	reorder: (order: StepOrder) => void;
 	/** 编辑中但是附件存储不可用。 */
 	storageUnavailable: boolean;
 	upload: (batch: StepUploadBatch) => void;
@@ -43,6 +50,7 @@ const READ_ONLY: RunStepAttachmentsValue = {
 	list: [],
 	pending: [],
 	remove: NOTHING,
+	reorder: NOTHING,
 	storageUnavailable: false,
 	upload: NOTHING,
 };
@@ -74,6 +82,7 @@ export function useRunStepAttachmentsValue({
 		(attachmentId: string) => removeMutate({ attachmentId }),
 		[removeMutate]
 	);
+	const { mutate: reorder } = useReorderStepAttachments(runCaseId);
 	const list = listQuery.data ?? READ_ONLY.list;
 	return useMemo(
 		() => ({
@@ -81,10 +90,11 @@ export function useRunStepAttachmentsValue({
 			list,
 			pending,
 			remove,
+			reorder,
 			storageUnavailable: editing && storageUnavailable,
 			upload,
 		}),
-		[editing, list, pending, remove, storageUnavailable, upload]
+		[editing, list, pending, remove, reorder, storageUnavailable, upload]
 	);
 }
 
@@ -98,6 +108,8 @@ export interface StepAttachments {
 	canAdd: boolean;
 	canRemove: boolean;
 	items: MediaItem[];
+	/** 把一个实际附件移到另一个的位置。不能编辑时为 undefined。 */
+	move: MediaMoveHandler | undefined;
 	remove: (attachmentId: string) => void;
 }
 
@@ -112,6 +124,25 @@ function keepUploadable(files: readonly File[]): File[] {
 	});
 }
 
+function useMoveAttachment(
+	items: readonly MediaItem[],
+	stepId: string,
+	reorder: (order: StepOrder) => void
+): MediaMoveHandler {
+	return useCallback(
+		(id, overId) => {
+			const ids = items
+				.filter((item) => item.status === undefined)
+				.map((item) => item.id);
+			const orderedIds = moveItem(ids, id, overId);
+			if (orderedIds !== ids) {
+				reorder({ orderedIds: [...orderedIds], stepId });
+			}
+		},
+		[items, reorder, stepId]
+	);
+}
+
 /**
  * 一个步骤的实际附件。超过上限的文件不上传，并提示没有上传的数量。
  * 没有判定的步骤不能保存实际结果，所以 judged 为 false 时不能添加；已有的实际附件仍然可以删除。
@@ -120,13 +151,15 @@ export function useStepAttachments(
 	stepId: string,
 	judged: boolean
 ): StepAttachments {
-	const { canEdit, list, pending, remove, upload } = useRunStepAttachments();
+	const { canEdit, list, pending, remove, reorder, upload } =
+		useRunStepAttachments();
 	const canUpload = canEdit && judged;
 	const items = useMemo(
 		() => stepAttachmentItems(list, stepId, pending),
 		[list, pending, stepId]
 	);
 	const count = items.length;
+	const move = useMoveAttachment(items, stepId, reorder);
 	const addFiles = useCallback(
 		(files: readonly File[]) => {
 			if (!canUpload || files.length === 0) {
@@ -152,6 +185,7 @@ export function useStepAttachments(
 		canAdd: canUpload && count < MAX_STEP_ATTACHMENTS,
 		canRemove: canEdit,
 		items,
+		move: canEdit ? move : undefined,
 		remove,
 	};
 }

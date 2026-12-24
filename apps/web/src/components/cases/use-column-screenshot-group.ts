@@ -20,6 +20,8 @@ import {
 	screenshotEntries,
 } from "@/components/cases/column-screenshot-group";
 import type { CasePasteTarget } from "@/components/cases/use-case-upload-commands";
+import { moveItem } from "@/components/media/media-order";
+import type { MediaMoveHandler } from "@/components/media/sortable-media";
 
 export type StepChange = (id: string, patch: Partial<CaseStep>) => void;
 
@@ -39,6 +41,7 @@ interface GroupTargetRefs {
 /** 写入目标，加上最新的条目数：连续两次粘贴之间还没有重新渲染时，也按最新的数量检查。 */
 interface GroupTarget extends CasePasteTarget {
 	count: () => number;
+	move: MediaMoveHandler;
 }
 
 function groupTarget({
@@ -59,6 +62,7 @@ function groupTarget({
 	return {
 		count: () => current().length,
 		insert: (text) => write(insertScreenshotEntries(current(), text)),
+		move: (entry, over) => write(moveItem(current(), entry, over)),
 		replace: (from, to) => write(replaceScreenshotEntry(current(), from, to)),
 	};
 }
@@ -100,6 +104,8 @@ export interface ColumnScreenshotGroupEdit {
 	/** 附件存储已配置，并且这一组没有满。为 false 时不显示「+」按钮。 */
 	canAdd: boolean;
 	entries: readonly ScreenshotEntry[];
+	/** 把一张截图移到另一张截图的位置。 */
+	move: MediaMoveHandler;
 	/** 删除一个条目。上传中的截图同时取消上传。 */
 	remove: (entry: ScreenshotEntry) => void;
 	/** 删除一个没有上传任务的占位，例如从草稿恢复的占位。 */
@@ -156,6 +162,7 @@ export function useColumnScreenshotGroup(
 		addFiles,
 		canAdd: uploadPasted !== null && entries.length < MAX_COLUMN_SCREENSHOTS,
 		entries,
+		move: target.move,
 		remove,
 		removeUploadingRef,
 	};

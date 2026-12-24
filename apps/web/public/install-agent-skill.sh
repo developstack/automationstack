@@ -434,6 +434,8 @@ description: 从需求文档、PRD、接口定义、用户故事或代码变更�
   是"改了再来"。对照表在 [references/platform-contract.md](references/platform-contract.md)。
 - **HTTP 状态码在这条通道上没有信息量**：FORBIDDEN / NOT_FOUND / BAD_REQUEST 全被折成
   HTTP 200 + `isError: true`，所以**每次调用都要看 `isError` 和文本**，别因为"没报错"就当成功。
+- **引用其他用例时写链接**：`[@用例名称](case:用例 id)`，`id` 必须是平台中真实的用例。写法见
+  [references/platform-contract.md](references/platform-contract.md) 的「关联其他用例」一节。
 - **`search_cases` 不返回 `steps` / `preconditions`**，拿它当上下文来源等于什么都没读。
   读正文只有 `read_cases(detail:"full")` 一条路。
 - **`overwrite` 不会移动模块**：它只覆盖内容字段，用例还留在原来的 `moduleId` 下。
@@ -612,6 +614,23 @@ MCP server 名 `testcase-platform`，共 10 个工具。调用时一律写全限
 | `tags` | 字符串数组 | 默认 `[]` |
 | `maintainer` | 字符串或 null | 默认 null |
 | `sourceRef` | 字符串或 null | 幂等键，项目内唯一（数据库上是 `(projectId, sourceRef)` 的部分唯一索引，只对非 null 生效） |
+
+## 关联其他用例
+
+`preconditions`、`step` 和 `expected` 的文字可以链接到**同一项目**的另一条用例：
+
+```
+[@用例名称](case:用例 id)
+```
+
+例如：`先执行 [@登录成功](case:3f2b8c1e-5d47-4a90-9c36-1e7a2b4d6f80)`。用户在页面中点击链接，就打开那条用例。
+
+- 一条用例依赖或引用另一条用例时，写链接，不要只写用例名称。
+- `id` 从 `search_cases`、`read_cases` 或上一次导入的 `created[]` 获取。**不要编造 `id`**。
+- 被链接的用例还没有导入时，先导入它，拿到 `id` 后再导入引用它的用例。
+- 用 `overwrite` 更新用例时，保留正文中已有的链接，除非用户要求删除。
+- 读到带链接的正文时，被链接的用例是相关用例或前置用例。需要它的内容时，用它的名称作为 `keyword` 调用 `read_cases`。
+- 页面按 `id` 找到用例，并显示用例现在的名称。用例改名后链接仍然有效；用例删除后链接失效。
 
 ## sourceRef 约定
 
@@ -1257,6 +1276,23 @@ TCP_SKILL_EOF_6
 - `id`：每个步骤的唯一字符串 id（生成 uuid 即可），前端按 id 做版本 diff 配对，**不能省略、不能重复**
 - `step`：该步的操作/动作描述
 - `expected`：该步的预期结果；源数据只有整体预期时，放在最后一步的 `expected`，或拆分对齐（见 SKILL.md 步骤拆分规则）
+
+## 关联其他用例
+
+`preconditions`、`step` 和 `expected` 的文字可以链接到**同一项目**的另一条用例：
+
+```
+[@用例名称](case:用例 id)
+```
+
+例如：`先执行 [@登录成功](case:3f2b8c1e-5d47-4a90-9c36-1e7a2b4d6f80)`。用户在页面中点击链接，就打开那条用例。
+
+- 一条用例依赖或引用另一条用例时，写链接，不要只写用例名称。
+- `id` 从 `search_cases`、`read_cases` 或上一次导入的 `created[]` 获取。**不要编造 `id`**。
+- 被链接的用例还没有导入时，先导入它，拿到 `id` 后再导入引用它的用例。
+- 用 `overwrite` 更新用例时，保留正文中已有的链接，除非用户要求删除。
+- 读到带链接的正文时，被链接的用例是相关用例或前置用例。需要它的内容时，用它的名称作为 `keyword` 调用 `read_cases`。
+- 页面按 `id` 找到用例，并显示用例现在的名称。用例改名后链接仍然有效；用例删除后链接失效。
 
 ## sourceRef 与幂等去重
 

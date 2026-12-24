@@ -1,9 +1,10 @@
+import { caseLinksToText } from "@automationstack/api/lib/case-link-ref";
 import type {
 	CasePriority,
 	CaseStatus,
 	CaseStep,
 } from "@automationstack/db/schema/test-cases";
-import type { MindElixirData, NodeObj } from "mind-elixir";
+import type { MindElixirData, NodeObj, TagObj } from "mind-elixir";
 import { type MindmapBudgetPlan, planMindmapRender } from "./mindmap-budget.ts";
 import { sortByOrder } from "./mindmap-cache-order.ts";
 import {
@@ -80,7 +81,7 @@ function toExpectedNode(caseId: string, step: CaseStep): MindmapNode {
 	return {
 		id: encodeExpectedNodeId(caseId, step.id),
 		metadata: { allowChildren: false, kind: "expected" },
-		topic: `${EXPECTED_TOPIC_PREFIX}${step.expected.trim()}`,
+		topic: `${EXPECTED_TOPIC_PREFIX}${caseLinksToText(step.expected.trim())}`,
 	};
 }
 
@@ -92,18 +93,27 @@ function toStepNode(
 	const node: MindmapNode = {
 		id: encodeStepNodeId(caseId, step.id),
 		metadata: { allowChildren: false, kind: "step" },
-		topic: `${position}. ${step.step}`,
+		topic: `${position}. ${caseLinksToText(step.step)}`,
 	};
 	return step.expected.trim().length === 0
 		? node
 		: { ...node, children: [toExpectedNode(caseId, step)], expanded: true };
 }
 
-function toCaseNode(caseInput: MindmapCaseInput): MindmapNode {
+/** 用例节点上的标签。 */
+export type MindmapCaseTags = (caseInput: MindmapCaseInput) => TagObj[];
+
+const defaultCaseTags: MindmapCaseTags = (caseInput) =>
+	buildCaseTags(caseInput.status, caseInput.priority);
+
+function toCaseNode(
+	caseInput: MindmapCaseInput,
+	caseTags: MindmapCaseTags
+): MindmapNode {
 	const node: MindmapNode = {
 		id: encodeCaseNodeId(caseInput.id),
 		metadata: { allowChildren: false, kind: "case" },
-		tags: buildCaseTags(caseInput.status, caseInput.priority),
+		tags: caseTags(caseInput),
 		topic: caseInput.name,
 	};
 	const steps = caseInput.steps.map((step, index) =>
@@ -116,6 +126,7 @@ function toCaseNode(caseInput: MindmapCaseInput): MindmapNode {
 
 interface ModuleContext {
 	casesByModule: ReadonlyMap<string, MindmapCaseInput[]>;
+	caseTags: MindmapCaseTags;
 	expandedModuleIds: ReadonlySet<string>;
 }
 
@@ -127,7 +138,7 @@ function toModuleNode(
 		toModuleNode(child, context)
 	);
 	const caseChildren = (context.casesByModule.get(module.id) ?? []).map(
-		toCaseNode
+		(caseInput) => toCaseNode(caseInput, context.caseTags)
 	);
 	return {
 		children: [...childModules, ...caseChildren],
@@ -140,10 +151,12 @@ function toModuleNode(
 
 export function toMindElixirData(
 	input: MindmapTreeInput,
-	plan: MindmapBudgetPlan = planMindmapRender(input)
+	plan: MindmapBudgetPlan = planMindmapRender(input),
+	caseTags: MindmapCaseTags = defaultCaseTags
 ): MindElixirData {
 	const context: ModuleContext = {
 		casesByModule: groupCasesByModule(input.cases),
+		caseTags,
 		expandedModuleIds: plan.expandedModuleIds,
 	};
 	const nodeData: MindmapNode = {

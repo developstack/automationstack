@@ -14,7 +14,11 @@ export function siblingWhere(group: SiblingGroup) {
 		group.parentId === null
 			? isNull(modules.parentId)
 			: eq(modules.parentId, group.parentId);
-	return and(eq(modules.projectId, group.projectId), parentCondition);
+	return and(
+		eq(modules.projectId, group.projectId),
+		parentCondition,
+		isNull(modules.deletedAt)
+	);
 }
 
 export async function countSiblings(

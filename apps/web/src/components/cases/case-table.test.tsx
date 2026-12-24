@@ -53,6 +53,7 @@ function makeCase(id: string, name: string): TestCase {
 		caseType: "functional",
 		createdAt: UPDATED_AT,
 		currentVersion: 1,
+		deletedAt: null,
 		id,
 		lastModifiedBy: null,
 		maintainer: null,

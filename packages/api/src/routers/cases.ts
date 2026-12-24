@@ -37,6 +37,7 @@ import {
 	MAX_NEW_CASE_ATTACHMENTS,
 } from "../schemas/case";
 import { caseImportProcedures } from "./case-import";
+import { caseLinkProcedures } from "./case-links";
 import { caseMoveProcedures } from "./case-move";
 import { caseRemoveProcedures } from "./case-remove";
 import { caseStatusProcedures } from "./case-status";
@@ -82,6 +83,7 @@ function tooManyAttachmentsMessage(count: number): string {
 
 export const casesRouter = {
 	...caseImportProcedures,
+	...caseLinkProcedures,
 	...caseMoveProcedures,
 	...caseRemoveProcedures,
 	...caseStatusProcedures,
