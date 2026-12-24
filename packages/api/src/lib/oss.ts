@@ -4,6 +4,7 @@ import { type OssConnection, ossEndpointOf } from "../storage/settings-model";
 import { caseImageDownloadUrl } from "./case-image-url";
 import type { ObjectBackend } from "./object-storage-model";
 import {
+	checkObjectAccess,
 	checkR2Bucket,
 	headR2Object,
 	presignR2Download,
@@ -33,36 +34,64 @@ export function createOssClient(connection: OssConnection): S3Client {
 	});
 }
 
-/** 保存设置前检查 OSS 的连接。失败时返回原因。 */
+const CONNECTION_CHECK_KEY = "connection-check";
+
+/** 文件在 Bucket 中的路径。数据库中的 storage_key 不包含目录前缀。 */
+function objectKeyOf(keyPrefix: string | null, storageKey: string): string {
+	return keyPrefix === null ? storageKey : `${keyPrefix}/${storageKey}`;
+}
+
+/**
+ * 保存设置前检查 OSS 的连接。失败时返回原因。
+ * 有目录前缀时只访问这个目录：AccessKey 可能只有这个目录的权限。
+ */
 export function checkOssBucket(
 	connection: OssConnection
 ): Promise<string | null> {
-	return checkR2Bucket(createOssClient(connection), connection.bucket, {
-		fields: "地域、Bucket、AccessKey ID 和 AccessKey Secret",
-		service: "阿里云 OSS",
-	});
+	const { bucket, keyPrefix } = connection;
+	const client = createOssClient(connection);
+	const service = "阿里云 OSS";
+	if (keyPrefix === null) {
+		return checkR2Bucket(client, bucket, {
+			fields: "地域、Bucket、AccessKey ID 和 AccessKey Secret",
+			service,
+		});
+	}
+	return checkObjectAccess(
+		client,
+		bucket,
+		objectKeyOf(keyPrefix, CONNECTION_CHECK_KEY),
+		{
+			fields:
+				"地域、Bucket、目录前缀、AccessKey ID、AccessKey Secret 和 RAM 用户的权限",
+			service,
+		}
+	);
 }
 
 /** 阿里云 OSS 中的对象存储。连接参数来自存储设置页面。 */
 export function createOssStorage(connection: OssConnection): ObjectBackend {
 	const client = createOssClient(connection);
-	const { bucket } = connection;
+	const { bucket, keyPrefix, publicBaseUrl } = connection;
+	const keyOf = (storageKey: string) => objectKeyOf(keyPrefix, storageKey);
 	const presignDownload = (storageKey: string) =>
-		presignR2Download(client, bucket, storageKey);
+		presignR2Download(client, bucket, keyOf(storageKey));
 	return {
 		caseImageUrl: (storageKey) =>
-			caseImageDownloadUrl(
-				{ presignDownload },
-				storageKey,
-				connection.publicBaseUrl
-			),
-		headObject: (storageKey) => headR2Object(client, bucket, storageKey),
+			publicBaseUrl === null
+				? presignDownload(storageKey)
+				: caseImageDownloadUrl(
+						{ presignDownload },
+						keyOf(storageKey),
+						publicBaseUrl
+					),
+		headObject: (storageKey) => headR2Object(client, bucket, keyOf(storageKey)),
 		presignDownload,
 		presignUpload: (storageKey, object) =>
-			presignR2Upload(client, bucket, storageKey, object),
-		readObject: (storageKey) => readR2Object(client, bucket, storageKey),
-		remove: (storageKey) => removeR2Object(client, bucket, storageKey),
+			presignR2Upload(client, bucket, keyOf(storageKey), object),
+		readObject: (storageKey) => readR2Object(client, bucket, keyOf(storageKey)),
+		remove: (storageKey) => removeR2Object(client, bucket, keyOf(storageKey)),
 		writeObject: (storageKey, body, contentType) =>
-			putR2Object(client, bucket, storageKey, { body, contentType }),
+			putR2Object(client, bucket, keyOf(storageKey), { body, contentType }),
 	};
 }

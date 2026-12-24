@@ -21,6 +21,7 @@ const VIEW: StorageSettingsView = {
 	ossAccessKeyId: "oss-key",
 	ossBucket: "automationstack",
 	ossEndpoint: "https://s3.oss-cn-hangzhou.aliyuncs.com",
+	ossKeyPrefix: "testcases",
 	ossPublicBaseUrl: null,
 	ossRegion: "cn-hangzhou",
 	publicBaseUrl: null,
@@ -58,6 +59,9 @@ describe("StorageOssFields：阿里云 OSS 的配置", () => {
 			screen.getByText("https://s3.oss-cn-hangzhou.aliyuncs.com")
 		).toBeDefined();
 		expect(screen.getByText("已保存。留空表示不修改。")).toBeDefined();
+		expect(
+			(screen.getByLabelText("目录前缀（可选）") as HTMLInputElement).value
+		).toBe("testcases");
 	});
 
 	it("without a region there is no endpoint line, and a new secret is asked for", () => {

@@ -3,6 +3,7 @@ import {
 	GetObjectCommand,
 	HeadBucketCommand,
 	HeadObjectCommand,
+	NoSuchKey,
 	NotFound,
 	PutObjectCommand,
 	S3Client,
@@ -152,7 +153,6 @@ export async function removeR2Object(
 
 const CONNECTION_CHECK_TIMEOUT_MS = 10_000;
 
-/** 检查能否访问 bucket。可以访问时返回 null，否则返回原因。只读，不写入任何对象。 */
 /** 连接检查失败时，错误信息中的服务名和要检查的字段。 */
 export interface BucketCheckNames {
 	fields: string;
@@ -164,15 +164,12 @@ const R2_CHECK_NAMES: BucketCheckNames = {
 	service: "R2",
 };
 
-export async function checkR2Bucket(
-	client: S3Client,
-	bucket: string,
-	names: BucketCheckNames = R2_CHECK_NAMES
+async function connectionProblemOf(
+	request: (abortSignal: AbortSignal) => Promise<unknown>,
+	names: BucketCheckNames
 ): Promise<string | null> {
 	try {
-		await client.send(new HeadBucketCommand({ Bucket: bucket }), {
-			abortSignal: AbortSignal.timeout(CONNECTION_CHECK_TIMEOUT_MS),
-		});
+		await request(AbortSignal.timeout(CONNECTION_CHECK_TIMEOUT_MS));
 		return null;
 	} catch (error) {
 		if (error instanceof S3ServiceException) {
@@ -182,4 +179,41 @@ export async function checkR2Bucket(
 		const reason = error instanceof Error ? error.message : String(error);
 		return `不能连接 Endpoint：${reason}`;
 	}
+}
+
+/** 检查能否访问 bucket。可以访问时返回 null，否则返回原因。只读，不写入任何对象。 */
+export function checkR2Bucket(
+	client: S3Client,
+	bucket: string,
+	names: BucketCheckNames = R2_CHECK_NAMES
+): Promise<string | null> {
+	return connectionProblemOf(
+		(abortSignal) =>
+			client.send(new HeadBucketCommand({ Bucket: bucket }), { abortSignal }),
+		names
+	);
+}
+
+/**
+ * 检查能否读取一个目录中的对象。密钥可能只有这个目录的权限，不能访问整个 bucket。
+ * 对象不存在（NoSuchKey）也表示可以访问。使用 GET，因为 HEAD 的 404 不能区分对象不存在和 bucket 不存在。
+ */
+export function checkObjectAccess(
+	client: S3Client,
+	bucket: string,
+	storageKey: string,
+	names: BucketCheckNames
+): Promise<string | null> {
+	return connectionProblemOf(async (abortSignal) => {
+		try {
+			await client.send(
+				new GetObjectCommand({ Bucket: bucket, Key: storageKey }),
+				{ abortSignal }
+			);
+		} catch (error) {
+			if (!(error instanceof NoSuchKey)) {
+				throw error;
+			}
+		}
+	}, names);
 }

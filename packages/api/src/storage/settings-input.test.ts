@@ -10,6 +10,7 @@ const R2_INPUT: SaveStorageSettingsInput = {
 	ossAccessKeyId: null,
 	ossAccessKeySecret: { kind: "keep" },
 	ossBucket: null,
+	ossKeyPrefix: null,
 	ossPublicBaseUrl: null,
 	ossRegion: null,
 	publicBaseUrl: null,
@@ -119,6 +120,28 @@ describe("checkStorageSettingsInput", () => {
 			kind: "ok",
 		});
 	});
+
+	it.each([
+		[null, null],
+		["testcases", "testcases"],
+		["/team/test.cases_1/", "team/test.cases_1"],
+	])("OSS: the key prefix %j is saved as %j", (ossKeyPrefix, saved) => {
+		expect(
+			checkStorageSettingsInput({ ...OSS_INPUT, ossKeyPrefix }, options)
+		).toMatchObject({ input: { ossKeyPrefix: saved }, kind: "ok" });
+	});
+
+	it.each(["/", "..", "a/../b", "a//b", "a b", "目录", "a?b"])(
+		"OSS: the key prefix %j is invalid",
+		(ossKeyPrefix) => {
+			expect(
+				checkStorageSettingsInput({ ...OSS_INPUT, ossKeyPrefix }, options)
+			).toMatchObject({
+				kind: "invalid",
+				message: expect.stringContaining("目录前缀"),
+			});
+		}
+	);
 
 	it.each([
 		["the region is missing", { ossRegion: null }, "地域"],

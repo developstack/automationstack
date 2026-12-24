@@ -24,7 +24,11 @@ export interface StorageOssFieldsProps {
 
 type OssTextFieldName = Extract<
 	StorageTextFieldName,
-	"ossAccessKeyId" | "ossBucket" | "ossPublicBaseUrl" | "ossRegion"
+	| "ossAccessKeyId"
+	| "ossBucket"
+	| "ossKeyPrefix"
+	| "ossPublicBaseUrl"
+	| "ossRegion"
 >;
 
 interface TextFieldSpec {
@@ -54,6 +58,13 @@ const CONNECTION_FIELDS: readonly TextFieldSpec[] = [
 		type: "text",
 	},
 ];
+
+const KEY_PREFIX_FIELD: TextFieldSpec = {
+	label: "目录前缀（可选）",
+	name: "ossKeyPrefix",
+	placeholder: "testcases",
+	type: "text",
+};
 
 const PUBLIC_BASE_URL_FIELD: TextFieldSpec = {
 	label: "用例图片的公开基础地址（可选）",
@@ -140,10 +151,17 @@ export function StorageOssFields(props: StorageOssFieldsProps) {
 			)}
 			<OssSecretField props={props} />
 			<div className="flex flex-col gap-2">
+				<OssTextField props={props} spec={KEY_PREFIX_FIELD} />
+				<p className="text-muted-foreground text-xs">
+					所有文件都存到 Bucket 的这个目录中。留空时从根目录开始存。已经上传到
+					OSS 后再修改它，必须先把以前的文件移到新的目录，否则这些文件不能显示。
+				</p>
+			</div>
+			<div className="flex flex-col gap-2">
 				<OssTextField props={props} spec={PUBLIC_BASE_URL_FIELD} />
 				<p className="text-muted-foreground text-xs">
 					绑定到 Bucket 的自定义域名或 CDN
-					域名。设置后，用例图片使用不过期的公开链接；任何人拿到链接都可以看到图片。留空时使用
+					域名，不要加目录前缀。设置后，用例图片使用不过期的公开链接；任何人拿到链接都可以看到图片。留空时使用
 					15 分钟的签名链接。
 				</p>
 			</div>

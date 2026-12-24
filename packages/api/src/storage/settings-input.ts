@@ -4,6 +4,7 @@ import { optionalText, secretUpdateSchema } from "../settings/input";
 
 const MAX_URL_LENGTH = 512;
 const MAX_BUCKET_LENGTH = 63;
+const MAX_KEY_PREFIX_LENGTH = 128;
 const MAX_REGION_LENGTH = 64;
 const MAX_ACCESS_KEY_LENGTH = 256;
 const MAX_SECRET_LENGTH = 512;
@@ -17,6 +18,7 @@ export const saveStorageSettingsSchema = z.object({
 	ossAccessKeyId: optionalText(MAX_ACCESS_KEY_LENGTH),
 	ossAccessKeySecret: secretSchema,
 	ossBucket: optionalText(MAX_BUCKET_LENGTH),
+	ossKeyPrefix: optionalText(MAX_KEY_PREFIX_LENGTH),
 	ossPublicBaseUrl: optionalText(MAX_URL_LENGTH),
 	ossRegion: optionalText(MAX_REGION_LENGTH),
 	publicBaseUrl: optionalText(MAX_URL_LENGTH),
@@ -47,6 +49,14 @@ const TRAILING_SLASHES = /\/+$/;
 export const OSS_REGION_PATTERN = /^[a-z]{2}-[a-z0-9-]+$/;
 /** OSS 的 Bucket 名称：3 到 63 个小写字母、数字或短划线，开头和结尾不能是短划线。 */
 export const OSS_BUCKET_PATTERN = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/;
+
+/**
+ * OSS 的目录前缀，例如 testcases 或 team/testcases。每一级以字母、数字或下划线开头，
+ * 所以不能写 . 或 ..。开头和结尾的 / 可以写，保存时去掉。
+ */
+export const OSS_KEY_PREFIX_PATTERN =
+	/^\/*[A-Za-z0-9_][\w.-]*(?:\/[A-Za-z0-9_][\w.-]*)*\/*$/;
+const OUTER_SLASHES = /^\/+|\/+$/g;
 
 /** http(s) 地址，去掉末尾的 /。不是 http(s) 地址时返回 null。 */
 function normalizeUrl(value: string, production: boolean): string | null {
@@ -157,21 +167,26 @@ function missingFieldMessage(
 	return null;
 }
 
-/**
- * 检查存储设置的输入，并规范地址。选择的存储的连接字段都必须有值。
- * 没有选择的存储的字段可以不完整，它们只用于读取以前上传的文件。
- */
-export function checkStorageSettingsInput(
-	input: SaveStorageSettingsInput,
-	options: StorageSettingsCheckOptions
-): CheckedStorageSettings {
-	const { production } = options;
-	const fields = {
+function checkKeyPrefix(value: string | null): FieldCheck {
+	const checked = checkPattern(
+		value,
+		OSS_KEY_PREFIX_PATTERN,
+		"OSS 的目录前缀只能包含字母、数字、点、下划线和短划线，用 / 分隔各级目录，例如 testcases"
+	);
+	return checked.kind === "ok" && checked.value !== null
+		? { kind: "ok", value: checked.value.replace(OUTER_SLASHES, "") }
+		: checked;
+}
+
+/** 需要检查格式的字段。值为空时总是通过。 */
+function checkFormats(input: SaveStorageSettingsInput, production: boolean) {
+	return {
 		ossBucket: checkPattern(
 			input.ossBucket,
 			OSS_BUCKET_PATTERN,
 			"OSS 的 Bucket 只能包含小写字母、数字和短划线，长度 3 到 63 个字符"
 		),
+		ossKeyPrefix: checkKeyPrefix(input.ossKeyPrefix),
 		ossPublicBaseUrl: checkUrl(
 			"OSS 的公开基础地址",
 			input.ossPublicBaseUrl,
@@ -185,6 +200,17 @@ export function checkStorageSettingsInput(
 		publicBaseUrl: checkUrl("公开基础地址", input.publicBaseUrl, production),
 		r2Endpoint: checkUrl("Endpoint ", input.r2Endpoint, production),
 	};
+}
+
+/**
+ * 检查存储设置的输入，并规范地址和目录前缀。选择的存储的连接字段都必须有值。
+ * 没有选择的存储的字段可以不完整，它们只用于读取以前上传的文件。
+ */
+export function checkStorageSettingsInput(
+	input: SaveStorageSettingsInput,
+	options: StorageSettingsCheckOptions
+): CheckedStorageSettings {
+	const fields = checkFormats(input, options.production);
 	const checked = { ...input };
 	for (const [name, field] of Object.entries(fields) as [
 		keyof typeof fields,

@@ -1,5 +1,6 @@
 import {
 	OSS_BUCKET_PATTERN,
+	OSS_KEY_PREFIX_PATTERN,
 	OSS_REGION_PATTERN,
 	type SaveStorageSettingsInput,
 } from "@automationstack/api/storage/settings-input";
@@ -19,6 +20,7 @@ export interface StorageSettingsFormValues {
 	/** 新的 OSS AccessKey Secret。为空表示保留已保存的值。 */
 	ossAccessKeySecret: string;
 	ossBucket: string;
+	ossKeyPrefix: string;
 	ossPublicBaseUrl: string;
 	ossRegion: string;
 	publicBaseUrl: string;
@@ -44,6 +46,7 @@ export const NO_STORAGE_SETTINGS_ERRORS: StorageSettingsFieldErrors = {
 	ossAccessKeyId: null,
 	ossAccessKeySecret: null,
 	ossBucket: null,
+	ossKeyPrefix: null,
 	ossPublicBaseUrl: null,
 	ossRegion: null,
 	publicBaseUrl: null,
@@ -79,6 +82,7 @@ export function initialStorageSettingsValues(
 		ossAccessKeyId: view.ossAccessKeyId ?? "",
 		ossAccessKeySecret: "",
 		ossBucket: view.ossBucket ?? "",
+		ossKeyPrefix: view.ossKeyPrefix ?? "",
 		ossPublicBaseUrl: view.ossPublicBaseUrl ?? "",
 		ossRegion: view.ossRegion ?? "",
 		publicBaseUrl: view.publicBaseUrl ?? "",
@@ -116,6 +120,7 @@ export function toStorageSettingsSaveInput(
 			values.clearOssAccessKeySecret
 		),
 		ossBucket: nullIfBlank(values.ossBucket),
+		ossKeyPrefix: nullIfBlank(values.ossKeyPrefix),
 		ossPublicBaseUrl: nullIfBlank(values.ossPublicBaseUrl),
 		ossRegion: nullIfBlank(values.ossRegion),
 		publicBaseUrl: nullIfBlank(values.publicBaseUrl),
@@ -173,14 +178,10 @@ function secretMissing(
 	return missing ? "必须填写" : null;
 }
 
-/**
- * 页面中的检查。服务端做相同的检查，并在保存前测试远程存储的连接。
- * 没有选择的存储的字段可以不填。
- */
-export function validateStorageSettingsForm(
+function ossFieldErrors(
 	values: StorageSettingsFormValues,
 	view: StorageSettingsView
-): StorageSettingsFieldErrors {
+) {
 	return {
 		ossAccessKeyId: requiredError(values, "oss", values.ossAccessKeyId),
 		ossAccessKeySecret: secretMissing(values, "oss", {
@@ -195,6 +196,11 @@ export function validateStorageSettingsForm(
 				OSS_BUCKET_PATTERN,
 				"只能包含小写字母、数字和短划线，长度 3 到 63 个字符"
 			),
+		ossKeyPrefix: patternError(
+			values.ossKeyPrefix,
+			OSS_KEY_PREFIX_PATTERN,
+			"只能包含字母、数字、点、下划线和短划线，用 / 分隔各级目录"
+		),
 		ossPublicBaseUrl: urlError(values.ossPublicBaseUrl),
 		ossRegion:
 			requiredError(values, "oss", values.ossRegion) ??
@@ -203,6 +209,19 @@ export function validateStorageSettingsForm(
 				OSS_REGION_PATTERN,
 				"填写地域 ID，例如 cn-hangzhou"
 			),
+	};
+}
+
+/**
+ * 页面中的检查。服务端做相同的检查，并在保存前测试远程存储的连接。
+ * 没有选择的存储的字段可以不填。
+ */
+export function validateStorageSettingsForm(
+	values: StorageSettingsFormValues,
+	view: StorageSettingsView
+): StorageSettingsFieldErrors {
+	return {
+		...ossFieldErrors(values, view),
 		publicBaseUrl: urlError(values.publicBaseUrl),
 		r2AccessKeyId: requiredError(values, "r2", values.r2AccessKeyId),
 		r2Bucket: requiredError(values, "r2", values.r2Bucket),

@@ -11,9 +11,10 @@ ADR 0006 没有记录文件所在的存储。读取文件时，服务端先查�
 - 读取和删除文件时，服务端使用记录的存储。这个存储的配置已经删除时，服务端使用本地目录：页面可以打开，只是这个文件不能显示。
 - 迁移 0028 之前的文件没有记录，`storage_backend` 为空。服务端用 ADR 0006 的规则读取这些文件：先查本地目录，然后查 R2。
 - 草稿中的图片还没有登记。服务端在新文件的存储中读取这些图片。
-- OSS 的配置只能在存储设置页面填写：地域 ID、Bucket、AccessKey ID、AccessKey Secret 和可选的公开基础地址。AccessKey Secret 用 `SECRET_ENCRYPTION_KEY` 加密后存入数据库。
+- OSS 的配置只能在存储设置页面填写：地域 ID、Bucket、AccessKey ID、AccessKey Secret，以及可选的目录前缀和公开基础地址。AccessKey Secret 用 `SECRET_ENCRYPTION_KEY` 加密后存入数据库。
 - 服务端使用 OSS 的 S3 兼容接口，Endpoint 是 `https://s3.oss-<地域 ID>.aliyuncs.com`。浏览器用签名地址直接上传，所以服务端不使用内网 Endpoint。
 - 访问 OSS 时，Bucket 名称放在域名中。SDK 只在接口要求时计算校验和，因为 OSS 不支持 SDK 默认的 aws-chunked 上传。
+- 目录前缀只加在 Bucket 中的路径上。`storage_key` 不包含前缀，所以检查路径的代码以及 SDK 和 MCP 返回的路径不变。
 
 ## Considered Options
 
@@ -24,6 +25,7 @@ ADR 0006 没有记录文件所在的存储。读取文件时，服务端先查�
 ## Consequences
 
 - 切换存储方式后，不能删除以前的存储和它的配置。以前上传的文件仍然在那里。
+- 数据库不记录每个文件的目录前缀。修改前缀前，管理员必须把以前上传的文件移到新的目录。修改 Bucket 时也是这样。
 - 本地目录中的文件不在数据库备份中。使用 OSS 后，也必须继续备份本地目录。
 - OSS 的 Bucket 必须允许本站的地址跨域上传和下载（CORS：`PUT` 和 `GET`）。
 - 2022 年 10 月 9 日后开通 OSS 的账号，用 OSS 默认域名直接打开文件时，浏览器下载文件，不显示文件。所以最好设置公开基础地址：绑定到 Bucket 的自定义域名或 CDN 域名。

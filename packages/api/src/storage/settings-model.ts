@@ -20,6 +20,8 @@ export interface OssSettings {
 	accessKeyId: string | null;
 	accessKeySecret: StoredSecret;
 	bucket: string | null;
+	/** 文件的目录前缀，开头和结尾没有 /。为 null 时，文件从 Bucket 的根目录开始存。 */
+	keyPrefix: string | null;
 	/** 用例图片的公开基础地址：Bucket 的自定义域名或 CDN 域名。为 null 时，用例图片使用签名链接。 */
 	publicBaseUrl: string | null;
 	/** 地域 ID，例如 cn-hangzhou。 */
@@ -67,6 +69,7 @@ export interface OssConnection {
 	accessKeyId: string;
 	accessKeySecret: string;
 	bucket: string;
+	keyPrefix: string | null;
 	publicBaseUrl: string | null;
 	region: string;
 }
@@ -81,6 +84,7 @@ export function ossConnectionOf(oss: OssSettings): OssConnection | null {
 		accessKeyId,
 		accessKeySecret,
 		bucket,
+		keyPrefix: oss.keyPrefix,
 		publicBaseUrl: oss.publicBaseUrl,
 		region,
 	};

@@ -45,6 +45,7 @@ export interface SaveStorageSettingsInput {
 		ossAccessKeyId: string | null;
 		ossAccessKeySecretCipher?: string | null;
 		ossBucket: string | null;
+		ossKeyPrefix: string | null;
 		ossPublicBaseUrl: string | null;
 		ossRegion: string | null;
 		publicBaseUrl: string | null;

@@ -30,6 +30,7 @@ const ENV_R2: EffectiveStorageSettings = {
 		accessKeyId: null,
 		accessKeySecret: { present: false, value: null },
 		bucket: null,
+		keyPrefix: null,
 		publicBaseUrl: null,
 		region: null,
 	},
@@ -50,6 +51,7 @@ const LOCAL_INPUT: SaveStorageSettingsInput = {
 	ossAccessKeyId: null,
 	ossAccessKeySecret: { kind: "keep" },
 	ossBucket: null,
+	ossKeyPrefix: null,
 	ossPublicBaseUrl: null,
 	ossRegion: null,
 	publicBaseUrl: null,
@@ -124,6 +126,7 @@ describe("saveEffectiveStorageSettings", () => {
 			ossAccessKeyId: "oss-key",
 			ossAccessKeySecret: { kind: "set", value: "oss-secret" },
 			ossBucket: "automationstack",
+			ossKeyPrefix: "testcases",
 			ossRegion: "cn-hangzhou",
 		} as const;
 		await expect(
@@ -133,6 +136,7 @@ describe("saveEffectiveStorageSettings", () => {
 			expect.objectContaining({
 				accessKeySecret: "oss-secret",
 				bucket: "automationstack",
+				keyPrefix: "testcases",
 				region: "cn-hangzhou",
 			})
 		);
@@ -140,9 +144,9 @@ describe("saveEffectiveStorageSettings", () => {
 		const saved = mocks.save.mock.calls[0]?.[0];
 		expect(saved.values.ossAccessKeySecretCipher).toEqual(expect.any(String));
 		expect(saved.values.ossAccessKeySecretCipher).not.toContain("oss-secret");
-		expect(saved.changedFields).toContainEqual({
-			change: "changed",
-			field: "ossAccessKeySecret",
-		});
+		expect(saved.values.ossKeyPrefix).toBe("testcases");
+		for (const field of ["ossAccessKeySecret", "ossKeyPrefix"]) {
+			expect(saved.changedFields).toContainEqual({ change: "changed", field });
+		}
 	});
 });
