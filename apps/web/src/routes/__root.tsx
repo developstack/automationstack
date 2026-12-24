@@ -3,7 +3,6 @@ import { Toaster } from "@automationstack/ui/components/sonner";
 import { TooltipProvider } from "@automationstack/ui/components/tooltip";
 import { cn } from "@automationstack/ui/lib/utils";
 import type { QueryClient } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import {
 	createRootRouteWithContext,
 	HeadContent,
@@ -13,7 +12,6 @@ import {
 	Scripts,
 	useRouterState,
 } from "@tanstack/react-router";
-import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 
 import { sessionQueryOptions } from "@/components/auth/use-session";
 import { useSessionGate } from "@/components/auth/use-session-gate";
@@ -121,8 +119,6 @@ function RootDocument() {
 					<AppContent />
 				</TooltipProvider>
 				<Toaster richColors theme={appearance} />
-				<TanStackRouterDevtools position="bottom-left" />
-				<ReactQueryDevtools buttonPosition="bottom-right" position="bottom" />
 				<Scripts />
 			</body>
 		</html>
