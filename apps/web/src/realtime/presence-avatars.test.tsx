@@ -11,6 +11,7 @@ const CONNECTION = {} as RealtimeConnection;
 
 function makeEntry(clientId: string, name: string): PresenceEntry {
 	return {
+		avatarId: null,
 		clientId,
 		color: "#111111",
 		editingCaseId: null,

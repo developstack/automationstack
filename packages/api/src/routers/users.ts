@@ -1,16 +1,13 @@
 import { localLoginAdminBlocker } from "@automationstack/db/local-login";
-import {
-	hashPassword,
-	MAX_PASSWORD_LENGTH,
-	MIN_PASSWORD_LENGTH,
-} from "@automationstack/db/password";
+import { hashPassword } from "@automationstack/db/password";
 import {
 	countLocalLoginAdmins,
-	createUser,
+	getUserByEmail,
 	getUserById,
 	listUsers,
 	listUsersWithProjects,
 	setUserDisabled,
+	updateUserEmail,
 	updateUserPasswordHash,
 	updateUserRole,
 } from "@automationstack/db/repositories/users-repository";
@@ -21,26 +18,11 @@ import {
 } from "@automationstack/db/schema/users";
 import { z } from "zod";
 
+import { emailSchema, passwordSchema } from "../auth/account-input";
 import { adminProcedure } from "../index";
-
-const MIN_USERNAME_LENGTH = 2;
-const MAX_USERNAME_LENGTH = 32;
-const USERNAME_PATTERN = /^\S+$/;
 
 /** 两个平台角色：管理员和普通用户。 */
 const roleSchema = z.enum(userRoleEnum.enumValues);
-
-const usernameSchema = z
-	.string()
-	.trim()
-	.min(MIN_USERNAME_LENGTH)
-	.max(MAX_USERNAME_LENGTH)
-	.regex(USERNAME_PATTERN, "用户名不能包含空格");
-
-const passwordSchema = z
-	.string()
-	.min(MIN_PASSWORD_LENGTH)
-	.max(MAX_PASSWORD_LENGTH);
 
 const userIdSchema = z.object({ id: z.uuid() });
 
@@ -62,27 +44,8 @@ async function isLastLocalAdmin(target: User): Promise<boolean> {
 	return (await countLocalLoginAdmins()) <= 1;
 }
 
+/** 管理员管理用户。没有新建用户的接口：新用户只能通过邮件邀请加入（ADR 0016）。 */
 export const usersRouter = {
-	create: adminProcedure
-		.errors(routerErrors)
-		.input(
-			z.object({
-				password: passwordSchema,
-				role: roleSchema.default("member"),
-				username: usernameSchema,
-			})
-		)
-		.handler(async ({ errors, input }) => {
-			const user = await createUser({
-				passwordHash: await hashPassword(input.password),
-				role: input.role,
-				username: input.username,
-			});
-			if (user === null) {
-				throw errors.CONFLICT({ message: "用户名已被占用" });
-			}
-			return toPublicUser(user);
-		}),
 	list: adminProcedure.handler(async () =>
 		(await listUsers()).map(toPublicUser)
 	),
@@ -118,6 +81,22 @@ export const usersRouter = {
 				throw errors.CONFLICT({ message: "不能停用最后一个管理员" });
 			}
 			const updated = await setUserDisabled(user.id, input.disabled);
+			if (updated === null) {
+				throw errors.NOT_FOUND({ message: "账号不存在" });
+			}
+			return toPublicUser(updated);
+		}),
+	/** 修改或清空邮箱。不需要验证：用户不能收到验证邮件时，由管理员处理。 */
+	setEmail: adminProcedure
+		.errors(routerErrors)
+		.input(userIdSchema.extend({ email: emailSchema.nullable() }))
+		.handler(async ({ errors, input }) => {
+			const owner =
+				input.email === null ? null : await getUserByEmail(input.email);
+			if (owner !== null && owner.id !== input.id) {
+				throw errors.CONFLICT({ message: "这个邮箱已经有账号" });
+			}
+			const updated = await updateUserEmail(input.id, input.email);
 			if (updated === null) {
 				throw errors.NOT_FOUND({ message: "账号不存在" });
 			}

@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { CaseCollaboratorsCell } from "@/components/cases/case-collaborators-cell";
 
-const alice = { clientId: "tab-a", name: "alice" };
-const bob = { clientId: "tab-b", name: "bob" };
+const alice = { avatarId: null, clientId: "tab-a", name: "alice" };
+const bob = { avatarId: null, clientId: "tab-b", name: "bob" };
 
 const avatars = (container: HTMLElement) => [
 	...container.querySelectorAll<HTMLElement>("[data-collaborator]"),
@@ -37,7 +37,11 @@ describe("CaseCollaboratorsCell：用例列表的协作者头像", () => {
 	});
 
 	it("超过 3 人时显示「+N」，它也淡入", () => {
-		const others = ["c", "d"].map((name) => ({ clientId: name, name }));
+		const others = ["c", "d"].map((name) => ({
+			avatarId: null,
+			clientId: name,
+			name,
+		}));
 		const { container } = render(
 			<CaseCollaboratorsCell
 				collaborators={{ editors: [alice], viewers: [bob, ...others] }}

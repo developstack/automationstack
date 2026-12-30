@@ -10,6 +10,7 @@ import {
 } from "./auth/session";
 import { isSessionUserAllowed } from "./auth/session-policy";
 import { getRequestOrigin } from "./lib/request-origin";
+import { isMailAvailable } from "./mail/settings";
 
 export interface CreateContextOptions {
 	context: HonoContext;
@@ -39,11 +40,11 @@ export async function resolveUserFromCookies(
 	if (!token) {
 		return null;
 	}
-	const userId = await verifySessionToken(token, env.SESSION_SECRET);
-	if (!userId) {
+	const session = await verifySessionToken(token, env.SESSION_SECRET);
+	if (session === null) {
 		return null;
 	}
-	const user = await getUserById(userId);
+	const user = await getUserById(session.userId);
 	if (user === null || user.disabledAt !== null) {
 		return null;
 	}
@@ -51,7 +52,22 @@ export async function resolveUserFromCookies(
 	if (!isSessionUserAllowed(user)) {
 		return null;
 	}
+	// 用户通过邮件重置密码后，以前签发的会话失效。
+	if (
+		user.sessionsValidAfter !== null &&
+		session.issuedAt < user.sessionsValidAfter.getTime()
+	) {
+		return null;
+	}
 	return user;
+}
+
+/**
+ * 网页用户是否必须先补充邮箱（ADR 0016）。平台不能发送邮件时不要求：用户收不到验证邮件。
+ * API token 不受限制，所以 MCP 和 CI 不会中断。
+ */
+async function isEmailRequired(user: User | null): Promise<boolean> {
+	return user !== null && user.email === null && (await isMailAvailable());
 }
 
 export async function createContext(options: CreateContextOptions) {
@@ -61,6 +77,7 @@ export async function createContext(options: CreateContextOptions) {
 	return {
 		actor: readActor(options.context, user),
 		cookies: [] as string[],
+		emailRequired: await isEmailRequired(user),
 		// 在 nginx 等代理后面时，请求地址是 http，协议取 X-Forwarded-Proto（request-origin）。
 		secure: (getRequestOrigin() ?? options.context.req.url).startsWith(
 			"https://"

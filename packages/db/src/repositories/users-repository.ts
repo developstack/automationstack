@@ -1,6 +1,8 @@
 import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 
 import { db } from "../index";
+import { emailChangeRequests } from "../schema/email-change-requests";
+import { passwordResetTokens } from "../schema/password-reset-tokens";
 import { projectMembers } from "../schema/project-members";
 import { projects } from "../schema/projects";
 import { type User, type UserRole, users } from "../schema/users";
@@ -26,8 +28,10 @@ export async function listUsersWithProjects(): Promise<UserWithProjects[]> {
 			projectId: projects.id,
 			projectName: projects.name,
 			user: {
+				avatarId: users.avatarId,
 				createdAt: users.createdAt,
 				disabledAt: users.disabledAt,
+				email: users.email,
 				hasPassword: sql<boolean>`${users.passwordHash} is not null`,
 				id: users.id,
 				mustChangePassword: users.mustChangePassword,
@@ -58,6 +62,37 @@ export async function getUserByUsername(
 	return row ?? null;
 }
 
+export async function getUserByEmail(email: string): Promise<User | null> {
+	const [row] = await db
+		.select()
+		.from(users)
+		.where(eq(users.email, email))
+		.limit(1);
+	return row ?? null;
+}
+
+/** 管理员修改邮箱，并删除发到旧邮箱的重置链接和用户自己等待验证的邮箱。 */
+export function updateUserEmail(
+	id: string,
+	email: string | null
+): Promise<User | null> {
+	return db.transaction(async (tx) => {
+		await tx
+			.delete(passwordResetTokens)
+			.where(eq(passwordResetTokens.userId, id));
+		await tx
+			.delete(emailChangeRequests)
+			.where(eq(emailChangeRequests.userId, id));
+		const [row] = await tx
+			.update(users)
+			.set({ email })
+			.where(eq(users.id, id))
+			.returning();
+		return row ?? null;
+	});
+}
+
+/** 用户名已被占用时返回 null。 */
 export async function createUser(input: CreateUserInput): Promise<User | null> {
 	const [row] = await db
 		.insert(users)

@@ -88,6 +88,8 @@ export const authRouter = {
 		return { ok: true };
 	}),
 	me: publicProcedure.handler(({ context }) =>
-		context.user === null ? null : toPublicUser(context.user)
+		context.user === null
+			? null
+			: { ...toPublicUser(context.user), emailRequired: context.emailRequired }
 	),
 };

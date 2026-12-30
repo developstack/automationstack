@@ -13,7 +13,7 @@ interface PlatformUserFieldProps {
 	onChange: (value: string) => void;
 	// 为 true 且 type 为 password 时，密码框右侧带显示/隐藏密码的按钮
 	revealable?: boolean;
-	type?: "password" | "text";
+	type?: "email" | "password" | "text";
 	value: string;
 }
 

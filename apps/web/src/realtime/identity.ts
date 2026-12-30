@@ -1,6 +1,7 @@
 const CLIENT_ID_STORAGE_KEY = "realtime:client-id";
 
 export interface RealtimeProfile {
+	avatarId: string | null;
 	color: string;
 	name: string;
 }

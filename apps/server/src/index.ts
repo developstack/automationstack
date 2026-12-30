@@ -16,6 +16,7 @@ import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 
 import { BootstrapAdminError, bootstrapAdmin } from "./auth/bootstrap-admin";
+import { registerAvatarRoute } from "./files/avatar-route";
 import { registerFileRoutes } from "./files/routes";
 import { registerIngestRoutes } from "./ingest/routes";
 import { getJobsStatus, startJobs, stopJobs } from "./jobs/boss";
@@ -68,6 +69,8 @@ app.use("/*", requestBodyLimit());
 registerIngestRoutes(app);
 
 registerFileRoutes(app);
+
+registerAvatarRoute(app);
 
 export const apiHandler = new OpenAPIHandler(appRouter, {
 	interceptors: [

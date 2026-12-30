@@ -8,6 +8,7 @@ type StoreListener = () => void;
 export const EMPTY_PRESENCE: PresenceEntry[] = [];
 
 const isSameEntry = (a: PresenceEntry, b: PresenceEntry): boolean =>
+	a.avatarId === b.avatarId &&
 	a.clientId === b.clientId &&
 	a.color === b.color &&
 	a.editingCaseId === b.editingCaseId &&

@@ -11,13 +11,13 @@ import {
 import { useBlocker } from "@tanstack/react-router";
 import { useCallback } from "react";
 
-import { isChangePasswordPathname } from "@/utils/password-change";
+import { isAccountSetupPathname } from "@/utils/account-setup";
 import { isLoginPathname } from "@/utils/session-expiry";
 
-// 会话过期和要求改密码时的强制跳转不能拦：会话已失效，留下来也保存不了
+// 会话过期和要求改密码、补充邮箱时的强制跳转不能拦：会话已失效，留下来也保存不了
 function shouldBlock({ next }: { next: { pathname: string } }): boolean {
 	return !(
-		isLoginPathname(next.pathname) || isChangePasswordPathname(next.pathname)
+		isLoginPathname(next.pathname) || isAccountSetupPathname(next.pathname)
 	);
 }
 

@@ -14,6 +14,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { FolderKanbanIcon } from "lucide-react";
 
 import { useSession } from "@/components/auth/use-session";
+import { MailSettingsNavItem } from "@/components/layout/mail-settings-nav-item";
 import { PlatformUsersNavItem } from "@/components/layout/platform-users-nav-item";
 import { SidebarBrand } from "@/components/layout/sidebar-brand";
 import { SidebarUser } from "@/components/layout/sidebar-user";
@@ -53,6 +54,7 @@ function PlatformNavGroup() {
 					<>
 						<PlatformUsersNavItem pathname={pathname} />
 						<StorageSettingsNavItem pathname={pathname} />
+						<MailSettingsNavItem pathname={pathname} />
 					</>
 				) : null}
 			</SidebarMenu>

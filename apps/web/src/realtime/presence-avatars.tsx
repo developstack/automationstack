@@ -54,7 +54,11 @@ function PresenceAvatarTrigger({
 	);
 	return (
 		<Tooltip>
-			<PresenceAvatar name={entry.name} render={renderTrigger} />
+			<PresenceAvatar
+				avatarId={entry.avatarId}
+				name={entry.name}
+				render={renderTrigger}
+			/>
 			<TooltipContent>{label}</TooltipContent>
 		</Tooltip>
 	);

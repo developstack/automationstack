@@ -6,6 +6,7 @@ export const realtimeActorSchema = z.object({
 });
 
 export const presenceEntrySchema = z.object({
+	avatarId: z.string().nullable().default(null),
 	clientId: z.string().min(1),
 	color: z.string().min(1),
 	editingCaseId: z.string().nullable(),
@@ -17,7 +18,13 @@ export const presenceEntrySchema = z.object({
 });
 
 export const presencePatchSchema = presenceEntrySchema
-	.omit({ clientId: true, color: true, joinedAt: true, name: true })
+	.omit({
+		avatarId: true,
+		clientId: true,
+		color: true,
+		joinedAt: true,
+		name: true,
+	})
 	.partial();
 
 export const invalidateEntitySchema = z.enum([

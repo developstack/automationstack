@@ -5,12 +5,11 @@ import {
 	DropdownMenuSeparator,
 } from "@automationstack/ui/components/dropdown-menu";
 import { Link } from "@tanstack/react-router";
-import { KeyRoundIcon, LogOutIcon, MoonIcon, SunIcon } from "lucide-react";
+import { LogOutIcon, MoonIcon, SunIcon, UserRoundCogIcon } from "lucide-react";
 
 import type { ThemeTransitionClick } from "@/components/theme/theme-transition";
 
 interface UserMenuItemsProps {
-	canChangePassword: boolean;
 	isDark: boolean;
 	onLogout: () => void;
 	onToggleTheme: (event: ThemeTransitionClick) => void;
@@ -18,7 +17,6 @@ interface UserMenuItemsProps {
 }
 
 export function UserMenuItems({
-	canChangePassword,
 	isDark,
 	onLogout,
 	onToggleTheme,
@@ -29,6 +27,10 @@ export function UserMenuItems({
 			<DropdownMenuGroup>
 				<DropdownMenuLabel>{username}</DropdownMenuLabel>
 				<DropdownMenuSeparator />
+				<DropdownMenuItem render={<Link to="/profile" />}>
+					<UserRoundCogIcon aria-hidden="true" />
+					账号设置
+				</DropdownMenuItem>
 				<DropdownMenuItem onClick={onToggleTheme}>
 					{isDark ? (
 						<SunIcon aria-hidden="true" />
@@ -37,12 +39,6 @@ export function UserMenuItems({
 					)}
 					{isDark ? "切换到浅色" : "切换到深色"}
 				</DropdownMenuItem>
-				{canChangePassword ? (
-					<DropdownMenuItem render={<Link to="/change-password" />}>
-						<KeyRoundIcon aria-hidden="true" />
-						修改密码
-					</DropdownMenuItem>
-				) : null}
 			</DropdownMenuGroup>
 			<DropdownMenuSeparator />
 			<DropdownMenuItem onClick={onLogout}>

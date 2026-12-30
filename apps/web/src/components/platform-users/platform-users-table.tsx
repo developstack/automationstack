@@ -16,6 +16,7 @@ import {
 } from "@automationstack/ui/components/table";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { formatDateTime } from "@/components/cases/case-meta";
+import { UserAvatar } from "@/components/layout/user-avatar";
 import { PLATFORM_ROLE_LABEL } from "@/components/platform-users/platform-user-meta";
 import { PlatformUserRowActions } from "@/components/platform-users/platform-user-row-actions";
 import { UserProjectsCell } from "@/components/platform-users/user-projects-cell";
@@ -29,7 +30,17 @@ function PlatformUserRow({ row }: { row: UserWithProjects }) {
 
 	return (
 		<TableRow>
-			<TableCell className="font-medium">{row.user.username}</TableCell>
+			<TableCell>
+				<div className="flex items-center gap-2">
+					<UserAvatar user={row.user} />
+					<div className="flex flex-col">
+						<span className="font-medium">{row.user.username}</span>
+						<span className="text-muted-foreground text-xs">
+							{row.user.email ?? "还没有邮箱"}
+						</span>
+					</div>
+				</div>
+			</TableCell>
 			<TableCell>{PLATFORM_ROLE_LABEL[row.user.role]}</TableCell>
 			<TableCell>
 				<div className="flex flex-col items-start gap-1">
@@ -61,7 +72,7 @@ function PlatformUsersEmpty() {
 		<Empty>
 			<EmptyHeader>
 				<EmptyTitle>还没有用户</EmptyTitle>
-				<EmptyDescription>点击「新建用户」创建第一个账号。</EmptyDescription>
+				<EmptyDescription>点击「邀请用户」发送第一个邀请。</EmptyDescription>
 			</EmptyHeader>
 		</Empty>
 	);

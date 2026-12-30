@@ -125,6 +125,21 @@ describe("auth.changePassword", () => {
 	});
 });
 
+describe("auth.me", () => {
+	it("没有登录时返回 null；登录后说明是否必须补充邮箱", async () => {
+		const me = (current: User | null, emailRequired: boolean) =>
+			call(authRouter.me, undefined, {
+				context: { ...callContext(current), emailRequired },
+				path: ["auth", "me"],
+			});
+		await expect(me(null, false)).resolves.toBeNull();
+		await expect(me(user, true)).resolves.toMatchObject({
+			emailRequired: true,
+			username: "admin",
+		});
+	});
+});
+
 describe("auth.login：没有本地密码的账号", () => {
 	it("password_hash 为 null：登录失败，但仍然用诱饵哈希校验一次", async () => {
 		mocks.getUserByUsername.mockResolvedValue({ ...user, passwordHash: null });

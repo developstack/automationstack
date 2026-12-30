@@ -10,11 +10,11 @@ import { getRequestHeader } from "@tanstack/react-start/server";
 import { toast } from "sonner";
 
 import { getClientId } from "@/realtime/identity";
-import { failureMessage } from "@/utils/failure-message";
 import {
-	isPasswordChangeRequiredError,
-	notifyPasswordChangeRequired,
-} from "@/utils/password-change";
+	isAccountSetupRequiredError,
+	notifyAccountSetupRequired,
+} from "@/utils/account-setup";
+import { failureMessage } from "@/utils/failure-message";
 import {
 	isUnauthorizedError,
 	notifySessionExpired,
@@ -51,8 +51,8 @@ export function createQueryClient() {
 					notifySessionExpired();
 					return;
 				}
-				if (isPasswordChangeRequiredError(error)) {
-					notifyPasswordChangeRequired();
+				if (isAccountSetupRequiredError(error)) {
+					notifyAccountSetupRequired();
 					return;
 				}
 				if (mutation.meta?.suppressErrorToast) {
@@ -67,8 +67,8 @@ export function createQueryClient() {
 					notifySessionExpired();
 					return;
 				}
-				if (isPasswordChangeRequiredError(error)) {
-					notifyPasswordChangeRequired();
+				if (isAccountSetupRequiredError(error)) {
+					notifyAccountSetupRequired();
 					return;
 				}
 				toast.error(`Error: ${error.message}`, {

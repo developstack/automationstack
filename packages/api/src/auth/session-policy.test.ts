@@ -83,3 +83,11 @@ describe.each([
 		await expect(resolve(user)).resolves.toEqual(expected);
 	});
 });
+
+it("邮件重置密码后，以前签发的会话失效，新会话有效", async () => {
+	const MINUTE_MS = 60_000;
+	const at = (offset: number) =>
+		testUser({ sessionsValidAfter: new Date(Date.now() + offset) });
+	expect(await viaCookie(at(MINUTE_MS))).toBeNull();
+	expect(await viaCookie(at(-MINUTE_MS))).not.toBeNull();
+});

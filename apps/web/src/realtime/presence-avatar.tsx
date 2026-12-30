@@ -14,6 +14,7 @@ export interface PresenceAvatarRenderProps {
 }
 
 interface PresenceAvatarProps {
+	avatarId: string | null;
 	className?: string;
 	name: string;
 	render?: (props: PresenceAvatarRenderProps) => ReactNode;
@@ -24,12 +25,13 @@ const renderDecorativeAvatar = (
 ): ReactNode => <span aria-hidden={true} {...props} />;
 
 export function PresenceAvatar({
+	avatarId,
 	className,
 	name,
 	render = renderDecorativeAvatar,
 }: PresenceAvatarProps): ReactNode {
 	return render({
-		children: <MemberAvatarArt name={name} />,
+		children: <MemberAvatarArt avatarId={avatarId} name={name} />,
 		className: cn(PRESENCE_AVATAR_CLASS, className),
 	});
 }
