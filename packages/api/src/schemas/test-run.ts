@@ -40,6 +40,20 @@ export const voidTestRunSchema = z.object({
 	runId: z.uuid(),
 });
 
+export const REVIEW_COMMENT_MAX_LENGTH = 2000;
+
+/** 标记评审完成的输入。评审意见选填：空白的意见记为 null。 */
+export const markRunReviewedSchema = z.object({
+	comment: z
+		.string()
+		.trim()
+		.max(REVIEW_COMMENT_MAX_LENGTH)
+		.nullable()
+		.optional()
+		.transform((comment) => comment || null),
+	runId: z.uuid(),
+});
+
 export const testRunStepResultSchema = z.enum([
 	"passed",
 	"failed",

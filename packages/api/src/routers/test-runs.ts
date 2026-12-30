@@ -21,6 +21,7 @@ import { publishInvalidate } from "../lib/realtime-publish";
 import { withDownloadUrls } from "../lib/run-attachment-urls";
 import { rejectRunWrite, testRunErrors } from "../lib/test-run-errors";
 import {
+	markRunReviewedSchema,
 	runIdSchema,
 	testRunListScopeSchema,
 	testRunStatusSchema,
@@ -174,11 +175,12 @@ export const testRunsRouter = {
 		),
 	markReviewed: protectedProcedure
 		.errors(testRunErrors)
-		.input(runIdSchema)
+		.input(markRunReviewedSchema)
 		.use(requireRunMember)
 		.handler(async ({ context, errors, input }) => {
 			const result = await markTestRunReviewed({
 				actorId: context.user.id,
+				comment: input.comment,
 				runId: input.runId,
 			});
 			if (result.kind === "invalid-status") {
