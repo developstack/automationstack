@@ -148,15 +148,24 @@ function requestHeaders(): Record<string, string> {
 	return { "x-client-id": getClientId() };
 }
 
-const link = new RPCLink({
-	fetch: (request, init) =>
-		globalThis.fetch(request, { ...init, credentials: "include" }),
+interface RequestContext {
+	/** 页面关闭后仍然完成这个请求。请求体不能超过 64 KiB。 */
+	keepalive?: boolean;
+}
+
+const link = new RPCLink<RequestContext>({
+	fetch: (request, init, { context }) =>
+		globalThis.fetch(request, {
+			...init,
+			credentials: "include",
+			keepalive: context.keepalive,
+		}),
 	headers: requestHeaders,
 	url: `${getServerUrl(env.VITE_SERVER_URL)}/rpc`,
 });
 
-const getORPCClient = () => createORPCClient(link) as RouterClient<AppRouter>;
+type AppClient = RouterClient<AppRouter, RequestContext>;
 
-export const client: RouterClient<AppRouter> = getORPCClient();
+export const client: AppClient = createORPCClient(link);
 
 export const orpc = createTanstackQueryUtils(client);

@@ -75,6 +75,7 @@ function renderList(cases: readonly RunCaseDetail[]) {
 			onBulkPass={vi.fn()}
 			onCollapse={vi.fn()}
 			onFilterChange={vi.fn()}
+			onMoveCase={null}
 			onRemoveCases={vi.fn()}
 			onSelect={vi.fn()}
 			onToggleAll={vi.fn()}

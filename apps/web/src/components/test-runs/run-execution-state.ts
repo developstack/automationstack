@@ -32,6 +32,10 @@ import {
 	runPermissions,
 } from "@/components/test-runs/test-run-meta";
 import { useAttachmentStorageStatus } from "@/components/test-runs/use-attachment-upload";
+import {
+	type MoveRunCase,
+	useRunCaseOrder,
+} from "@/components/test-runs/use-run-case-order";
 import { useCasePresence } from "@/realtime/use-editing";
 import { orpc } from "@/utils/orpc";
 
@@ -53,6 +57,7 @@ export function useRunAttachmentStorage(): RunAttachmentStorage {
 export interface RunExecutionData {
 	cases: readonly RunCaseDetail[];
 	filter: RunCaseFilter;
+	moveCase: MoveRunCase;
 	permissions: RunPermissions;
 	run: TestRunDetailView["run"];
 	setFilter: Dispatch<SetStateAction<RunCaseFilter>>;
@@ -65,12 +70,14 @@ export function useRunExecutionData(runId: string): RunExecutionData {
 	const detailQuery = useSuspenseQuery(
 		orpc.testRuns.get.queryOptions({ input: { runId } })
 	);
-	const { cases, run, submittedByName, voidedByName } = detailQuery.data;
+	const { run, submittedByName, voidedByName } = detailQuery.data;
+	const { cases, moveCase } = useRunCaseOrder(runId, detailQuery.data.cases);
 	const { user } = useSession();
 	const [filter, setFilter] = useState<RunCaseFilter>(DEFAULT_RUN_CASE_FILTER);
 	return {
 		cases,
 		filter,
+		moveCase,
 		permissions: runPermissions(run.status),
 		run,
 		setFilter,

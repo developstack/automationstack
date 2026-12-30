@@ -25,6 +25,7 @@ import {
 	testRunListScopeSchema,
 	testRunStatusSchema,
 } from "../schemas/test-run";
+import { testRunCaseOrderProcedures } from "./test-run-case-order";
 import { testRunEventProcedures } from "./test-run-events";
 import { testRunExecutionProcedures } from "./test-run-execution";
 import { testRunReportProcedures } from "./test-run-reports";
@@ -71,6 +72,7 @@ const toSourceRunScope = (input: { sourceRunId: string }) => ({
 });
 
 export const testRunsRouter = {
+	...testRunCaseOrderProcedures,
 	...testRunEventProcedures,
 	...testRunExecutionProcedures,
 	...testRunReportProcedures,

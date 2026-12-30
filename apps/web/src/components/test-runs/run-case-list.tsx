@@ -10,6 +10,7 @@ import type {
 	RunCaseDetail,
 	RunCaseFilter,
 } from "@/components/test-runs/run-execution-meta";
+import type { MoveRunCase } from "@/components/test-runs/use-run-case-order";
 import { useCollaboratorsByCaseId } from "@/realtime/use-editing";
 
 export interface RunCaseListProps {
@@ -25,6 +26,7 @@ export interface RunCaseListProps {
 	/** 收起列表，把宽度让给右侧的用例。 */
 	onCollapse: () => void;
 	onFilterChange: (filter: RunCaseFilter) => void;
+	onMoveCase: MoveRunCase | null;
 	onRemoveCases: () => void;
 	onSelect: (runCaseId: string) => void;
 	onToggleAll: () => void;

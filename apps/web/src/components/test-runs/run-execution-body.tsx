@@ -32,6 +32,7 @@ function ExecutionCaseList({
 			onBulkPass={bulk.handleBulkPass}
 			onCollapse={onCollapse}
 			onFilterChange={data.setFilter}
+			onMoveCase={data.permissions.canEditCases ? data.moveCase : null}
 			onRemoveCases={bulk.handleRemoveCases}
 			onSelect={verdict.handleSelect}
 			onToggleAll={bulk.handleToggleAll}
