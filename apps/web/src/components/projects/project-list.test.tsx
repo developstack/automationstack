@@ -38,7 +38,14 @@ vi.mock("@/utils/orpc", () => ({
 
 function renderAs(role: UserRole) {
 	session.role = role;
-	renderWithQuery(<ProjectList />, [PROJECTS_KEY, []]);
+	renderWithQuery(
+		<ProjectList
+			onKeywordChange={vi.fn()}
+			onPageChange={vi.fn()}
+			search={{}}
+		/>,
+		[PROJECTS_KEY, []]
+	);
 }
 
 describe("ProjectList：「新建项目」按钮", () => {

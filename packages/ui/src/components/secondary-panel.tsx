@@ -18,6 +18,8 @@ import { useCallback } from "react";
 const FALLBACK_DRAWER_TITLE = "面板";
 
 export interface SecondaryPanelProps extends ComponentProps<"div"> {
+	/** 面板中可以滚动的区域的类名。 */
+	contentClassName?: string;
 	header?: ReactNode;
 	title?: string;
 }
@@ -25,19 +27,30 @@ export interface SecondaryPanelProps extends ComponentProps<"div"> {
 export function SecondaryPanel({
 	children,
 	className,
+	contentClassName,
 	header,
 	title,
 }: SecondaryPanelProps) {
 	const { isCompact } = useSecondaryPanel();
 	if (isCompact) {
 		return (
-			<SecondaryPanelDrawer className={className} header={header} title={title}>
+			<SecondaryPanelDrawer
+				className={className}
+				contentClassName={contentClassName}
+				header={header}
+				title={title}
+			>
 				{children}
 			</SecondaryPanelDrawer>
 		);
 	}
 	return (
-		<SecondaryPanelColumn className={className} header={header} title={title}>
+		<SecondaryPanelColumn
+			className={className}
+			contentClassName={contentClassName}
+			header={header}
+			title={title}
+		>
 			{children}
 		</SecondaryPanelColumn>
 	);
@@ -46,6 +59,7 @@ export function SecondaryPanel({
 function SecondaryPanelDrawer({
 	children,
 	className,
+	contentClassName,
 	header,
 	title,
 }: SecondaryPanelProps) {
@@ -77,7 +91,12 @@ function SecondaryPanelDrawer({
 					</SheetTitle>
 					{header}
 				</SheetHeader>
-				<div className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto">
+				<div
+					className={cn(
+						"flex min-h-0 w-full flex-1 flex-col overflow-y-auto",
+						contentClassName
+					)}
+				>
 					{children}
 				</div>
 			</SheetContent>
@@ -88,6 +107,7 @@ function SecondaryPanelDrawer({
 function SecondaryPanelColumn({
 	children,
 	className,
+	contentClassName,
 	header,
 	title,
 }: SecondaryPanelProps) {
@@ -116,7 +136,10 @@ function SecondaryPanelColumn({
 					</div>
 				) : null}
 				<div
-					className="flex min-h-0 flex-1 flex-col overflow-y-auto"
+					className={cn(
+						"flex min-h-0 flex-1 flex-col overflow-y-auto",
+						contentClassName
+					)}
 					data-slot="secondary-panel-content"
 				>
 					{children}

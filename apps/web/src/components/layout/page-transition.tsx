@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 export type PageTransitionPhase = "pending" | "ready";
 
-const ENTER_DURATION_S = 0.22;
+const ENTER_DURATION_S = 0.32;
 
 const ENTER_REDUCED_DURATION_S = 0.12;
 
@@ -20,8 +20,12 @@ const ENTER_EASE = [
 	ENTER_EASE_Y2,
 ] as const;
 
-const ENTER_FROM = { opacity: 0 };
-const ENTER_TO = { opacity: 1 };
+/** 进场时内容从下方 10px 处上移。只有淡入时，变化在前 70 毫秒就基本完成，用户看不出来。 */
+const ENTER_OFFSET_Y = 10;
+const ENTER_FROM = { opacity: 0, y: ENTER_OFFSET_Y };
+/** 用户要求减少动态效果时只淡入，不移动。 */
+const ENTER_FROM_REDUCED = { opacity: 0, y: 0 };
+const ENTER_TO = { opacity: 1, y: 0 };
 const ENTER_TRANSITION = {
 	duration: ENTER_DURATION_S,
 	ease: ENTER_EASE,
@@ -73,13 +77,15 @@ function PageTransitionFrame({
 	}, []);
 
 	const skipEnter = isFirstPaint || phase === "pending";
+	const enterFrom =
+		shouldReduceMotion === true ? ENTER_FROM_REDUCED : ENTER_FROM;
 
 	return (
 		<motion.main
 			animate={ENTER_TO}
 			className={className}
 			id="main"
-			initial={skipEnter ? false : ENTER_FROM}
+			initial={skipEnter ? false : enterFrom}
 			tabIndex={-1}
 			transition={
 				shouldReduceMotion === true

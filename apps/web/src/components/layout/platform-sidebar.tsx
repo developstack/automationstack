@@ -2,7 +2,6 @@ import {
 	Sidebar,
 	SidebarContent,
 	SidebarGroup,
-	SidebarGroupLabel,
 	SidebarRail,
 } from "@automationstack/ui/components/sidebar";
 import {
@@ -19,8 +18,6 @@ import { PlatformUsersNavItem } from "@/components/layout/platform-users-nav-ite
 import { SidebarBrand } from "@/components/layout/sidebar-brand";
 import { SidebarUser } from "@/components/layout/sidebar-user";
 import { StorageSettingsNavItem } from "@/components/layout/storage-settings-nav-item";
-
-const PLATFORM_GROUP_LABEL_ID = "platform-nav";
 
 const selectPathname = (state: { location: { pathname: string } }) =>
 	state.location.pathname;
@@ -47,8 +44,7 @@ function PlatformNavGroup() {
 
 	return (
 		<SidebarGroup>
-			<SidebarGroupLabel id={PLATFORM_GROUP_LABEL_ID}>平台</SidebarGroupLabel>
-			<SidebarMenu aria-labelledby={PLATFORM_GROUP_LABEL_ID}>
+			<SidebarMenu aria-label="平台">
 				<ProjectsNavItem pathname={pathname} />
 				{user?.role === "admin" ? (
 					<>

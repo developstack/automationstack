@@ -34,6 +34,7 @@ const baseUser = testUser({ role: "member", username: "alice" });
 
 const project: Project = {
 	createdAt: new Date("2026-01-01T00:00:00Z"),
+	createdBy: baseUser.id,
 	description: null,
 	id: "55555555-5555-4555-8555-555555555555",
 	name: "登录模块",
