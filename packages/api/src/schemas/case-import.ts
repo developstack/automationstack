@@ -32,7 +32,11 @@ export const searchCasesSchema = z.object({
 	keyword: z
 		.string()
 		.min(1)
-		.describe("Substring to match against case names (case-insensitive)."),
+		.describe(
+			"Words to find in the name, preconditions, steps and expected results " +
+				"(case-insensitive substrings). Separate words with spaces: a case " +
+				"must contain every word, in any field."
+		),
 	limit: z
 		.number()
 		.int()

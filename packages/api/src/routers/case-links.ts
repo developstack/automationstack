@@ -1,6 +1,6 @@
 import {
 	listCaseLinkTargets,
-	searchTestCases,
+	searchCasesByName,
 } from "@automationstack/db/repositories/case-search-repository";
 
 import { protectedProcedure, requireProjectMember } from "../index";
@@ -17,7 +17,9 @@ export const caseLinkProcedures = {
 	linkOptions: protectedProcedure
 		.input(caseLinkOptionsSchema)
 		.use(requireProjectMember)
-		.handler(({ input }) => searchTestCases({ ...input, limit: OPTION_LIMIT })),
+		.handler(({ input }) =>
+			searchCasesByName({ ...input, limit: OPTION_LIMIT })
+		),
 	/** 链接的用例现在的名称和状态。 */
 	linkTargets: protectedProcedure
 		.input(caseLinkTargetsSchema)

@@ -108,6 +108,7 @@ async function renderTable(
 			<CaseTable
 				animateFirst={animateFirst}
 				cases={cases}
+				keyword={undefined}
 				selectedCaseId={undefined}
 				selection={selection}
 				stale={stale}

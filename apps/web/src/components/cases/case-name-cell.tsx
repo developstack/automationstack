@@ -4,14 +4,21 @@ import { cn } from "@automationstack/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { useCallback } from "react";
 
+import { CaseMatchHint } from "@/components/cases/case-match-hint";
 import type { WorkspaceSearch } from "@/components/workspace/workspace-search";
 
 interface CaseNameCellProps {
 	className?: string;
+	/** 当前的搜索关键字。只有正文匹配时，名称下面显示匹配的位置。 */
+	keyword?: string;
 	testCase: TestCase;
 }
 
-export function CaseNameCell({ className, testCase }: CaseNameCellProps) {
+export function CaseNameCell({
+	className,
+	keyword = "",
+	testCase,
+}: CaseNameCellProps) {
 	const selectCase = useCallback(
 		(prev: WorkspaceSearch): WorkspaceSearch => ({
 			...prev,
@@ -31,6 +38,7 @@ export function CaseNameCell({ className, testCase }: CaseNameCellProps) {
 			>
 				{testCase.name}
 			</Link>
+			<CaseMatchHint keyword={keyword} testCase={testCase} />
 		</TableCell>
 	);
 }

@@ -44,10 +44,10 @@ function KeywordFilter({ keyword, onChange }: KeywordFilterProps) {
 				className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
 			/>
 			<Input
-				aria-label="搜索用例名称"
+				aria-label="搜索用例名称和正文"
 				className="pl-8"
 				onChange={handleInput}
-				placeholder="搜索用例名称"
+				placeholder="搜索名称、步骤、预期"
 				type="search"
 				value={text}
 			/>
@@ -72,7 +72,7 @@ interface CaseFiltersProps {
 	tags: string[];
 }
 
-/** 用例列表的筛选栏：名称、状态、优先级和标签。有筛选条件时显示「清除筛选」。 */
+/** 用例列表的筛选栏：名称和正文、状态、优先级和标签。有筛选条件时显示「清除筛选」。 */
 export function CaseFilters(props: CaseFiltersProps) {
 	return (
 		<search aria-label="筛选用例" className="flex flex-wrap items-center gap-2">

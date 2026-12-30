@@ -75,6 +75,7 @@ interface CaseRowProps {
 	checked: boolean;
 	collaborators: CaseCollaborators | undefined;
 	entering: boolean;
+	keyword: string | undefined;
 	onChangeStatus: (request: CaseStatusChangeRequest) => void;
 	onToggleCheck: (caseId: string) => void;
 	selected: boolean;
@@ -91,6 +92,7 @@ function CaseRow({
 	checked,
 	collaborators,
 	entering,
+	keyword,
 	onChangeStatus,
 	onToggleCheck,
 	selected,
@@ -116,7 +118,7 @@ function CaseRow({
 				onToggle={onToggleCheck}
 				testCase={testCase}
 			/>
-			<CaseNameCell testCase={testCase} />
+			<CaseNameCell keyword={keyword} testCase={testCase} />
 			<TableCell>
 				<StatusBadge kind="priority" value={testCase.priority} />
 			</TableCell>
@@ -140,6 +142,8 @@ interface CaseTableProps {
 	/** 表格在空状态、出错或骨架屏之后才出现时为 true：第一次显示的行也淡入。 */
 	animateFirst: boolean;
 	cases: TestCase[];
+	/** 当前的搜索关键字。 */
+	keyword: string | undefined;
 	selectedCaseId: string | undefined;
 	/** 勾选的用例，跨页保留。选择了全部符合筛选的用例时，所有行都显示为勾选。 */
 	selection: CaseSelection;
@@ -150,6 +154,7 @@ interface CaseTableProps {
 export function CaseTable({
 	animateFirst,
 	cases,
+	keyword,
 	selectedCaseId,
 	selection,
 	stale,
@@ -179,6 +184,7 @@ export function CaseTable({
 						collaborators={collaboratorsByCaseId.get(testCase.id)}
 						entering={enteringIds.has(testCase.id)}
 						key={testCase.id}
+						keyword={keyword}
 						onChangeStatus={changeStatus}
 						onToggleCheck={toggle}
 						selected={testCase.id === selectedCaseId}
