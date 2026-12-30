@@ -71,7 +71,7 @@ description: 将**已经写好的存量测试用例**（Excel/CSV/XMind/TestRail
 | 策略 | sourceRef 已存在时 | 效果 |
 |---|---|---|
 | `skip` | 不动已有用例 | 计入 `skipped`，带 `existingCaseId` |
-| `overwrite` | 走版本快照管道更新已有用例 | 计入 `created`，`action: "overwritten"`，`version` 自增。**注意：只覆盖内容字段（name/priority/caseType/status/preconditions/steps/tags/maintainer），不会把用例移动到新的 `moduleId`**——源数据换了模块时需人工处理 |
+| `overwrite` | 走版本快照管道更新已有用例 | 计入 `created`，`action: "overwritten"`，`version` 自增。**注意：只覆盖内容字段（name/priority/caseType/status/preconditions/steps/tags），维护人不变，不会把用例移动到新的 `moduleId`**——源数据换了模块时需人工处理 |
 | `create-anyway` | 新建一条用例，但**其 `sourceRef` 会被置为 `null`**（唯一索引不允许重复） | 计入 `created` 并带 `warning`；该条此后无法再参与幂等去重，重跑会再次重复创建 |
 
 **无 `sourceRef` 的行**：回退为「目标模块内同名匹配」——

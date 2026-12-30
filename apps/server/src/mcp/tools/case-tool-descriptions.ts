@@ -52,7 +52,9 @@ export const IMPORT_TEST_CASES_DESCRIPTION =
 	"functional|interface|performance|security|compatibility|other, status " +
 	"draft|active|deprecated, preconditions, steps [{id, step, expected, " +
 	"actionScreenshots?, expectedScreenshots?}] (id must be a unique non-empty " +
-	"string, e.g. a uuid), tags, maintainer. " +
+	"string, e.g. a uuid), tags. " +
+	"The platform sets the maintainer of a new case to the user who owns the API " +
+	"token. You cannot set it, and an overwrite does not change it. " +
 	CASE_LINK_SYNTAX +
 	"When a case depends on or refers to another case, write such a link, not only " +
 	"the name of the case. Get the real id from search_cases, read_cases or the " +

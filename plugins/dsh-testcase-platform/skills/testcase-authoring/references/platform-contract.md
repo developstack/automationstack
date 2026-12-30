@@ -59,8 +59,9 @@ MCP server 名 `testcase-platform`，本 skill 用到下面 11 个工具。调�
 | `caseType` | `functional`\|`interface`\|`performance`\|`security`\|`compatibility`\|`other` | 默认 `functional` |
 | `status` | `draft`\|`active`\|`deprecated` | 默认 `draft`，生成的用例**保持 draft** |
 | `tags` | 字符串数组 | 默认 `[]` |
-| `maintainer` | 字符串或 null | 默认 null |
 | `sourceRef` | 字符串或 null | 幂等键，项目内唯一（数据库上是 `(projectId, sourceRef)` 的部分唯一索引，只对非 null 生效） |
+
+**不能传 `maintainer`（维护人）**：新用例的维护人是 API Token 的所属用户，由平台写入。`overwrite` 不改变已有用例的维护人。
 
 ## 关联其他用例
 

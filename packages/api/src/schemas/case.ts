@@ -206,10 +206,16 @@ export const caseContentPatchSchema = z.object({
 	tags: z.array(z.string()).optional(),
 });
 
-export const importCaseSchema = caseContentSchema.extend({
-	moduleId: z.uuid(),
-	steps: z.array(importCaseStepSchema).default([]),
-});
+/**
+ * 导入的一行。没有 maintainer：新用例的维护人是操作人（MCP 中是 API Token 的所属用户），
+ * 覆盖时保留原来的维护人。调用方传入的 maintainer 被忽略。
+ */
+export const importCaseSchema = caseContentSchema
+	.omit({ maintainer: true })
+	.extend({
+		moduleId: z.uuid(),
+		steps: z.array(importCaseStepSchema).default([]),
+	});
 
 export const importOnDuplicateSchema = z.enum([
 	"skip",

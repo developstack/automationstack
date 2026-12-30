@@ -17,11 +17,10 @@
 | `preconditions` | string \| null | ❌ | `null` | 前置条件，纯文本（可多行） |
 | `steps` | `CaseStep[]` (jsonb) | ❌ | `[]` | 步骤数组，结构见下 |
 | `tags` | `string[]` (jsonb) | ❌ | `[]` | 标签数组 |
-| `maintainer` | string \| null | ❌ | `null` | 维护人（自由文本，平台无登录） |
 | `sourceRef` | string \| null | 迁移场景**必设** | `null` | 源数据唯一标识，幂等去重键，见下 |
 | ~~`sortOrder`~~ | int | — | — | **`testcase-platform:import_test_cases` 不接受该字段**（多余字段会被静默忽略）；新用例由服务端追加到模块末尾 |
 
-服务端管理、导入方**不要提供**：`id`、`currentVersion`（默认 1，乐观锁）、`lastModifiedBy`、`createdAt`、`updatedAt`。
+服务端管理、导入方**不要提供**：`id`、`currentVersion`（默认 1，乐观锁）、`lastModifiedBy`、`maintainer`（维护人，即 API Token 的所属用户）、`createdAt`、`updatedAt`。
 
 > 字段校验是**逐条**进行的：某条用例不满足上表约束（`name` 为空、`moduleId` 缺失或非 uuid、枚举值非法、`steps[].id` 为空等）只会让**该条**落入 `errors[]`（带批次内 `index` 与指明字段的 `message`），同批其余用例照常入库。
 

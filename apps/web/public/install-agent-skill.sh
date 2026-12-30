@@ -281,7 +281,7 @@ install_content() {
 
 # >>> BEGIN GENERATED SKILLS
 SKILL_NAMES="testcase-authoring testcase-migration"
-SKILL_UPDATED_AT="2026-12-24"
+SKILL_UPDATED_AT="2026-12-25"
 
 # skill_file_list <skill 名>：这个 skill 由哪些文件组成（相对 skill 目录）。
 skill_file_list() {
@@ -361,15 +361,18 @@ description: 从需求文档、PRD、接口定义、用户故事或代码变更�
 
 ### 2. 读平台上下文
 
-四个调用，按顺序：
+五个调用，按顺序：
 
 1. `testcase-platform:get_module_tree(projectId)` — 每个模块带 `caseCount` / `activeCaseCount` / `gap`。
    决定往哪挂，以及"补用例"是从零开始还是查漏。
 2. `testcase-platform:read_cases(projectId, tags:["范例"], detail:"full")` — 取风格样本。
    项目没有这个标签就跳过，别硬造。
 3. `testcase-platform:read_cases(projectId, moduleId, detail:"full")` — 目标模块现有用例正文。
-   **这是查重的唯一依据**：判断两条中文用例是不是一个意思，只能靠读正文。
-4. `testcase-platform:list_case_tags(projectId)` — 标签词表，新用例的标签优先落在里面。
+   **这是查重的依据**：判断两条中文用例是不是一个意思，只能靠读正文。
+4. `testcase-platform:search_cases(projectId, keyword)` — 用需求里的业务词搜索，找出**其他模块**里的相关用例。
+   每个业务词单独搜一次，结果少就换一个说法。相关的用 `testcase-platform:get_case(caseId)` 读正文、
+   关联的用例和最近一次执行结果。以前执行失败的步骤，是优先要覆盖的场景。
+5. `testcase-platform:list_case_tags(projectId)` — 标签词表，新用例的标签优先落在里面。
 
 重新生成同一需求时，再加一条 `read_cases(sourceRefPrefix:"gen:<需求标识>#", detail:"full")`：
 把上一轮的产物摆给用户看，再决定这次是 `skip` 补漏还是 `overwrite` 重出一版。
@@ -437,8 +440,8 @@ description: 从需求文档、PRD、接口定义、用户故事或代码变更�
   HTTP 200 + `isError: true`，所以**每次调用都要看 `isError` 和文本**，别因为"没报错"就当成功。
 - **引用其他用例时写链接**：`[@用例名称](case:用例 id)`，`id` 必须是平台中真实的用例。写法见
   [references/platform-contract.md](references/platform-contract.md) 的「关联其他用例」一节。
-- **`search_cases` 不返回 `steps` / `preconditions`**，拿它当上下文来源等于什么都没读。
-  读正文只有 `read_cases(detail:"full")` 一条路。
+- **`search_cases` 不返回完整的 `steps` / `preconditions`**，只看它的结果不能判断是否重复。
+  读正文用 `get_case`（一条）或 `read_cases(detail:"full")`（一批）。
 - **`overwrite` 不会移动模块**：它只覆盖内容字段，用例还留在原来的 `moduleId` 下。
 - **`read_cases(detail:"full")` 每页最多 20 条**（默认 10）。别为了"一次读完"把 pageSize 开到最大，
   正文很占地方；先 summary 看清有哪些，再对需要的模块拉 full。
@@ -559,7 +562,7 @@ TCP_SKILL_EOF_2
 		cat <<'TCP_SKILL_EOF_3'
 # 平台契约：工具、字段、错误
 
-MCP server 名 `testcase-platform`，共 10 个工具。调用时一律写全限定名
+MCP server 名 `testcase-platform`，本 skill 用到下面 11 个工具。调用时一律写全限定名
 `testcase-platform:<工具>`。
 
 ## 工具
@@ -573,7 +576,8 @@ MCP server 名 `testcase-platform`，共 10 个工具。调用时一律写全限
 | `read_cases` | `projectId`，可选 `moduleId`/`includeDescendants`/`keyword`/`status`/`priority[]`/`tags[]`/`sourceRefPrefix`/`detail`/`page`/`pageSize` | `{detail, items[], page, pageSize, total}` |
 | `list_case_tags` | `projectId` | 去重排序后的标签字符串数组 |
 | `import_test_cases` | `projectId`、`cases[]`（≤50）、`onDuplicate` | `{created[], skipped[], errors[]}` |
-| `search_cases` | `projectId`、`keyword`，可选 `limit` | 摘要行数组（**无正文**） |
+| `search_cases` | `projectId`、`keyword`，可选 `limit` | 摘要行数组（**无完整正文**），每行带 `match` |
+| `get_case` | `caseId` | 一条用例的正文，加 `currentVersion`、`links[]`、`referencedBy[]`、`latestExecution` |
 | `delete_cases` | `id` | `{id}`；被测试任务引用时返回 `CONFLICT` 拒绝 |
 | `move_cases` | `ids`（1–100，同一项目）、`moduleId` | `{moved[], unchanged[], missingIds[], syncedRunIds[]}`；目标模块不在同一项目时什么都不改 |
 
@@ -586,8 +590,12 @@ MCP server 名 `testcase-platform`，共 10 个工具。调用时一律写全限
   `id/name/moduleId/priority/status/caseType/tags/sourceRef/maintainer/updatedAt`；
   `full` 额外带 `preconditions` 与 `steps`，**每页默认 10 条、最多 20 条**。
   想读一个大模块时：先 summary 摸清有哪些，再对需要的部分翻 full。
-- **`search_cases` 只按用例名做不区分大小写的子串匹配**，`%` 与 `_` 按字面处理，
-  不返回 `steps` / `preconditions`。它只回答"这条在不在"，不能用来判重、也不能用来学风格。
+- **`search_cases` 搜索名称、前置条件、步骤和预期结果**，不区分大小写，`%` 与 `_` 按字面处理。
+  用空格分开的每个词都要匹配。它按文字匹配，不理解意思：结果少时，换一个说法再搜索。
+  只有正文匹配时，`match` 给出位置和附近的文字。判断是否重复时，用 `get_case` 读完整的正文。
+- **`get_case` 的 `latestExecution`** 是最近一次有结论的执行结果，没有执行过时为 null。
+  `problems[]` 列出没有通过的步骤和实际结果。`caseVersion` 比 `currentVersion` 旧，或者结果是失败时，
+  这条用例的内容可能已经过期：不要直接照抄，向用户确认。
 - **`delete_cases` 是硬删除、不可逆**（没有回收站）。只在用户明确要求删掉某条用例时用，
   `id` 先从 `read_cases` / `search_cases` 拿。**被任何测试任务引用的用例删不掉**
   （返回 `CONFLICT`，错误里带引用数）——这是为了让历史报告可复现，正解是把
@@ -630,7 +638,7 @@ MCP server 名 `testcase-platform`，共 10 个工具。调用时一律写全限
 - `id` 从 `search_cases`、`read_cases` 或上一次导入的 `created[]` 获取。**不要编造 `id`**。
 - 被链接的用例还没有导入时，先导入它，拿到 `id` 后再导入引用它的用例。
 - 用 `overwrite` 更新用例时，保留正文中已有的链接，除非用户要求删除。
-- 读到带链接的正文时，被链接的用例是相关用例或前置用例。需要它的内容时，用它的名称作为 `keyword` 调用 `read_cases`。
+- 读到带链接的正文时，被链接的用例是相关用例或前置用例。需要它的内容时，用 `get_case` 读取。
 - 页面按 `id` 找到用例，并显示用例现在的名称。用例改名后链接仍然有效；用例删除后链接失效。
 
 ## sourceRef 约定
@@ -1017,7 +1025,7 @@ testcase-platform:import_test_cases(
 TCP_SKILL_EOF_5
 			;;
 		'testcase-authoring/VERSION')
-		printf '%s\n' '2026-12-24'
+		printf '%s\n' '2026-12-25'
 			;;
 		'testcase-migration/SKILL.md')
 		cat <<'TCP_SKILL_EOF_6'
@@ -1065,7 +1073,7 @@ description: 将**已经写好的存量测试用例**（Excel/CSV/XMind/TestRail
 | `testcase-platform:import_test_cases` | `projectId`、`onDuplicate`(**必填**)、`cases`(1–50 条；**逐条校验，非法行不影响整批**) | `{ created[], skipped[], errors[] }`，详见下 |
 | `testcase-platform:read_cases` | `projectId`，可选 `moduleId`/`includeDescendants`/`keyword`/`status`/`priority[]`/`tags[]`/`sourceRefPrefix`/`detail`/`page`/`pageSize` | `{ detail, items[], page, pageSize, total }`。`detail: "full"` 才带 `preconditions`/`steps`，**每页默认 10 条、最多 20 条**。迁移时的用途只有一个：**导前**核对目标模块里是不是已经有内容相同、只是 sourceRef 对不上的用例（换过一次 sourceRef 规则就会这样，幂等键失灵，重跑会整批重复入库）|
 | `testcase-platform:list_case_tags` | `projectId` | 项目已用标签的去重排序数组。源文件里的标签先跟它对一遍，同义标签（`登录`/`用户登录`/`auth`）并存会稀释平台的标签过滤 |
-| `testcase-platform:search_cases` | `projectId`、`keyword`(必填)、`limit`(可选，默认 20，上限 50) | `[{ id, name, moduleId, priority, status, caseType, sourceRef, updatedAt }]`，按 `updatedAt` 倒序；`%`/`_` 按字面量转义 |
+| `testcase-platform:search_cases` | `projectId`、`keyword`(必填)、`limit`(可选，默认 20，上限 50) | `[{ id, name, moduleId, priority, status, caseType, sourceRef, updatedAt, match }]`，搜索名称和正文，名称匹配的在前；`%`/`_` 按字面量转义 |
 | `testcase-platform:delete_cases` | `id` | `{ id }`。硬删除、不可逆；被测试任务引用时返回 `CONFLICT`。**迁移流程不用它**，改错走 `import_test_cases` |
 | `testcase-platform:move_cases` | `ids`(1–100，同一项目)、`moduleId` | `{ moved[], unchanged[], missingIds[], syncedRunIds[] }`。导完发现一批用例进错了模块时用它移过去，不要删掉重导；用例排到目标模块最后，正文和版本历史不变。进行中的测试任务里的模块跟着改，已完成的不变 |
 
@@ -1150,7 +1158,7 @@ description: 将**已经写好的存量测试用例**（Excel/CSV/XMind/TestRail
 ### 7. 抽查
 
 - `testcase-platform:search_cases` 抽查 2-3 个关键字（覆盖不同模块/优先级），核对名称、模块、优先级是否对得上。
-- **核对步骤正文必须用 `testcase-platform:read_cases(..., detail: "full")`**：`search_cases` 不返回 `steps`/`preconditions`，拿它去验「步骤是否正确入库」是验不了的——步骤拆分（编号配对、预期整体挂尾）是这套流程里最容易错的一环，至少抽 1-2 条读正文确认。
+- **核对步骤正文必须用 `testcase-platform:read_cases(..., detail: "full")`**：`search_cases` 不返回完整的 `steps`/`preconditions`，拿它去验「步骤是否正确入库」是验不了的——步骤拆分（编号配对、预期整体挂尾）是这套流程里最容易错的一环，至少抽 1-2 条读正文确认。
 
 ### 8. 输出迁移汇总表
 
@@ -1295,7 +1303,7 @@ TCP_SKILL_EOF_6
 - `id` 从 `search_cases`、`read_cases` 或上一次导入的 `created[]` 获取。**不要编造 `id`**。
 - 被链接的用例还没有导入时，先导入它，拿到 `id` 后再导入引用它的用例。
 - 用 `overwrite` 更新用例时，保留正文中已有的链接，除非用户要求删除。
-- 读到带链接的正文时，被链接的用例是相关用例或前置用例。需要它的内容时，用它的名称作为 `keyword` 调用 `read_cases`。
+- 读到带链接的正文时，被链接的用例是相关用例或前置用例。需要它的内容时，用 `get_case` 读取。
 - 页面按 `id` 找到用例，并显示用例现在的名称。用例改名后链接仍然有效；用例删除后链接失效。
 
 ## sourceRef 与幂等去重
@@ -1580,7 +1588,7 @@ TestRail 数值型 priority_id（1=Low…4=Critical）：4→P0、3→P1、2→P
 TCP_SKILL_EOF_9
 			;;
 		'testcase-migration/VERSION')
-		printf '%s\n' '2026-12-24'
+		printf '%s\n' '2026-12-25'
 			;;
 	esac
 }

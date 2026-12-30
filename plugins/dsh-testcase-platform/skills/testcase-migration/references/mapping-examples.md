@@ -18,6 +18,7 @@
 - 模块列 `登录/账号密码登录` → 按 `/` 拆分为路径 `["登录", "账号密码登录"]`
 - 步骤/预期按编号 `1.`/`2.`/`3.` 对齐拆分；预期缺号的步骤 expected 置空字符串
 - 优先级：高→P1、中→P2（本表无「致命/最高」档，「高」即最高档，已与用户确认取 P1）
+- 维护人列不导入：平台把 API Token 的所属用户写为维护人
 - sourceRef = `登录模块用例.xlsx#登录!row:<行号>`（多 sheet 时带 sheet 名）
 
 ### 工具调用序列
@@ -36,7 +37,6 @@
          name: "正确账号密码登录成功",
          preconditions: "已注册账号 test01",
          priority: "P1",
-         maintainer: "张三",
          sourceRef: "登录模块用例.xlsx#登录!row:2",
          steps: [
            { "id": "<uuid>", "step": "打开登录页", "expected": "页面正常展示" },
@@ -49,7 +49,6 @@
          name: "密码错误提示",
          preconditions: "已注册账号 test01",
          priority: "P2",
-         maintainer: "张三",
          sourceRef: "登录模块用例.xlsx#登录!row:3",
          steps: [
            { "id": "<uuid>", "step": "打开登录页", "expected": "" },
