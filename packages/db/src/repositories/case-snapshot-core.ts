@@ -51,7 +51,7 @@ export function toCaseSnapshot(row: TestCase): CaseSnapshot {
 	};
 }
 
-/** 写入用例的一个版本，并记录这次新建（版本 1）或修改。 */
+/** 写入用例的一个版本。版本 1 是新建，不写入操作记录；其他版本是修改，写入一条操作记录。 */
 export async function insertCaseVersion(
 	tx: DbTransaction,
 	options: {
@@ -75,9 +75,12 @@ export async function insertCaseVersion(
 	if (!version) {
 		throw new Error("insertCaseVersion: insert returned no row");
 	}
+	if (version.version === 1) {
+		return version;
+	}
 	await insertCaseActivities(tx, [
 		{
-			action: version.version === 1 ? "created" : "updated",
+			action: "updated",
 			actor: { actorId: options.actorId, actorName: options.savedBy },
 			changeNote: options.changeNote,
 			testCase: options.row,

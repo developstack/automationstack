@@ -15,7 +15,8 @@ export interface CaseActor {
 }
 
 interface CaseActivityInput {
-	action: CaseActivityAction;
+	/** 新建不写入记录：没有地方读取它，用例版本 1 已经记录了新建。 */
+	action: Exclude<CaseActivityAction, "created">;
 	actor: CaseActor;
 	changeNote?: string | null;
 	/** 写入后的用例；删除时是删除前的用例。 */

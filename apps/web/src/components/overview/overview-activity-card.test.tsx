@@ -137,7 +137,7 @@ describe("OverviewActivityCard", () => {
 		renderCard();
 
 		expect(
-			await screen.findByText("还没有修改或删除用例的记录。")
+			await screen.findByText("最近没有修改或删除用例的记录。")
 		).toBeDefined();
 	});
 });

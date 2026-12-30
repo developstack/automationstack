@@ -2,6 +2,7 @@ import { pool } from "@automationstack/db";
 import { type Db, PgBoss } from "pg-boss";
 
 import { registerAutoSubmitScan } from "./auto-submit-scan";
+import { registerCaseActivityPurge } from "./case-activity-purge";
 
 let boss: PgBoss | null = null;
 
@@ -68,6 +69,7 @@ export async function startJobs(): Promise<void> {
 		attachEventLogging(instance);
 		await instance.start();
 		await registerAutoSubmitScan(instance);
+		await registerCaseActivityPurge(instance);
 		await removeLegacySchedules(instance);
 		boss = instance;
 		status = "running";
