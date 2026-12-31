@@ -42,6 +42,8 @@
 | `create_test_run` | 用一组用例新建一个测试任务。 |
 | `add_cases_to_test_run` | 向一个测试任务追加用例。 |
 | `void_test_run` | 作废一个测试任务。 |
+| `list_my_test_work` | 列出指派给 API token 用户的未测用例，按测试任务分组。 |
+| `get_test_run` | 读取一个测试任务中用例的正文和结论。默认只返回指派给 token 用户的未测用例。 |
 
 工具的权限等于 API token 用户的权限。平台没有默认身份。
 

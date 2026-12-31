@@ -31,7 +31,7 @@ const ADD_CASES_TO_TEST_RUN_DESCRIPTION =
 	"Add cases (追加用例) to an existing test run, and return the ids of the " +
 	"new run cases, the case ids that were already in the run, and the run. " +
 	"New cases go to the end of the run in the given order and start as " +
-	"untested. A completed run goes back to in_progress. Find existing case ids " +
+	"untested. They are assigned to the run's creator. A completed run goes back to in_progress. Find existing case ids " +
 	"with search_cases or read_cases. To add new cases, first write them with " +
 	"import_test_cases, then give the caseId values from its created[] result. " +
 	"Duplicate ids are counted once. A case that is already in the run is " +

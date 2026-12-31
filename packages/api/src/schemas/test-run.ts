@@ -66,3 +66,29 @@ export const testRunStepResultSchema = z.enum([
 	"blocked",
 	"skipped",
 ]);
+
+export const MY_WORK_MAX_PAGE_SIZE = 100;
+
+/** 指派给当前用户的未测用例。全部条件选填。 */
+export const listMyWorkSchema = z.object({
+	moduleId: z
+		.uuid()
+		.optional()
+		.describe("Keep only cases of this module and its child modules."),
+	page: z.number().int().min(1).optional().describe("1-based page number."),
+	pageSize: z
+		.number()
+		.int()
+		.min(1)
+		.max(MY_WORK_MAX_PAGE_SIZE)
+		.optional()
+		.describe("Cases per page (default 50)."),
+	priority: z
+		.array(z.enum(["P0", "P1", "P2", "P3"]))
+		.optional()
+		.describe("Keep only these priorities."),
+	projectId: z
+		.uuid()
+		.optional()
+		.describe("Restrict to one project. Default: all your projects."),
+});
