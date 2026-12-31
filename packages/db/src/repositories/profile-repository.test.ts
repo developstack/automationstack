@@ -117,7 +117,7 @@ describe("验证新邮箱", () => {
 			email: "alice@example.com",
 			expiresAt: fromNow(1),
 			invitedBy: BOB,
-			role: "member",
+			role: "tester",
 			tokenHash: "invite",
 		});
 		await save("ok");

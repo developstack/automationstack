@@ -23,7 +23,7 @@ const STORED_PBKDF2_HASH = /^pbkdf2_sha256\$/;
 const BACKOFF_AFTER_FAILURES = 5;
 
 const admin = testUser({ passwordHash: `hash:${PASSWORD}` });
-const member = testUser({ ...admin, id: "member-id", role: "member" });
+const member = testUser({ ...admin, id: "member-id", role: "tester" });
 
 function login(password = PASSWORD) {
 	return loginWithLocalPassword({
@@ -41,7 +41,7 @@ beforeEach(() => {
 
 describe("loginWithLocalPassword", () => {
 	it.each([
-		["普通用户", member],
+		["非管理员", member],
 		["管理员", admin],
 	])("%s密码正确：登录成功", async (_name, user) => {
 		mocks.getUserByUsername.mockResolvedValue(user);

@@ -3,9 +3,6 @@ import type { UserRole } from "@automationstack/db/schema/users";
 
 import { PLATFORM_ROLE_LABEL } from "@/components/platform-users/platform-user-meta";
 
-/** 项目内没有角色。不是管理员的项目成员显示为「成员」。 */
-export const PROJECT_MEMBER_LABEL = "成员";
-
 export interface SessionIdentity {
 	id: string;
 	role: UserRole;
@@ -25,13 +22,11 @@ export function canManageProjectMembers(
 	);
 }
 
-/** 成员列表中的角色：管理员显示「管理员」，其他人显示「成员」。 */
+/** 成员列表中的角色。项目内没有角色，所以显示平台角色。 */
 export function projectMemberLabelFor(member: {
 	platformRole: UserRole;
 }): string {
-	return member.platformRole === "admin"
-		? PLATFORM_ROLE_LABEL.admin
-		: PROJECT_MEMBER_LABEL;
+	return PLATFORM_ROLE_LABEL[member.platformRole];
 }
 
 /**
@@ -42,10 +37,8 @@ export function viewerProjectRoleLabel(
 	session: SessionIdentity,
 	members: readonly ProjectMemberIdentity[]
 ): string | null {
-	if (session.role === "admin") {
-		return PLATFORM_ROLE_LABEL.admin;
-	}
-	return members.some((member) => member.userId === session.id)
-		? PROJECT_MEMBER_LABEL
-		: null;
+	const inProject =
+		session.role === "admin" ||
+		members.some((member) => member.userId === session.id);
+	return inProject ? PLATFORM_ROLE_LABEL[session.role] : null;
 }

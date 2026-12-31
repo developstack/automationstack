@@ -34,7 +34,7 @@ const ADMIN_REQUIRED = "只有管理员能管理项目成员";
 const caller = testUser({ username: "alice" });
 const target = testUser({
 	id: "22222222-2222-4222-8222-222222222222",
-	role: "member",
+	role: "tester",
 	username: "bob",
 });
 
@@ -78,9 +78,9 @@ beforeEach(() => {
 
 describe("只有管理员能管理项目成员", () => {
 	it.each<Procedure>(["add", "listCandidates", "remove"])(
-		"%s：项目成员中的普通用户 FORBIDDEN，不写数据库",
+		"%s：项目成员中的非管理员 FORBIDDEN，不写数据库",
 		async (procedure) => {
-			await expect(callAs(procedure, "member", true)).rejects.toMatchObject({
+			await expect(callAs(procedure, "tester", true)).rejects.toMatchObject({
 				code: "FORBIDDEN",
 				message: ADMIN_REQUIRED,
 			});
@@ -90,9 +90,9 @@ describe("只有管理员能管理项目成员", () => {
 	);
 
 	it.each<Procedure>(["add", "listCandidates", "remove"])(
-		"%s：不是成员的普通用户进不了项目，FORBIDDEN",
+		"%s：不是成员的非管理员进不了项目，FORBIDDEN",
 		async (procedure) => {
-			await expect(callAs(procedure, "member", false)).rejects.toMatchObject({
+			await expect(callAs(procedure, "tester", false)).rejects.toMatchObject({
 				code: "FORBIDDEN",
 			});
 		}

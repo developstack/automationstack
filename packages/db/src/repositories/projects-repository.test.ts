@@ -62,7 +62,7 @@ it("迁移为旧项目补上创建人；不能确定创建人时留空", async (
 	]);
 });
 
-it("新项目记录创建人；普通用户只看到自己加入的项目", async () => {
+it("新项目记录创建人；非管理员只看到自己加入的项目", async () => {
 	const created = await createProjectWithCreator({ name: "新项目" }, ALICE);
 	await memoryDb().query(
 		`WITH module AS (

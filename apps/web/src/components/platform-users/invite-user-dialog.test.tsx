@@ -48,8 +48,8 @@ it("逐个发送，全部成功后关闭", async () => {
 	submit("a@x.com\nb@x.com, a@x.com", "发送 2 封邀请");
 	await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
 	expect(mocks.create.mock.calls.map(([input]) => input)).toEqual([
-		{ email: "a@x.com", role: "member" },
-		{ email: "b@x.com", role: "member" },
+		{ email: "a@x.com", role: "tester" },
+		{ email: "b@x.com", role: "tester" },
 	]);
 });
 

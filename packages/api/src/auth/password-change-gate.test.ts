@@ -61,7 +61,7 @@ describe("isBlockedByPasswordChange", () => {
 });
 
 describe("requireUser：必须修改密码的闸门", () => {
-	it("普通用户正常通过", async () => {
+	it("非管理员正常通过", async () => {
 		await expect(callAs(baseUser, ["projects", "list"])).resolves.toBe("ok");
 	});
 

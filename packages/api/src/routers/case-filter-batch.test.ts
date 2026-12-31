@@ -49,7 +49,7 @@ vi.mock("../lib/realtime-publish", () => ({
 
 const PROJECT_ID = "55555555-5555-4555-8555-555555555555";
 const MODULE_ID = "77777777-7777-4777-8777-777777777777";
-const viewer = testUser({ role: "member", username: "bob" });
+const viewer = testUser({ role: "tester", username: "bob" });
 
 /** 用例列表的筛选条件：模块（含子模块）、关键字和状态。 */
 const FILTER = {

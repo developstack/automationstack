@@ -38,19 +38,45 @@ function user(role: UserRole, disabledAt: Date | null): PublicUser {
 describe("PlatformUserRowActions：菜单里只有能用的操作", () => {
 	it.each<[string, PublicUser, string[]]>([
 		[
-			"普通用户：可以设为管理员",
-			user("member", null),
-			["管理项目归属", "设置邮箱", "重置密码", "设为管理员", "停用"],
+			"测试：可以设为开发或管理员",
+			user("tester", null),
+			[
+				"管理项目归属",
+				"设置邮箱",
+				"重置密码",
+				"设为开发",
+				"设为管理员",
+				"停用",
+			],
 		],
 		[
-			"管理员：可以设为普通用户",
+			"开发：可以设为测试或管理员",
+			user("developer", null),
+			[
+				"管理项目归属",
+				"设置邮箱",
+				"重置密码",
+				"设为测试",
+				"设为管理员",
+				"停用",
+			],
+		],
+		[
+			"管理员：可以设为测试或开发",
 			user("admin", null),
-			["管理项目归属", "设置邮箱", "重置密码", "设为普通用户", "停用"],
+			["管理项目归属", "设置邮箱", "重置密码", "设为测试", "设为开发", "停用"],
 		],
 		[
 			"已停用的用户：「恢复」代替「停用」",
-			user("member", new Date("2026-02-01T00:00:00Z")),
-			["管理项目归属", "设置邮箱", "重置密码", "设为管理员", "恢复"],
+			user("tester", new Date("2026-02-01T00:00:00Z")),
+			[
+				"管理项目归属",
+				"设置邮箱",
+				"重置密码",
+				"设为开发",
+				"设为管理员",
+				"恢复",
+			],
 		],
 	])("%s", async (_name, row, items) => {
 		render(<PlatformUserRowActions projects={[]} user={row} />);

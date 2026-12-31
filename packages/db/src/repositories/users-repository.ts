@@ -99,7 +99,7 @@ export async function createUser(input: CreateUserInput): Promise<User | null> {
 		.values({
 			mustChangePassword: input.mustChangePassword ?? false,
 			passwordHash: input.passwordHash,
-			role: input.role ?? "member",
+			role: input.role ?? "tester",
 			username: input.username,
 		})
 		.onConflictDoNothing({ target: users.username })

@@ -30,7 +30,7 @@ vi.mock("../lib/realtime-publish", () => ({
 const PROJECT_ID = "55555555-5555-4555-8555-555555555555";
 const RUN_ID = "44444444-4444-4444-8444-444444444444";
 const CREATOR_ID = "22222222-2222-4222-8222-222222222222";
-const viewer = testUser({ role: "member", username: "bob" });
+const viewer = testUser({ role: "tester", username: "bob" });
 
 const run = {
 	createdBy: CREATOR_ID,
@@ -48,7 +48,7 @@ interface Viewer {
 const memberViewer: Viewer = {
 	id: viewer.id,
 	isMember: true,
-	platformRole: "member",
+	platformRole: "tester",
 };
 
 const adminViewer: Viewer = {
@@ -86,7 +86,7 @@ describe("testRuns.unlock：只有管理员可以解锁已提交的测试任务"
 
 	it.each<[string, Viewer]>([
 		["项目成员", memberViewer],
-		["创建者（普通用户）", { ...memberViewer, id: CREATOR_ID }],
+		["创建者（非管理员）", { ...memberViewer, id: CREATOR_ID }],
 	])("%s：FORBIDDEN，不写数据库", async (_name, who) => {
 		await expect(unlockAs(who)).rejects.toMatchObject({
 			code: "FORBIDDEN",

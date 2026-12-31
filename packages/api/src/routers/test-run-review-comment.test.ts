@@ -30,7 +30,7 @@ vi.mock("../lib/realtime-publish", () => ({ publishInvalidate: vi.fn() }));
 
 const PROJECT_ID = "55555555-5555-4555-8555-555555555555";
 const RUN_ID = "44444444-4444-4444-8444-444444444444";
-const viewer = testUser({ role: "member", username: "bob" });
+const viewer = testUser({ role: "tester", username: "bob" });
 
 describe("testRuns.markReviewed：评审意见选填", () => {
 	it.each([

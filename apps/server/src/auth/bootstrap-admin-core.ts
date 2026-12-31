@@ -26,7 +26,7 @@ const BLOCKER_LABEL: Record<LocalLoginAdminBlocker, string> = {
 const RESET_PASSWORD_HINT =
 	"请修改 ADMIN_USERNAME，或用 scripts/reset-password.ts 恢复该账号。";
 
-// reset-password 脚本只能重置密码和解除禁用，不能把普通用户提升为管理员。
+// reset-password 脚本只能重置密码和解除禁用，不能把非管理员提升为管理员。
 // 走到这里时库里没有能登录的管理员，所以不能建议「让另一个管理员在页面上操作」。
 const BLOCKER_HINT: Record<LocalLoginAdminBlocker, string> = {
 	disabled: RESET_PASSWORD_HINT,

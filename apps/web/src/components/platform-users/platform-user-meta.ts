@@ -10,10 +10,11 @@ export const USERNAME_HINT = `${MIN_USERNAME_LENGTH}–${MAX_USERNAME_LENGTH} �
 
 export const PASSWORD_HINT = `${MIN_PASSWORD_LENGTH}–${MAX_PASSWORD_LENGTH} 个字符`;
 
-/** 平台角色的中文名称（CONTEXT.md）。存储值 member 表示普通用户。 */
+/** 平台角色的中文名称（CONTEXT.md）。 */
 export const PLATFORM_ROLE_LABEL: Record<UserRole, string> = {
 	admin: "管理员",
-	member: "普通用户",
+	developer: "开发",
+	tester: "测试",
 };
 
 interface RoleOption {
@@ -21,13 +22,14 @@ interface RoleOption {
 	value: UserRole;
 }
 
-/** 按权限从低到高排列。 */
+/** 按权限从低到高排列。测试和开发的权限相同。 */
 export const PLATFORM_ROLE_OPTIONS: readonly RoleOption[] = [
-	{ label: PLATFORM_ROLE_LABEL.member, value: "member" },
+	{ label: PLATFORM_ROLE_LABEL.tester, value: "tester" },
+	{ label: PLATFORM_ROLE_LABEL.developer, value: "developer" },
 	{ label: PLATFORM_ROLE_LABEL.admin, value: "admin" },
 ];
 
-/** 用户菜单中可以改成的平台角色：当前角色以外的那一个。 */
+/** 用户菜单中可以改成的平台角色：当前角色以外的角色。 */
 export function roleChangeTargets(current: UserRole): UserRole[] {
 	return PLATFORM_ROLE_OPTIONS.map((option) => option.value).filter(
 		(role) => role !== current

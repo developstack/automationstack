@@ -15,7 +15,7 @@ describe("localLoginAdminBlocker", () => {
 		[null, {}],
 		["no-password", { passwordHash: null }],
 		["disabled", { disabledAt: new Date("2026-01-01T00:00:00Z") }],
-		["not-admin", { role: "member" as const }],
+		["not-admin", { role: "tester" as const }],
 	])("%s（null 表示可以登录的管理员没有阻碍）", (expected, patch) => {
 		expect(localLoginAdminBlocker({ ...localAdmin, ...patch })).toBe(expected);
 	});

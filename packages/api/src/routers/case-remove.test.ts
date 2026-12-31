@@ -35,7 +35,7 @@ const LOGIN_ID = "44444444-4444-4444-8444-444444444444";
 const LOGOUT_ID = "88888888-8888-4888-8888-888888888888";
 const REFUND_ID = "99999999-9999-4999-8999-999999999999";
 const GONE_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
-const viewer = testUser({ role: "member", username: "bob" });
+const viewer = testUser({ role: "tester", username: "bob" });
 
 function testCase(id: string, name: string, moduleId = MODULE_ID): TestCase {
 	return { id, moduleId, name, projectId: PROJECT_ID } as TestCase;

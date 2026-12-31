@@ -67,7 +67,7 @@ const PROJECT_ID = "55555555-5555-4555-8555-555555555555";
 const RUN_ID = "44444444-4444-4444-8444-444444444444";
 const CREATOR_ID = "22222222-2222-4222-8222-222222222222";
 const VOIDED_MESSAGE = "测试任务已作废，不能修改";
-const viewer = testUser({ role: "member", username: "bob" });
+const viewer = testUser({ role: "tester", username: "bob" });
 
 const run = {
 	createdBy: CREATOR_ID,
@@ -100,7 +100,7 @@ function voidAs(
 const memberViewer: Viewer = {
 	id: viewer.id,
 	isMember: true,
-	platformRole: "member",
+	platformRole: "tester",
 };
 
 beforeEach(() => {
@@ -111,7 +111,7 @@ beforeEach(() => {
 
 describe("testRuns.void：只有创建者和管理员可以作废", () => {
 	it.each<[string, Viewer]>([
-		["创建者（普通用户）", { ...memberViewer, id: CREATOR_ID }],
+		["创建者（非管理员）", { ...memberViewer, id: CREATOR_ID }],
 		[
 			"管理员（不在项目里）",
 			{ ...memberViewer, isMember: false, platformRole: "admin" },

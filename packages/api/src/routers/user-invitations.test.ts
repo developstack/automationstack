@@ -66,19 +66,19 @@ beforeEach(() => {
 });
 
 describe("userInvitations.create", () => {
-	it("管理员邀请：默认是普通用户，并发送邮件", async () => {
+	it("管理员邀请：默认是测试，并发送邮件", async () => {
 		await expect(create()).resolves.toEqual(invitation);
 		expect(mocks.createInvitation).toHaveBeenCalledWith(
-			expect.objectContaining({ email: EMAIL, role: "member" })
+			expect.objectContaining({ email: EMAIL, role: "tester" })
 		);
 		expect(mocks.sendPlatformMail).toHaveBeenCalledWith(
 			expect.objectContaining({ to: EMAIL })
 		);
 	});
 
-	it("普通用户不能邀请", async () => {
+	it("非管理员不能邀请", async () => {
 		await expect(
-			create(callContext(testUser({ role: "member" })))
+			create(callContext(testUser({ role: "tester" })))
 		).rejects.toMatchObject({ code: "FORBIDDEN" });
 		expect(mocks.createInvitation).not.toHaveBeenCalled();
 	});

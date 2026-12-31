@@ -26,7 +26,7 @@ vi.mock("@automationstack/db/repositories/api-tokens-repository", () => ({
 	touchApiTokenLastUsed: vi.fn(() => Promise.resolve()),
 }));
 
-const member = testUser({ role: "member", username: "user" });
+const member = testUser({ role: "tester", username: "user" });
 const admin = testUser({ username: "user" });
 /** 以前的 Casdoor 账号：迁移后没有本地密码。 */
 const formerCasdoorUser = testUser({
@@ -58,7 +58,7 @@ beforeEach(() => {
 
 describe("isSessionUserAllowed", () => {
 	it.each([
-		["有本地密码的普通用户允许", member, true],
+		["有本地密码的非管理员允许", member, true],
 		["有本地密码的管理员允许", admin, true],
 		["没有本地密码的账号不允许", formerCasdoorUser, false],
 	])("%s", (_name, user, expected) => {
@@ -71,7 +71,7 @@ describe.each([
 	["Bearer token", viaBearer],
 ] as const)("会话 cookie 和 API token 使用同一规则：%s", (_name, resolve) => {
 	it.each([
-		["普通用户有效", member, member],
+		["非管理员有效", member, member],
 		["管理员有效", admin, admin],
 		["没有本地密码的账号被拒绝", formerCasdoorUser, null],
 		[

@@ -253,6 +253,13 @@
       "when": 1798695993249,
       "tag": "0035_mcp_verdict_source",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798702933675,
+      "tag": "0036_tester_and_developer_roles",
+      "breakpoints": true
     }
   ]
 }

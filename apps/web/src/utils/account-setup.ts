@@ -1,5 +1,6 @@
 import { EMAIL_REQUIRED } from "@automationstack/api/auth/email-gate";
 import { PASSWORD_CHANGE_REQUIRED } from "@automationstack/api/auth/password-change-gate";
+import type { UserRole } from "@automationstack/db/schema/users";
 import { ORPCError } from "@orpc/client";
 
 export const CHANGE_PASSWORD_PATHNAME = "/change-password";
@@ -11,7 +12,7 @@ const TRAILING_SLASH = /\/$/;
 interface AccountSetupUser {
 	emailRequired: boolean;
 	mustChangePassword: boolean;
-	role: "admin" | "member";
+	role: UserRole;
 }
 
 type AccountSetupPathname =

@@ -34,7 +34,7 @@ interface InviteFormProps {
 
 function useInviteForm({ inviter: { invite }, onClose }: InviteFormProps) {
 	const [text, setText] = useState("");
-	const [role, setRole] = useState<UserRole>("member");
+	const [role, setRole] = useState<UserRole>("tester");
 	const [submitted, setSubmitted] = useState(false);
 	const [result, setResult] = useState<InviteResult | null>(null);
 	const emails = useMemo(() => parseInviteEmails(text), [text]);

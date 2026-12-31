@@ -117,7 +117,7 @@ export const userInvitationsRouter = {
 		.input(
 			z.object({
 				email: emailSchema,
-				role: z.enum(userRoleEnum.enumValues).default("member"),
+				role: z.enum(userRoleEnum.enumValues).default("tester"),
 			})
 		)
 		.handler(async ({ context, errors, input }) => {

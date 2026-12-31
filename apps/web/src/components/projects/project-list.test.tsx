@@ -9,7 +9,7 @@ const PROJECTS_KEY = ["projects", "list"];
 const CLICK_CREATE_HINT = /点击「新建项目」/;
 const ASK_OWNER_HINT = /请联系管理员/;
 
-const session = vi.hoisted(() => ({ role: "member" as UserRole }));
+const session = vi.hoisted(() => ({ role: "tester" as UserRole }));
 
 vi.mock("@/components/auth/use-session", () => ({
 	useSession: () => ({
@@ -54,8 +54,8 @@ describe("ProjectList：「新建项目」按钮", () => {
 		expect(screen.getByRole("button", { name: "新建项目" })).toBeDefined();
 	});
 
-	it("member（普通用户）：不显示按钮，空状态不提示点击按钮", () => {
-		renderAs("member");
+	it("非管理员：不显示按钮，空状态不提示点击按钮", () => {
+		renderAs("tester");
 		expect(screen.queryByRole("button", { name: "新建项目" })).toBeNull();
 		expect(screen.queryByText(CLICK_CREATE_HINT)).toBeNull();
 		expect(screen.getByText(ASK_OWNER_HINT)).toBeDefined();

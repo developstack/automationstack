@@ -10,7 +10,7 @@ function isPlatformAdmin(access: Pick<ProjectAccess, "platformRole">): boolean {
 	return access.platformRole === "admin";
 }
 
-/** 管理员可以进入所有项目。普通用户只能进入自己是成员的项目。 */
+/** 管理员可以进入所有项目。非管理员只能进入自己是成员的项目。 */
 export function canEnterProject(access: ProjectAccess): boolean {
 	return isPlatformAdmin(access) || access.isMember;
 }

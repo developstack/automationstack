@@ -42,7 +42,7 @@ vi.mock("@automationstack/db/repositories/project-stats-execution", () => ({
 
 const PROJECT_ID = "55555555-5555-4555-8555-555555555555";
 
-const context = callContext(testUser({ role: "member", username: "alice" }));
+const context = callContext(testUser({ role: "tester", username: "alice" }));
 
 const INPUT = { projectId: PROJECT_ID };
 

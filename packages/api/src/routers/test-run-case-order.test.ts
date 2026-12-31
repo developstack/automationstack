@@ -33,7 +33,7 @@ const input = {
 };
 const reorder = () =>
 	call(testRunCaseOrderProcedures.reorderCases, input, {
-		context: callContext(testUser({ role: "member" })),
+		context: callContext(testUser({ role: "tester" })),
 		path: ["testRuns", "reorderCases"],
 	});
 

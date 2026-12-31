@@ -47,7 +47,7 @@ const PROJECT_ID = "55555555-5555-4555-8555-555555555555";
 const RUN_ID = "44444444-4444-4444-8444-444444444444";
 const CASE_ID = "33333333-3333-4333-8333-333333333333";
 const ASSIGNEE_ID = "66666666-6666-4666-8666-666666666666";
-const viewer = testUser({ role: "member", username: "bob" });
+const viewer = testUser({ role: "tester", username: "bob" });
 const run = { id: RUN_ID, projectId: PROJECT_ID } as TestRun;
 
 const callOptions = (name: string) => ({

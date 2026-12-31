@@ -14,7 +14,7 @@ const makeUser = (id: string, username: string): PublicUser => ({
 	hasPassword: true,
 	id,
 	mustChangePassword: false,
-	role: "member",
+	role: "tester",
 	username,
 });
 
