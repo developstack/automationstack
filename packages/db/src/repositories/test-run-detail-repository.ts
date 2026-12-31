@@ -38,6 +38,8 @@ export interface TestRunLiveCase {
 }
 
 export interface TestRunCaseDetail {
+	/** 指派人。没有指派时为 null。 */
+	assignee: { avatarId: string | null; username: string } | null;
 	executedByName: string | null;
 	runCase: TestRunCase;
 	testCase: TestRunLiveCase;
@@ -72,10 +74,13 @@ async function loadRunHeader(runId: string) {
 }
 
 async function loadRunCaseRows(runId: string) {
+	const assignee = alias(users, "assignee");
 	const executor = alias(users, "executor");
 	return await db
 		.select({
 			...getTableColumns(testRunCases),
+			assigneeAvatarId: assignee.avatarId,
+			assigneeName: assignee.username,
 			caseCurrentVersion: runCaseContent.currentVersion,
 			caseMaintainer: runCaseContent.maintainer,
 			caseModuleId: modules.id,
@@ -92,6 +97,7 @@ async function loadRunCaseRows(runId: string) {
 		.innerJoin(testCases, eq(testCases.id, testRunCases.caseId))
 		.leftJoin(caseVersions, submittedRunCaseVersionJoin(runId))
 		.innerJoin(modules, eq(modules.id, runCaseModuleId))
+		.leftJoin(assignee, eq(assignee.id, testRunCases.assigneeId))
 		.leftJoin(executor, eq(executor.id, testRunCases.executedBy))
 		.where(eq(testRunCases.runId, runId))
 		.orderBy(asc(testRunCases.sortOrder), asc(testRunCases.createdAt));
@@ -100,6 +106,8 @@ async function loadRunCaseRows(runId: string) {
 type TestRunCaseRow = Awaited<ReturnType<typeof loadRunCaseRows>>[number];
 
 function toRunCaseDetail({
+	assigneeAvatarId,
+	assigneeName,
 	caseCurrentVersion,
 	caseMaintainer,
 	caseModuleId,
@@ -114,6 +122,10 @@ function toRunCaseDetail({
 	...runCase
 }: TestRunCaseRow): TestRunCaseDetail {
 	return {
+		assignee:
+			assigneeName === null
+				? null
+				: { avatarId: assigneeAvatarId, username: assigneeName },
 		executedByName,
 		runCase,
 		testCase: {

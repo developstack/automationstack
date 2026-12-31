@@ -1,4 +1,5 @@
 import type { ProjectListItem } from "@automationstack/db/repositories/projects-repository";
+import { Badge } from "@automationstack/ui/components/badge";
 import {
 	Card,
 	CardContent,
@@ -38,6 +39,27 @@ function ProjectStats({ project }: { project: ProjectListItem }) {
 				更新于 <span className="numeric">{formatDate(project.updatedAt)}</span>
 			</span>
 		</div>
+	);
+}
+
+/** 指派给当前用户、可以测试的用例数。点击打开指派给自己的测试任务。 */
+function MyUntested({ project }: { project: ProjectListItem }) {
+	if (project.myUntestedCount === 0) {
+		return null;
+	}
+	return (
+		<Badge
+			className="relative z-10"
+			render={
+				<Link
+					params={{ projectId: project.id }}
+					search={{ runScope: "assigned" }}
+					to="/projects/$projectId/test-runs"
+				/>
+			}
+		>
+			待我测试 {project.myUntestedCount} 条
+		</Badge>
 	);
 }
 
@@ -105,6 +127,7 @@ export function ProjectCard({
 							/>
 						</Link>
 					</CardTitle>
+					<MyUntested project={project} />
 					{canManage ? (
 						<ProjectCardMenu
 							onDelete={onDelete}

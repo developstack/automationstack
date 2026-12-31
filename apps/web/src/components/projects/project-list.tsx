@@ -137,7 +137,10 @@ export function ProjectList({
 	onPageChange,
 	search,
 }: ProjectListProps) {
-	const projectsQuery = useSuspenseQuery(orpc.projects.list.queryOptions());
+	const projectsQuery = useSuspenseQuery(
+		// 「待我测试」的数量会随测试任务改变，所以每次打开页面都刷新
+		orpc.projects.list.queryOptions({ staleTime: 0 })
+	);
 	const { close, create, dialog, edit, remove } = useProjectDialogState();
 	const { user } = useSession();
 	// 普通用户不能新建、编辑和删除项目，所以不显示这些按钮。服务端也检查。

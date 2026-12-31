@@ -14,6 +14,7 @@ export interface TestRunErrorThrowers {
 
 export type RunWriteRejection = RunWriteLock | { kind: "not-found" };
 
+export const INVALID_ASSIGNEE_MESSAGE = "指派的人不是项目成员，或账号已停用";
 export const RUN_VOIDED_MESSAGE = "测试任务已作废，不能修改";
 
 export function isRunWriteLock(

@@ -12,6 +12,7 @@ import {
 
 const LONG_NAME = "一个名称很长很长很长很长很长很长很长很长很长很长的项目";
 const LONG_DESCRIPTION = "描述".repeat(200);
+const MY_UNTESTED = /待我测试/;
 const MENU = { name: `项目「${LONG_NAME}」操作` };
 
 const PROJECT: ProjectListItem = {
@@ -23,6 +24,7 @@ const PROJECT: ProjectListItem = {
 	description: LONG_DESCRIPTION,
 	id: "p1",
 	memberCount: 5,
+	myUntestedCount: 0,
 	name: LONG_NAME,
 	updatedAt: new Date("2026-11-02T04:00:00Z"),
 };
@@ -72,6 +74,15 @@ describe("ProjectCards", () => {
 	it("没有创建人的项目显示「创建人未知」", async () => {
 		const { card } = await renderCard({ createdByUsername: null });
 		expect(within(card).getByText("创建人未知")).toBeDefined();
+	});
+
+	it.each([
+		[0, null],
+		[5, "/projects/p1/test-runs?runScope=assigned"],
+	])("待我测试 %i 条：链接是 %s", async (myUntestedCount, href) => {
+		const { card } = await renderCard({ myUntestedCount });
+		const link = within(card).queryByRole("link", { name: MY_UNTESTED });
+		expect(link?.getAttribute("href") ?? null).toBe(href);
 	});
 
 	it("骨架屏与卡片使用相同的网格", async () => {

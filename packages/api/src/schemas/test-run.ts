@@ -40,6 +40,12 @@ export const voidTestRunSchema = z.object({
 	runId: z.uuid(),
 });
 
+export const updateTestRunSchema = z.object({
+	description: z.string().nullable().optional(),
+	name: z.string().min(1).optional(),
+	runId: z.uuid(),
+});
+
 export const REVIEW_COMMENT_MAX_LENGTH = 2000;
 
 /** 标记评审完成的输入。评审意见选填：空白的意见记为 null。 */

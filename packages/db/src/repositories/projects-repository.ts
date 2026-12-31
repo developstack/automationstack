@@ -1,10 +1,10 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 
 import { db } from "../index";
 import { projectMembers } from "../schema/project-members";
 import { type Project, projects } from "../schema/projects";
 import { testCases } from "../schema/test-cases";
-import { testRuns } from "../schema/test-runs";
+import { testRunCases, testRuns } from "../schema/test-runs";
 import { users } from "../schema/users";
 import type { DbTransaction } from "./repository-types";
 
@@ -14,6 +14,8 @@ export interface ProjectListItem extends Project {
 	createdByAvatarId: string | null;
 	createdByUsername: string | null;
 	memberCount: number;
+	/** 指派给当前用户、现在可以测试但还没有结论的用例数。 */
+	myUntestedCount: number;
 }
 
 export interface CreateProjectInput {
@@ -27,8 +29,31 @@ export interface UpdateProjectInput {
 	name?: string;
 }
 
+/** 指派给用户、还没有结论的用例数。只计算评审完成、没有提交的测试任务。 */
+function untestedCountOf(viewerId: string) {
+	return db.$count(
+		testRunCases,
+		and(
+			eq(testRunCases.assigneeId, viewerId),
+			eq(testRunCases.result, "untested"),
+			inArray(
+				testRunCases.runId,
+				db
+					.select({ id: testRuns.id })
+					.from(testRuns)
+					.where(
+						and(
+							eq(testRuns.projectId, projects.id),
+							inArray(testRuns.status, ["ready", "in_progress"])
+						)
+					)
+			)
+		)
+	);
+}
+
 /** 项目列表的查询。用例数不含已删除的用例。调用方可以再加条件。 */
-export function projectListQuery() {
+export function projectListQuery(viewerId: string) {
 	return db
 		.select({
 			caseCount: db.$count(
@@ -45,6 +70,7 @@ export function projectListQuery() {
 				projectMembers,
 				eq(projectMembers.projectId, projects.id)
 			),
+			myUntestedCount: untestedCountOf(viewerId),
 			name: projects.name,
 			updatedAt: projects.updatedAt,
 		})
@@ -54,8 +80,8 @@ export function projectListQuery() {
 		.$dynamic();
 }
 
-export function listProjects(): Promise<ProjectListItem[]> {
-	return projectListQuery();
+export function listProjects(viewerId: string): Promise<ProjectListItem[]> {
+	return projectListQuery(viewerId);
 }
 
 export async function getProjectById(id: string): Promise<Project | null> {

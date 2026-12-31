@@ -1,5 +1,6 @@
 import {
 	addCasesToRun,
+	assignAllRunCases,
 	assignRunCases,
 	removeRunCases,
 } from "@automationstack/db/repositories/test-run-cases-repository";
@@ -13,6 +14,7 @@ import { protectedProcedure } from "../index";
 import { requireRunCaseMember, requireRunMember } from "../lib/project-scope";
 import { publishInvalidate } from "../lib/realtime-publish";
 import {
+	INVALID_ASSIGNEE_MESSAGE,
 	REVIEW_PENDING_MESSAGE,
 	rejectRunWrite,
 	type TestRunErrorThrowers,
@@ -33,6 +35,11 @@ const removeCasesSchema = z.object({
 const assignSchema = z.object({
 	assigneeId: z.uuid().nullable(),
 	runCaseIds: z.array(z.uuid()).min(1),
+	runId: z.uuid(),
+});
+
+const assignAllSchema = z.object({
+	assigneeId: z.uuid(),
 	runId: z.uuid(),
 });
 
@@ -90,12 +97,15 @@ export const testRunExecutionProcedures = {
 		.input(assignSchema)
 		.use(requireRunMember)
 		.handler(async ({ context, errors, input }) => {
-			const result = await assignRunCases(input);
+			const result = await assignRunCases({
+				...input,
+				actorId: context.user.id,
+			});
 			if (result.kind === "invalid-run-cases") {
 				rejectInvalidRunCases(result.invalidRunCaseIds, errors);
 			}
 			if (result.kind === "invalid-assignee") {
-				throw errors.BAD_REQUEST({ message: "指派的成员不存在" });
+				throw errors.BAD_REQUEST({ message: INVALID_ASSIGNEE_MESSAGE });
 			}
 			if (result.kind !== "ok") {
 				rejectRunWrite(result, errors);
@@ -108,6 +118,30 @@ export const testRunExecutionProcedures = {
 				projectId: result.run.projectId,
 			});
 			return result;
+		}),
+	assignAll: protectedProcedure
+		.errors(testRunErrors)
+		.input(assignAllSchema)
+		.use(requireRunMember)
+		.handler(async ({ context, errors, input }) => {
+			const result = await assignAllRunCases({
+				...input,
+				actorId: context.user.id,
+			});
+			if (result.kind === "invalid-assignee") {
+				throw errors.BAD_REQUEST({ message: INVALID_ASSIGNEE_MESSAGE });
+			}
+			if (result.kind !== "ok") {
+				rejectRunWrite(result, errors);
+			}
+			publishInvalidate({
+				action: "update",
+				context,
+				entity: "testRun",
+				ids: [result.run.id],
+				projectId: result.run.projectId,
+			});
+			return result.run;
 		}),
 	bulkSetResult: protectedProcedure
 		.errors(testRunErrors)

@@ -42,6 +42,8 @@ export interface TestRunListItem {
 	assigneeNames: string[];
 	counts: TestRunResultCounts;
 	createdByName: string | null;
+	/** 指派给当前用户的用例。没有传 viewerId 时都是 0。 */
+	mine: { done: number; total: number };
 	run: TestRun;
 }
 
@@ -76,11 +78,51 @@ const assigneeNamesColumn = sql<
 	string[]
 >`coalesce(array_agg(distinct ${assignee.username}) filter (where ${assignee.id} is not null), '{}')`;
 
+/** 指派给一个用户的用例数。done 是已有结论的用例数。 */
+function mineColumns(viewerId: string | undefined) {
+	const mine =
+		viewerId === undefined
+			? sql`false`
+			: sql`${testRunCases.assigneeId} = ${viewerId}`;
+	return {
+		mineDone:
+			sql<number>`count(${testRunCases.id}) filter (where ${mine} and ${testRunCases.result} <> 'untested')`.mapWith(
+				Number
+			),
+		mineTotal:
+			sql<number>`count(${testRunCases.id}) filter (where ${mine})`.mapWith(
+				Number
+			),
+	};
+}
+
 export type ListTestRunsOptions = Omit<ListTestRunsFilter, "projectId"> & {
 	page?: number;
 	/** 每页条数，默认 TEST_RUN_PAGE_SIZE。 */
 	pageSize?: number;
+	/** 当前用户，用来计算指派给自己的用例数。 */
+	viewerId?: string;
 };
+
+/** 列表的一页，还没有分页。最近创建的在最前面。 */
+function selectRunRows(where: SQL | undefined, viewerId: string | undefined) {
+	return db
+		.select({
+			...getTableColumns(testRuns),
+			...runCountColumns(),
+			...mineColumns(viewerId),
+			assigneeNames: assigneeNamesColumn,
+			createdByName: users.username,
+		})
+		.from(testRuns)
+		.leftJoin(testRunCases, eq(testRunCases.runId, testRuns.id))
+		.leftJoin(assignee, eq(assignee.id, testRunCases.assigneeId))
+		.leftJoin(users, eq(users.id, testRuns.createdBy))
+		.where(where)
+		.groupBy(testRuns.id, users.id)
+		.orderBy(desc(testRuns.createdAt), desc(testRuns.id))
+		.$dynamic();
+}
 
 /**
  * 测试任务，最近创建的在最前面，分页返回。先结算到期的自动提交。
@@ -99,20 +141,7 @@ export async function listTestRuns(
 		.where(where);
 	const runCount = countRow?.value ?? 0;
 	const page = clampPage(filter.page, runCount, pageSize);
-	const rows = await db
-		.select({
-			...getTableColumns(testRuns),
-			...runCountColumns(),
-			assigneeNames: assigneeNamesColumn,
-			createdByName: users.username,
-		})
-		.from(testRuns)
-		.leftJoin(testRunCases, eq(testRunCases.runId, testRuns.id))
-		.leftJoin(assignee, eq(assignee.id, testRunCases.assigneeId))
-		.leftJoin(users, eq(users.id, testRuns.createdBy))
-		.where(where)
-		.groupBy(testRuns.id, users.id)
-		.orderBy(desc(testRuns.createdAt), desc(testRuns.id))
+	const rows = await selectRunRows(where, filter.viewerId)
 		.limit(pageSize)
 		.offset((page - 1) * pageSize);
 	const items = rows.map(
@@ -121,6 +150,8 @@ export async function listTestRuns(
 			blocked,
 			createdByName,
 			failed,
+			mineDone,
+			mineTotal,
 			passed,
 			skipped,
 			total,
@@ -130,6 +161,7 @@ export async function listTestRuns(
 			assigneeNames,
 			counts: { blocked, failed, passed, skipped, total, untested },
 			createdByName,
+			mine: { done: mineDone, total: mineTotal },
 			run,
 		})
 	);

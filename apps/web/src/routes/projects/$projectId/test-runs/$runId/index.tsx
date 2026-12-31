@@ -104,6 +104,7 @@ function RunExecutionPage() {
 	return (
 		<PageTransition className={EXECUTION_MAIN} phase="ready">
 			<RunExecutionView
+				key={runId}
 				onOpenInList={handleOpenInList}
 				onSelectRunCase={handleSelectRunCase}
 				onViewChange={handleViewChange}

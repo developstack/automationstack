@@ -7,12 +7,17 @@ import type { RunCaseDetail } from "@/components/test-runs/run-execution-meta";
 const cases = ["甲", "乙", "丙"].map(
 	(name) =>
 		({
-			runCase: { assigneeId: null, id: name, result: "untested" },
+			assignee: name === "甲" ? { avatarId: null, username: "alice" } : null,
+			runCase: {
+				assigneeId: name === "甲" ? "u-alice" : null,
+				id: name,
+				result: "untested",
+			},
 			testCase: { id: `case-${name}`, name, priority: "P2" },
 		}) as unknown as RunCaseDetail
 );
 
-function renderRows(movable: boolean) {
+function renderRows(movable: boolean, highlightUserId: string | null = null) {
 	const onMoveCase = vi.fn();
 	const onSelect = vi.fn();
 	render(
@@ -20,6 +25,7 @@ function renderRows(movable: boolean) {
 			cases={cases}
 			checkedIds={new Set()}
 			collaboratorsByCaseId={new Map()}
+			highlightUserId={highlightUserId}
 			onMoveCase={movable ? onMoveCase : null}
 			onSelect={onSelect}
 			onToggleChecked={vi.fn()}
@@ -51,6 +57,24 @@ describe("RunCaseRows：调整用例顺序", () => {
 		const { onMoveCase } = renderRows(movable);
 		fireEvent.keyDown(row(name), event);
 		expect(onMoveCase).not.toHaveBeenCalled();
+	});
+
+	it("shows the assignee only for an assigned case", () => {
+		renderRows(true);
+		expect(row("甲").textContent).toContain("指派给 alice");
+		expect(row("乙").textContent).not.toContain("指派给");
+	});
+
+	it.each([
+		["u-alice", ["乙", "丙"]],
+		[null, []],
+	])("dims the cases that are not assigned to %s", (userId, dimmed) => {
+		renderRows(true, userId);
+		expect(
+			["甲", "乙", "丙"].filter((name) =>
+				screen.getByText(name).classList.contains("text-muted-foreground")
+			)
+		).toEqual(dimmed);
 	});
 
 	it("still selects a case with a click", () => {

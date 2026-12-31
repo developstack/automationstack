@@ -96,7 +96,7 @@ export async function isProjectMember(
 export function listProjectsByMember(
 	userId: string
 ): Promise<ProjectListItem[]> {
-	return projectListQuery().where(
+	return projectListQuery(userId).where(
 		inArray(
 			projects.id,
 			db

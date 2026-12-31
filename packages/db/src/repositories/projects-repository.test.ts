@@ -56,7 +56,7 @@ afterAll(async () => {
 });
 
 it("迁移为旧项目补上创建人；不能确定创建人时留空", async () => {
-	expect(await listProjects()).toMatchObject([
+	expect(await listProjects(ALICE)).toMatchObject([
 		{ caseCount: 0, createdByUsername: "alice", memberCount: 2 },
 		{ caseCount: 0, createdByUsername: null, memberCount: 1 },
 	]);
@@ -81,4 +81,36 @@ it("新项目记录创建人；普通用户只看到自己加入的项目", asyn
 		createdByUsername: "alice",
 		memberCount: 1,
 	});
+});
+
+it("待我测试的数量：只计算评审完成、指派给自己、未测的用例", async () => {
+	await memoryDb().exec(`
+		WITH run AS (
+			INSERT INTO test_runs (project_id, name, status)
+			SELECT '${SEED_PROJECT}', status::text, status
+			FROM unnest(ARRAY['pending_review', 'ready', 'in_progress', 'voided']::test_run_status[]) AS status
+			RETURNING id
+		), module AS (
+			INSERT INTO modules (project_id, name) VALUES ('${SEED_PROJECT}', 'm') RETURNING id
+		), item AS (
+			INSERT INTO test_cases (project_id, module_id, name)
+			SELECT '${SEED_PROJECT}', module.id, name FROM module, unnest(ARRAY['a', 'b', 'c']) AS name
+			RETURNING id, module_id, name
+		)
+		INSERT INTO test_run_cases (run_id, case_id, module_id, assignee_id, result)
+		SELECT run.id, item.id, item.module_id,
+			CASE item.name WHEN 'c' THEN '${ALICE}'::uuid ELSE '${BOB}'::uuid END,
+			CASE item.name WHEN 'b' THEN 'passed' ELSE 'untested' END::test_run_case_result
+		FROM run, item;
+	`);
+	const [project] = await listProjectsByMember(BOB).then((items) =>
+		items.filter((item) => item.id === SEED_PROJECT)
+	);
+	expect(project?.myUntestedCount).toBe(2);
+	const others = await listProjects(ALICE);
+	expect(others.map((item) => [item.name, item.myUntestedCount])).toEqual([
+		["旧项目", 0],
+		["导入的项目", 2],
+		["新项目", 0],
+	]);
 });

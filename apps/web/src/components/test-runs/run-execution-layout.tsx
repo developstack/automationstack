@@ -55,6 +55,7 @@ export function RunExecutionLayout(props: RunExecutionLayoutProps) {
 		>
 			<RunExecutionHeader
 				counts={{ ...props.selection.counts, total: data.cases.length }}
+				mine={data.mine}
 				onViewChange={props.onViewChange}
 				projectId={props.projectId}
 				run={data.run}

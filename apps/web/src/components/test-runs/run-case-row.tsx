@@ -1,7 +1,6 @@
 import { Button } from "@automationstack/ui/components/button";
 import { Checkbox } from "@automationstack/ui/components/checkbox";
 import { cn } from "@automationstack/ui/lib/utils";
-import { UserIcon } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 
 import { CaseCollaboratorsCell } from "@/components/cases/case-collaborators-cell";
@@ -10,6 +9,7 @@ import {
 	useStepRowDrag,
 } from "@/components/cases/step-drag";
 import { TruncatedText } from "@/components/interaction/truncated-text";
+import { UserAvatar } from "@/components/layout/user-avatar";
 import { StatusBadge } from "@/components/status/status-badge";
 import { MOVE_KEY_SHORTCUTS } from "@/components/test-runs/run-case-drag";
 import type { RunCaseDetail } from "@/components/test-runs/run-execution-meta";
@@ -63,17 +63,19 @@ function useSelectedRowRef(
 }
 
 function RunCaseRowContent({
+	dimmed,
 	item,
 	onSelect,
 	selected,
 	sortable,
 }: {
+	dimmed: boolean;
 	item: RunCaseDetail;
 	onSelect: () => void;
 	selected: boolean;
 	sortable: boolean;
 }) {
-	const { runCase, testCase } = item;
+	const { assignee, runCase, testCase } = item;
 	const Icon = RESULT_ICONS[runCase.result];
 
 	return (
@@ -96,13 +98,16 @@ function RunCaseRowContent({
 				)}
 			/>
 			<span className="sr-only">{RESULT_LABELS[runCase.result]}</span>
-			<TruncatedText className="flex-1" text={testCase.name} />
+			<TruncatedText
+				className={cn("flex-1", dimmed && !selected && "text-muted-foreground")}
+				text={testCase.name}
+			/>
 			<StatusBadge kind="priority" value={testCase.priority} />
-			{runCase.assigneeId !== null && (
-				<UserIcon
-					aria-hidden="true"
-					className="icon-stroke-regular size-3 text-muted-foreground"
-				/>
+			{assignee === null ? null : (
+				<span className="shrink-0" title={`指派给 ${assignee.username}`}>
+					<UserAvatar className="size-5" user={assignee} />
+					<span className="sr-only">指派给 {assignee.username}</span>
+				</span>
 			)}
 		</Button>
 	);
@@ -111,6 +116,8 @@ function RunCaseRowContent({
 export interface RunCaseRowProps {
 	checked: boolean;
 	collaborators: CaseCollaborators | undefined;
+	/** 用例不是指派给当前用户的，名称颜色变淡。 */
+	dimmed: boolean;
 	/** 在本组中的位置，从 0 开始。 */
 	index: number;
 	item: RunCaseDetail;
@@ -122,9 +129,28 @@ export interface RunCaseRowProps {
 	sortable: boolean;
 }
 
+function useRowHandlers(
+	runCaseId: string,
+	{
+		onSelect,
+		onToggleChecked,
+	}: Pick<RunCaseRowProps, "onSelect" | "onToggleChecked">
+) {
+	const handleSelect = useCallback(
+		() => onSelect(runCaseId),
+		[onSelect, runCaseId]
+	);
+	const handleToggle = useCallback(
+		() => onToggleChecked(runCaseId),
+		[onToggleChecked, runCaseId]
+	);
+	return { handleSelect, handleToggle };
+}
+
 export function RunCaseRow({
 	checked,
 	collaborators,
+	dimmed,
 	index,
 	item,
 	onSelect,
@@ -136,14 +162,10 @@ export function RunCaseRow({
 	const { runCase, testCase } = item;
 	const drag = useStepRowDrag(runCase.id, index);
 	const setRef = useSelectedRowRef(selected, drag.setRowRef);
-	const handleSelect = useCallback(
-		() => onSelect(runCase.id),
-		[onSelect, runCase.id]
-	);
-	const handleToggle = useCallback(
-		() => onToggleChecked(runCase.id),
-		[onToggleChecked, runCase.id]
-	);
+	const { handleSelect, handleToggle } = useRowHandlers(runCase.id, {
+		onSelect,
+		onToggleChecked,
+	});
 
 	return (
 		<li
@@ -161,6 +183,7 @@ export function RunCaseRow({
 				/>
 			) : null}
 			<RunCaseRowContent
+				dimmed={dimmed}
 				item={item}
 				onSelect={handleSelect}
 				selected={selected}

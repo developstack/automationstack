@@ -7,6 +7,7 @@ import type { RunCaseDetail } from "@/components/test-runs/run-execution-meta";
 
 function detail(id: string, moduleId: string, name: string): RunCaseDetail {
 	return {
+		assignee: null,
 		runCase: { assigneeId: null, id, result: "untested" },
 		testCase: {
 			id: `case-${id}`,
@@ -42,6 +43,7 @@ const groups: RunCaseGroup[] = [
 const rows = {
 	checkedIds: new Set<string>(),
 	collaboratorsByCaseId: new Map(),
+	highlightUserId: null,
 	onMoveCase: null,
 	onSelect: vi.fn(),
 	onToggleChecked: vi.fn(),

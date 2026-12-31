@@ -24,10 +24,12 @@ function RowActionsTrigger({ runName }: { runName: string }) {
 }
 
 export interface TestRunRowActionsMenuProps {
+	canAssign: boolean;
 	canEdit: boolean;
 	canRetest: boolean;
 	canUnlock: boolean;
 	canVoid: boolean;
+	onAssign: () => void;
 	onEdit: () => void;
 	onRetest: () => void;
 	onUnlock: () => void;
@@ -42,6 +44,11 @@ export function TestRunRowActionsMenu(props: TestRunRowActionsMenuProps) {
 			<DropdownMenuContent align="end">
 				{props.canEdit ? (
 					<DropdownMenuItem onClick={props.onEdit}>编辑</DropdownMenuItem>
+				) : null}
+				{props.canAssign ? (
+					<DropdownMenuItem onClick={props.onAssign}>
+						整个任务指派给…
+					</DropdownMenuItem>
 				) : null}
 				{props.canRetest ? (
 					<DropdownMenuItem onClick={props.onRetest}>

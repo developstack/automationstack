@@ -17,6 +17,8 @@ import {
 } from "@/components/test-runs/run-execution-handlers";
 import {
 	DEFAULT_RUN_CASE_FILTER,
+	type MyProgress,
+	myProgressOf,
 	type RunCaseDetail,
 	type RunCaseFilter,
 	type TestRunDetailView,
@@ -31,6 +33,10 @@ import {
 	type RunPermissions,
 	runPermissions,
 } from "@/components/test-runs/test-run-meta";
+import {
+	type RunAssignHandlers,
+	useAssignHandlers,
+} from "@/components/test-runs/use-assign-handlers";
 import { useAttachmentStorageStatus } from "@/components/test-runs/use-attachment-upload";
 import {
 	type MoveRunCase,
@@ -57,6 +63,8 @@ export function useRunAttachmentStorage(): RunAttachmentStorage {
 export interface RunExecutionData {
 	cases: readonly RunCaseDetail[];
 	filter: RunCaseFilter;
+	/** 指派给当前用户的用例的进度。 */
+	mine: MyProgress;
 	moveCase: MoveRunCase;
 	permissions: RunPermissions;
 	run: TestRunDetailView["run"];
@@ -77,6 +85,7 @@ export function useRunExecutionData(runId: string): RunExecutionData {
 	return {
 		cases,
 		filter,
+		mine: myProgressOf(cases, user?.id ?? null),
 		moveCase,
 		permissions: runPermissions(run.status),
 		run,
@@ -95,6 +104,7 @@ export interface RunExecutionOptions {
 
 export interface RunExecutionState {
 	addOpen: boolean;
+	assign: RunAssignHandlers;
 	bulk: RunBulkHandlers;
 	checked: CheckedIds;
 	data: RunExecutionData;
@@ -133,13 +143,14 @@ export function useRunExecution(
 		mutations,
 		runId,
 		selection,
-		user: data.user,
 	});
+	const assign = useAssignHandlers({ checked, mutations, runId, selection });
 	const openAdd = useCallback(() => setAddOpen(true), []);
 	const closeAdd = useCallback(() => setAddOpen(false), []);
 
 	return {
 		addOpen,
+		assign,
 		bulk,
 		checked,
 		data,

@@ -7,6 +7,9 @@ import { describe, expect, it, vi } from "vitest";
 import { TestRunRowActions } from "@/components/test-runs/test-run-row-actions";
 import { openMenuItems } from "@/test-dom-fixtures";
 
+vi.mock("@/components/test-runs/assign-run-dialog", () => ({
+	AssignRunDialog: () => null,
+}));
 vi.mock("@/components/test-runs/create-from-failed-dialog", () => ({
 	CreateFromFailedDialog: () => null,
 }));
@@ -45,6 +48,7 @@ function listItem(status: TestRunStatus, failed: number): TestRunListItem {
 			untested: 0,
 		},
 		createdByName: null,
+		mine: { done: 0, total: 0 },
 		run: {
 			completedAt: null,
 			createdAt: CREATED_AT,
@@ -80,7 +84,7 @@ describe("TestRunRowActions：菜单里只有能用的操作", () => {
 			"in_progress",
 			2,
 			creator,
-			["编辑", "从失败用例创建", "作废"],
+			["编辑", "整个任务指派给…", "从失败用例创建", "作废"],
 		],
 		[
 			"没有失败用例：没有「从失败用例创建」",

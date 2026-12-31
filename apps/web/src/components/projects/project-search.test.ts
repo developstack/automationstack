@@ -20,6 +20,7 @@ function project(
 		description: null,
 		id,
 		memberCount: 0,
+		myUntestedCount: 0,
 		name: id,
 		updatedAt: new Date(0),
 		...overrides,
