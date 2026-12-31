@@ -49,7 +49,7 @@ function AlertDialogContent({
 			<AlertDialogOverlay />
 			<AlertDialogPrimitive.Popup
 				className={cn(
-					"group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 gap-6 rounded-lg border border-transparent bg-popover p-6 text-popover-foreground shadow-popover outline-none ring-1 ring-foreground/10 transition-[opacity,scale] duration-150 ease-out data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-ending-style:scale-95 data-starting-style:scale-95 data-ending-style:opacity-0 data-starting-style:opacity-0 data-[size=default]:sm:max-w-lg",
+					"group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full -translate-x-1/2 -translate-y-1/2 grid-cols-1 gap-6 overflow-y-auto rounded-lg border border-transparent bg-popover p-6 text-popover-foreground shadow-popover outline-none ring-1 ring-foreground/10 transition-[opacity,scale] duration-150 ease-out data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-ending-style:scale-95 data-starting-style:scale-95 data-ending-style:opacity-0 data-starting-style:opacity-0 **:data-[slot=textarea]:max-h-[40dvh] data-[size=default]:sm:max-w-lg",
 					className
 				)}
 				data-size={size}
