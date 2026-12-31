@@ -42,7 +42,6 @@ const groups: RunCaseGroup[] = [
 
 const rows = {
 	checkedIds: new Set<string>(),
-	collaboratorsByCaseId: new Map(),
 	highlightUserId: null,
 	onMoveCase: null,
 	onSelect: vi.fn(),

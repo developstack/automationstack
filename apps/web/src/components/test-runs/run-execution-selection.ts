@@ -55,7 +55,6 @@ export interface RunCaseSelection {
 	counts: ResultCounts;
 	moduleOptions: readonly ModuleOption[];
 	selected: RunCaseDetail | null;
-	selectedTestCaseId: string | null;
 	visibleCases: readonly RunCaseDetail[];
 }
 
@@ -86,7 +85,6 @@ export function useRunCaseSelection(
 		counts,
 		moduleOptions,
 		selected,
-		selectedTestCaseId: selected?.testCase.id ?? null,
 		visibleCases,
 	};
 }
