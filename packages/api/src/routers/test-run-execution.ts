@@ -20,6 +20,7 @@ import {
 	type TestRunErrorThrowers,
 	testRunErrors,
 } from "../lib/test-run-errors";
+import { verdictSource } from "../lib/verdict-source";
 import { testRunCaseResultSchema } from "../schemas/test-run";
 
 const addCasesSchema = z.object({
@@ -153,7 +154,7 @@ export const testRunExecutionProcedures = {
 				result: input.result,
 				runCaseIds: input.runCaseIds,
 				runId: input.runId,
-				via: "manual",
+				via: verdictSource(context.actor),
 			});
 			if (result.kind === "invalid-run-cases") {
 				rejectInvalidRunCases(result.invalidRunCaseIds, errors);
@@ -205,7 +206,7 @@ export const testRunExecutionProcedures = {
 				comment: input.comment,
 				result: input.result,
 				runCaseId: input.runCaseId,
-				via: "manual",
+				via: verdictSource(context.actor),
 			});
 			if (result.kind === "review-pending") {
 				throw errors.CONFLICT({ message: REVIEW_PENDING_MESSAGE });

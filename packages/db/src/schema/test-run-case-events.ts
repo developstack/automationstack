@@ -14,7 +14,7 @@ export const testRunCaseEvents = pgTable(
 		createdAt: timestamp("created_at", { withTimezone: true })
 			.notNull()
 			.defaultNow(),
-		/** 判定的方式：手动或自动化回写。改回未测时为空。迁移 0027 之前的自动化判定可能记为手动。 */
+		/** 判定的方式：手动、自动化回写或 MCP。改回未测时为空。迁移 0027 之前的自动化判定可能记为手动。 */
 		executedVia: testRunExecutedViaEnum("executed_via"),
 		fromResult: testRunCaseResultEnum("from_result").notNull(),
 		id: uuid("id").primaryKey().defaultRandom(),

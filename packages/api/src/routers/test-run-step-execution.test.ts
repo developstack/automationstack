@@ -60,6 +60,7 @@ describe("testRuns.saveStepResults：每个步骤记录实际结果", () => {
 			caseVersion: 3,
 			judged: { s1: "passed", s2: "failed", s3: "skipped" },
 			runCaseId: RUN_CASE_ID,
+			via: "manual",
 		});
 		expect(mocks.publishInvalidate).toHaveBeenCalledTimes(1);
 	});

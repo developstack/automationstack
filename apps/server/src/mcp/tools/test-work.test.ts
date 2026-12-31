@@ -27,6 +27,7 @@ function runCase(id: string, assigneeId: string | null, result = "untested") {
 					: [],
 		},
 		testCase: {
+			currentVersion: 4,
 			id: `case-${id}`,
 			moduleName: "登录",
 			name: id,
@@ -56,7 +57,13 @@ async function callTool(
 	const registerTool = vi.fn();
 	registerTestWorkTools(
 		{ registerTool } as unknown as McpServer,
-		{ testRuns } as unknown as ApiClient,
+		{
+			testRunAttachments: {
+				countBySteps: () =>
+					Promise.resolve([{ count: 2, runCaseId: "b", stepId: "s1" }]),
+			},
+			testRuns,
+		} as unknown as ApiClient,
 		{ siteUrl: "https://tests.example.com", userId: "me" }
 	);
 	const tool = registerTool.mock.calls.find(([key]) => key === name);
@@ -116,21 +123,31 @@ describe("get_test_run：读取测试任务的内容", () => {
 	it("分页", async () => {
 		const page = await getRun({ page: 2, pageSize: 2, scope: "all" });
 		expect(namesOf(page)).toEqual(["c", "d"]);
+		expect(page.cases[0].caseVersion).toBe(4);
 		expect(page.total).toBe(5);
 	});
 
-	it("步骤带有判定和实际结果，不返回截图", async () => {
+	it("步骤带有判定、实际结果和实际附件的数量，不返回截图", async () => {
 		const page = await getRun({ scope: "mine" });
 		expect(page.cases[1].steps).toEqual([
 			{
 				actualResult: "报错",
+				attachmentCount: 2,
 				expected: "成功",
 				result: "failed",
 				step: "登录",
+				stepId: "s1",
 			},
 		]);
 		expect(page.cases[0].steps).toEqual([
-			{ actualResult: null, expected: "成功", result: null, step: "登录" },
+			{
+				actualResult: null,
+				attachmentCount: 0,
+				expected: "成功",
+				result: null,
+				step: "登录",
+				stepId: "s1",
+			},
 		]);
 	});
 

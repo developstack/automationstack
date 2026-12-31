@@ -28,7 +28,7 @@ function isAutomationTakeover(
 	return (
 		input.automationTakeover === true &&
 		snapshot.result === input.toResult &&
-		snapshot.executedVia === "manual"
+		(snapshot.executedVia === "manual" || snapshot.executedVia === "mcp")
 	);
 }
 

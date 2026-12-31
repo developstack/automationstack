@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm";
+import { and, count, eq, inArray, isNotNull } from "drizzle-orm";
 
 import { db } from "../index";
 import type { StorageBackendId } from "../schema/storage-settings";
@@ -197,6 +197,22 @@ export async function listAttachmentsForRunCases(
 		.from(testRunAttachments)
 		.where(inArray(testRunAttachments.runCaseId, [...runCaseIds]))
 		.orderBy(...ATTACHMENT_ORDER);
+}
+
+/** 一个测试任务中，每个步骤的实际附件数量。没有实际附件的步骤不返回。 */
+export async function countStepAttachments(
+	runId: string
+): Promise<{ count: number; runCaseId: string; stepId: string }[]> {
+	const { runCaseId, stepId } = testRunAttachments;
+	const rows = await db
+		.select({ count: count(), runCaseId, stepId })
+		.from(testRunAttachments)
+		.innerJoin(testRunCases, eq(testRunCases.id, runCaseId))
+		.where(and(eq(testRunCases.runId, runId), isNotNull(stepId)))
+		.groupBy(runCaseId, stepId);
+	return rows.flatMap((row) =>
+		row.stepId === null ? [] : [{ ...row, stepId: row.stepId }]
+	);
 }
 
 export type RemoveAttachmentResult =

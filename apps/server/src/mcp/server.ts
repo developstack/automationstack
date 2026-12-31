@@ -12,6 +12,8 @@ import { registerCaseScreenshotTools } from "./tools/case-screenshots";
 import { registerCaseTools } from "./tools/cases";
 import { registerModuleTools } from "./tools/modules";
 import { registerProjectTools } from "./tools/projects";
+import { registerRecordTestResultsTool } from "./tools/record-test-results";
+import { registerRunScreenshotTools } from "./tools/run-screenshots";
 import { registerTestRunTools } from "./tools/test-runs";
 import { registerTestWorkTools } from "./tools/test-work";
 
@@ -42,6 +44,8 @@ function createMcpServer(user: User, secure: boolean): McpServer {
 	registerCaseTools(server, client);
 	registerCaseScreenshotTools(server, client);
 	registerTestRunTools(server, client);
+	registerRecordTestResultsTool(server, client);
+	registerRunScreenshotTools(server, client);
 	registerTestWorkTools(server, client, {
 		siteUrl: env.CORS_ORIGIN,
 		userId: user.id,

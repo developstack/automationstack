@@ -6,6 +6,7 @@ import { testRunAttachments } from "../schema/test-run-attachments";
 import {
 	type TestRun,
 	type TestRunCase,
+	type TestRunExecutedVia,
 	testRunCases,
 } from "../schema/test-runs";
 import type { DbTransaction } from "./repository-types";
@@ -36,6 +37,8 @@ export interface SaveRunCaseStepResultsInput {
 	caseVersion: number;
 	judged: JudgedSteps;
 	runCaseId: string;
+	/** 判定的方式，默认是手动。 */
+	via?: TestRunExecutedVia;
 }
 
 export interface RunCaseChanged {
@@ -168,7 +171,7 @@ export async function writeStepVerdict(
 			comment,
 			executedAt: new Date(),
 			executedBy: input.actorId,
-			executedVia: "manual",
+			executedVia: input.via ?? "manual",
 			lastAutomationExecutionId: null,
 			result,
 			stepResults,
@@ -181,6 +184,7 @@ export async function writeStepVerdict(
 	await insertRunCaseEvents(tx, {
 		actorId: input.actorId,
 		comment,
+		executedVia: input.via,
 		snapshots: [
 			{ comment: target.comment, id: input.runCaseId, result: target.result },
 		],

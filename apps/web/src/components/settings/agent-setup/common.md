@@ -72,9 +72,32 @@
 #### 查看要测试的内容
 
 - **`list_my_test_work`** —— 列出指派给你的未测用例，按测试任务分组。它只列出评审完成、还没有测完的测试任务。可以按项目、模块和优先级筛选。每个测试任务带有链接和你的进度。
-- **`get_test_run`** —— 按 `runId` 读取一个测试任务中用例的正文、结论和实际结果。默认只返回指派给你的未测用例。`scope` 填 `mine` 或 `all` 时返回更多用例。
+- **`get_test_run`** —— 按 `runId` 读取一个测试任务中用例的正文、结论和实际结果。默认只返回指派给你的未测用例。`scope` 填 `mine` 或 `all` 时返回更多用例。每条用例带有 `runCaseId` 和 `caseVersion`。每个步骤带有 `stepId` 和实际附件的数量（`attachmentCount`）。
 
-这两个工具只读。MCP 不能写入结论，你要在测试任务页面写入结论。
+这两个工具只读。
+
+#### 写入测试结论
+
+- **`record_test_results`** —— 把测试任务中的用例判定为通过、失败、阻塞或跳过。一次最多写入 50 条用例。结论立即计入测试报告，不需要你确认。
+
+规则：
+
+- 测试任务必须已经评审完成。已提交或已作废的测试任务不能写入。
+- 失败或阻塞必须写明实际结果。用例有步骤时，必须指出是哪一步。
+- 没有判定的步骤记为跳过。
+- 默认不覆盖已有的结论。要重测或更正时，告诉 agent 覆盖已有的结论。
+- 执行人是 API Token 的所属用户。测试任务页和测试报告标明判定来自 MCP。
+- 自动化回写默认不覆盖 MCP 写入的结论。
+
+#### 给测试任务的步骤添加图片
+
+图片必须是本地文件，并且 agent 可以执行 shell 命令。分三步：
+
+1. 调用 `create_run_screenshot_upload`。给出 `get_test_run` 返回的 `runCaseId` 和 `stepId`，以及图片的类型和准确的字节数（`sizeBytes`）。
+2. 把 shell 变量 `FILE` 设为本地图片的路径。然后执行返回的 `curl` 命令。
+3. 调用 `attach_run_screenshot`。给出相同的 `runCaseId` 和 `stepId`、返回的 `storageKey` 和文件名。图片加到这个步骤的实际附件的最后。
+
+已提交或已作废的测试任务不能添加图片。MCP 不能删除图片，你可以在测试任务页面删除。
 
 ### 写入：只有一条通道
 
@@ -154,6 +177,7 @@ curl --fail --silent --show-error -X PUT -H 'Content-Type: image/png' --upload-f
 | `ensure_module_path` | 路径最多 **10 段** |
 | `import_test_cases` | 每批最多 **50 条**，超了整批被拒；一行最多引用 **200** 个上传凭证 |
 | `create_screenshot_upload` | 每次一张图片；每个文件最多 **10 MB**，每组最多 **9** 张 |
+| `create_run_screenshot_upload` | 每次一张图片；每个文件最多 **20 MB**，每个步骤最多 **20** 个实际附件 |
 | `change_case_status` | 每次最多 **100 条**，超了整批被拒 |
 | `move_cases` | 每次最多 **100 条**，超了整批被拒 |
 | `delete_cases` | 每次最多 **100 条**，超了整批被拒 |

@@ -27,6 +27,7 @@ export const testRunAttachmentKindEnum = pgEnum("test_run_attachment_kind", [
 export const testRunExecutedViaEnum = pgEnum("test_run_executed_via", [
 	"manual",
 	"automation",
+	"mcp",
 ]);
 
 export type TestRunStatus = (typeof testRunStatusEnum.enumValues)[number];

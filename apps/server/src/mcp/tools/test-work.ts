@@ -27,14 +27,16 @@ const LIST_MY_TEST_WORK_DESCRIPTION =
 const GET_TEST_RUN_DESCRIPTION =
 	"Read ONE test run (测试任务) and the full content of its cases: " +
 	"preconditions, steps, expected results, and the verdicts and actual results " +
-	"so far. By default it returns only the cases that are assigned to you and " +
+	"so far. Each step has its stepId and attachmentCount, the number of images " +
+	"and videos that are already in its actual result; the files themselves are " +
+	"not returned. By default it returns only the cases that are assigned to you and " +
 	"still untested; set scope to 'mine' or 'all' for more. counts and mine " +
 	"describe the whole run, so an empty cases[] does not mean an empty run. " +
 	"Use the runId from list_my_test_work, or the last path segment of the " +
 	"run's URL (/projects/<projectId>/test-runs/<runId>). You must be a member " +
-	"of the project. This tool is read-only: there is no tool that writes a " +
-	"verdict. Never say that a case passed because you read it; the user tests " +
-	"it and records the verdict on the run's page.";
+	"of the project. This tool is read-only. Write verdicts with " +
+	"record_test_results, which needs runCaseId, caseVersion and stepId. Never " +
+	"say that a case passed because you read it.";
 
 const getTestRunInput = {
 	page: z.number().int().min(1).optional().describe("1-based page number."),
@@ -76,14 +78,27 @@ function progressOf(cases: readonly RunCaseItem[]) {
 	return { done: done.length, total: cases.length };
 }
 
-/** 一条用例的正文和已有的结论。步骤的截图不返回给 MCP。 */
-function shapeRunCase({ assignee, runCase, testCase }: RunCaseItem) {
+type StepCounts = Awaited<
+	ReturnType<ApiClient["testRunAttachments"]["countBySteps"]>
+>;
+
+/** 一条用例的正文和已有的结论。步骤的截图不返回给 MCP，只返回实际附件的数量。 */
+function shapeRunCase(
+	{ assignee, runCase, testCase }: RunCaseItem,
+	stepCounts: StepCounts
+) {
+	const countById = new Map(
+		stepCounts
+			.filter((item) => item.runCaseId === runCase.id)
+			.map((item) => [item.stepId, item.count])
+	);
 	const resultById = new Map(
 		runCase.stepResults.map((item) => [item.stepId, item])
 	);
 	return {
 		assignee: assignee?.username ?? null,
 		caseId: testCase.id,
+		caseVersion: testCase.currentVersion,
 		comment: runCase.comment,
 		moduleName: testCase.moduleName,
 		name: testCase.name,
@@ -93,9 +108,11 @@ function shapeRunCase({ assignee, runCase, testCase }: RunCaseItem) {
 		runCaseId: runCase.id,
 		steps: testCase.steps.map(({ expected, id, step }) => ({
 			actualResult: resultById.get(id)?.actualResult ?? null,
+			attachmentCount: countById.get(id) ?? 0,
 			expected,
 			result: resultById.get(id)?.result ?? null,
 			step,
+			stepId: id,
 		})),
 	};
 }
@@ -105,7 +122,11 @@ async function getTestRun(
 	{ siteUrl, userId }: TestWorkContext,
 	input: GetTestRunInput
 ): Promise<ToolResult> {
-	const { cases, run } = await client.testRuns.get({ runId: input.runId });
+	const { runId } = input;
+	const [{ cases, run }, stepCounts] = await Promise.all([
+		client.testRuns.get({ runId }),
+		client.testRunAttachments.countBySteps({ runId }),
+	]);
 	const { page = 1, pageSize = RUN_CASES_DEFAULT_PAGE_SIZE } = input;
 	const scope = input.scope ?? "mine_untested";
 	const mine = cases.filter(({ runCase }) => runCase.assigneeId === userId);
@@ -118,7 +139,7 @@ async function getTestRun(
 	return jsonResult({
 		cases: matched
 			.slice((page - 1) * pageSize, page * pageSize)
-			.map(shapeRunCase),
+			.map((item) => shapeRunCase(item, stepCounts)),
 		counts: progressOf(cases),
 		mine: progressOf(mine),
 		page,

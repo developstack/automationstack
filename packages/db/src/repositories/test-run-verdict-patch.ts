@@ -50,7 +50,7 @@ export function buildResultPatch(input: ResultPatchInput): RunCaseResultPatch {
 	patch.executedAt = new Date();
 	patch.executedBy = input.actorId;
 	patch.executedVia = input.via;
-	if (input.via === "manual") {
+	if (input.via !== "automation") {
 		patch.lastAutomationExecutionId = null;
 	}
 	patch.caseVersion = sql`(select ${testCases.currentVersion} from ${testCases} where ${testCases.id} = ${testRunCases.caseId})`;

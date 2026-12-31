@@ -1,5 +1,6 @@
 import { reorderStepAttachments } from "@automationstack/db/repositories/test-run-attachment-order";
 import {
+	countStepAttachments,
 	listAttachments,
 	prepareAttachmentUpload,
 	registerStepAttachment,
@@ -25,6 +26,7 @@ import { getObjectStorage } from "../lib/object-storage";
 import {
 	requireRunAttachmentMember,
 	requireRunCaseMember,
+	requireRunMember,
 } from "../lib/project-scope";
 import { publishInvalidate } from "../lib/realtime-publish";
 import {
@@ -105,6 +107,12 @@ function rejectAttachmentWrite(
 }
 
 export const testRunAttachmentsRouter = {
+	/** 一个测试任务中，每个步骤的实际附件数量。 */
+	countBySteps: protectedProcedure
+		.input(z.object({ runId: z.uuid() }))
+		.use(requireRunMember)
+		.handler(({ input }) => countStepAttachments(input.runId)),
+
 	list: protectedProcedure
 		.input(runCaseSchema)
 		.use(requireRunCaseMember)
