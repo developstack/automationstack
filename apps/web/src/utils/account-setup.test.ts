@@ -1,5 +1,6 @@
 import { EMAIL_REQUIRED } from "@automationstack/api/auth/email-gate";
 import { PASSWORD_CHANGE_REQUIRED } from "@automationstack/api/auth/password-change-gate";
+import type { UserRole } from "@automationstack/db/schema/users";
 import { ORPCError } from "@orpc/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,7 +16,7 @@ import { isUnauthorizedError } from "./session-expiry";
 const user = (
 	emailRequired: boolean,
 	mustChangePassword = false,
-	role: "admin" | "member" = "member"
+	role: UserRole = "tester"
 ) => ({ emailRequired, mustChangePassword, role });
 
 describe("accountSetupRedirect", () => {
@@ -30,7 +31,7 @@ describe("accountSetupRedirect", () => {
 			"/settings/mail",
 			null,
 		],
-		["普通用户不能", user(true), "/settings/mail", "/add-email"],
+		["非管理员不能", user(true), "/settings/mail", "/add-email"],
 		[
 			"必须修改密码的管理员不能",
 			user(true, true, "admin"),

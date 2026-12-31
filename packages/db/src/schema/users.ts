@@ -8,10 +8,14 @@ import {
 } from "drizzle-orm/pg-core";
 
 /**
- * 平台角色：admin 是管理员，member 是普通用户（ADR 0008）。
+ * 平台角色：admin 是管理员，tester 是测试，developer 是开发（ADR 0017）。测试和开发的权限相同。
  * 只有管理员能创建项目、管理用户和项目成员。
  */
-export const userRoleEnum = pgEnum("user_role", ["admin", "member"]);
+export const userRoleEnum = pgEnum("user_role", [
+	"admin",
+	"tester",
+	"developer",
+]);
 
 export type UserRole = (typeof userRoleEnum.enumValues)[number];
 
@@ -29,7 +33,7 @@ export const users = pgTable("users", {
 	id: uuid("id").primaryKey().defaultRandom(),
 	mustChangePassword: boolean("must_change_password").notNull().default(false),
 	passwordHash: text("password_hash"),
-	role: userRoleEnum("role").notNull().default("member"),
+	role: userRoleEnum("role").notNull().default("tester"),
 	/** 在这个时间之前签发的会话无效。用户通过邮件重置密码时写入。 */
 	sessionsValidAfter: timestamp("sessions_valid_after", { withTimezone: true }),
 	updatedAt: timestamp("updated_at", { withTimezone: true })

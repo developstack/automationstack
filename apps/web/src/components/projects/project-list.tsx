@@ -143,7 +143,7 @@ export function ProjectList({
 	);
 	const { close, create, dialog, edit, remove } = useProjectDialogState();
 	const { user } = useSession();
-	// 普通用户不能新建、编辑和删除项目，所以不显示这些按钮。服务端也检查。
+	// 非管理员不能新建、编辑和删除项目，所以不显示这些按钮。服务端也检查。
 	const canCreate = user !== null && canCreateProject(user.role);
 	const canManage =
 		user !== null && canAdministerProject({ platformRole: user.role });

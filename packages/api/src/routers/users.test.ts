@@ -40,14 +40,15 @@ vi.mock("@automationstack/db/password", () => ({
 const actingAdmin = testUser();
 const localUser = testUser({
 	id: "22222222-2222-4222-8222-222222222222",
-	role: "member",
+	role: "tester",
 	username: "bob",
 });
 const context = callContext(actingAdmin);
 
 const PLATFORM_ROLES = [
 	["admin", "管理员"],
-	["member", "普通用户"],
+	["tester", "测试"],
+	["developer", "开发"],
 ] as const;
 
 function setRole(id: string, role: UserRole) {
@@ -94,9 +95,9 @@ describe("users.setRole：用户可以设为两个平台角色", () => {
 describe("users.setRole 和 users.setDisabled：保护最后一个可以登录的管理员", () => {
 	const lastAdmin: User = { ...localUser, role: "admin" };
 
-	it("不能把自己降级为普通用户", async () => {
+	it("不能把自己降级为非管理员", async () => {
 		mocks.getUserById.mockResolvedValue(actingAdmin);
-		await expect(setRole(actingAdmin.id, "member")).rejects.toMatchObject({
+		await expect(setRole(actingAdmin.id, "tester")).rejects.toMatchObject({
 			code: "BAD_REQUEST",
 			message: "不能取消自己的管理员身份",
 		});
@@ -113,7 +114,7 @@ describe("users.setRole 和 users.setDisabled：保护最后一个可以登录�
 	});
 
 	it.each([
-		["降级", () => setRole(lastAdmin.id, "member"), "不能降级最后一个管理员"],
+		["降级", () => setRole(lastAdmin.id, "tester"), "不能降级最后一个管理员"],
 		["停用", () => setDisabled(lastAdmin.id, true), "不能停用最后一个管理员"],
 	])("只剩一个可以登录的管理员：不能%s", async (_name, act, message) => {
 		mocks.getUserById.mockResolvedValue(lastAdmin);
@@ -126,8 +127,8 @@ describe("users.setRole 和 users.setDisabled：保护最后一个可以登录�
 	it("没有本地密码的管理员不计入：降级不受限制", async () => {
 		mocks.getUserById.mockResolvedValue({ ...lastAdmin, passwordHash: null });
 		mocks.countLocalLoginAdmins.mockResolvedValue(1);
-		await expect(setRole(lastAdmin.id, "member")).resolves.toMatchObject({
-			role: "member",
+		await expect(setRole(lastAdmin.id, "tester")).resolves.toMatchObject({
+			role: "tester",
 		});
 	});
 
@@ -172,9 +173,9 @@ describe("users.resetPassword", () => {
 	});
 });
 
-describe("普通用户不能管理用户", () => {
-	it("member（普通用户）：FORBIDDEN，不写数据库", async () => {
-		const caller = callContext({ ...actingAdmin, role: "member" });
+describe("非管理员不能管理用户", () => {
+	it("非管理员：FORBIDDEN，不写数据库", async () => {
+		const caller = callContext({ ...actingAdmin, role: "tester" });
 		await expect(
 			call(
 				usersRouter.setRole,

@@ -44,7 +44,7 @@ async function ensureDemoUser(): Promise<User> {
 	}
 	const created = await createUser({
 		passwordHash: await hashPassword(crypto.randomUUID()),
-		role: "member",
+		role: "tester",
 		username: DEMO_USERNAME,
 	});
 	if (!created) {

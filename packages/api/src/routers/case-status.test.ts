@@ -40,7 +40,7 @@ const CASE_ID = "44444444-4444-4444-8444-444444444444";
 const OTHER_CASE_ID = "88888888-8888-4888-8888-888888888888";
 const KEPT_CASE_ID = "99999999-9999-4999-8999-999999999999";
 const OTHER_MODULE_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-const viewer = testUser({ role: "member", username: "bob" });
+const viewer = testUser({ role: "tester", username: "bob" });
 
 const testCase = {
 	id: CASE_ID,

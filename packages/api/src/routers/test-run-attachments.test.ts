@@ -126,7 +126,7 @@ describe("testRunAttachments.countBySteps", () => {
 			testRunAttachmentsRouter.countBySteps,
 			{ runId: RUN_ID },
 			{
-				context: callContext(testUser({ role: "member" })),
+				context: callContext(testUser({ role: "tester" })),
 				path: ["testRunAttachments", "countBySteps"],
 			}
 		);

@@ -46,10 +46,10 @@ const PROJECT_ID = "55555555-5555-4555-8555-555555555555";
 const MODULE_ID = "77777777-7777-4777-8777-777777777777";
 const NOW = Date.parse("2026-10-18T08:00:00Z");
 const TTL_MS = CASE_STATUS_UNDO_TOKEN_TTL_SECONDS * 1000;
-const owner = testUser({ role: "member", username: "bob" });
+const owner = testUser({ role: "tester", username: "bob" });
 const stranger = testUser({
 	id: "22222222-2222-4222-8222-222222222222",
-	role: "member",
+	role: "tester",
 	username: "eve",
 });
 

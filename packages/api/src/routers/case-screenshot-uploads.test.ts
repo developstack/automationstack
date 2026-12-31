@@ -120,7 +120,7 @@ describe("caseAttachments.presignColumnScreenshotUpload：为一个用例的一�
 
 	it("rejects a user who cannot write the case", async () => {
 		await expect(
-			presign({}, testUser({ role: "member", username: "bob" }))
+			presign({}, testUser({ role: "tester", username: "bob" }))
 		).rejects.toMatchObject({ code: "FORBIDDEN" });
 		expect(mocks.presignUpload).not.toHaveBeenCalled();
 	});

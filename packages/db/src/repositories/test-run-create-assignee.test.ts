@@ -89,9 +89,9 @@ beforeAll(async () => {
 	await client.query(
 		`INSERT INTO users (id, username, role, password_hash, disabled_at) VALUES
 			($1, 'root', 'admin', 'x', NULL),
-			($2, 'alice', 'member', 'x', NULL),
-			($3, 'bob', 'member', 'x', now()),
-			($4, 'carol', 'member', 'x', NULL)`,
+			($2, 'alice', 'tester', 'x', NULL),
+			($3, 'bob', 'tester', 'x', now()),
+			($4, 'carol', 'tester', 'x', NULL)`,
 		[ADMIN, MEMBER, DISABLED_MEMBER, OUTSIDER]
 	);
 	await client.query(

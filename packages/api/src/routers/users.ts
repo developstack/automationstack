@@ -21,7 +21,7 @@ import { z } from "zod";
 import { emailSchema, passwordSchema } from "../auth/account-input";
 import { adminProcedure } from "../index";
 
-/** 两个平台角色：管理员和普通用户。 */
+/** 平台角色：管理员、测试和开发。 */
 const roleSchema = z.enum(userRoleEnum.enumValues);
 
 const userIdSchema = z.object({ id: z.uuid() });

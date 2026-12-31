@@ -18,7 +18,7 @@ const viewerState = vi.hoisted(() => ({
 describe("ReportUnlockButton：只有管理员看到「解锁」", () => {
 	it.each<[string, RunViewer | null, boolean]>([
 		["管理员", { platformRole: "admin", userId: "admin" }, true],
-		["普通用户", { platformRole: "member", userId: "bob" }, false],
+		["非管理员", { platformRole: "tester", userId: "bob" }, false],
 		["会话加载中", null, false],
 	])("%s", (_name, viewer, visible) => {
 		viewerState.current = viewer;

@@ -12,10 +12,12 @@ describe("按平台角色和成员关系判断项目权限", () => {
 	it.each([
 		["admin", "管理员", true, true, true],
 		["admin", "管理员", false, true, true],
-		["member", "普通用户", true, true, false],
+		["tester", "测试", true, true, false],
+		["developer", "开发", true, true, false],
+		["developer", "开发", false, false, false],
 		[
-			"member",
-			"普通用户（不是成员时进不去：这条一旦失效，等于没有项目级授权）",
+			"tester",
+			"非管理员（不是成员时进不去：这条一旦失效，等于没有项目级授权）",
 			false,
 			false,
 			false,
@@ -32,7 +34,8 @@ describe("按平台角色和成员关系判断项目权限", () => {
 describe("按平台角色判断：新建项目、projects.list 要不要过滤", () => {
 	it.each([
 		["admin", "管理员", true],
-		["member", "普通用户", false],
+		["tester", "测试", false],
+		["developer", "开发", false],
 	] as const)(
 		"%s（%s）：能新建项目和看全部项目都是 %s",
 		(platformRole, _label, expected) => {

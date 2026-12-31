@@ -49,7 +49,7 @@ const TARGET_ID = "77777777-7777-4777-8777-777777777777";
 const LOGIN_ID = "44444444-4444-4444-8444-444444444444";
 const LOGOUT_ID = "88888888-8888-4888-8888-888888888888";
 const GONE_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
-const viewer = testUser({ role: "member", username: "bob" });
+const viewer = testUser({ role: "tester", username: "bob" });
 
 function testCase(id: string, name: string): TestCase {
 	return { id, moduleId: TARGET_ID, name, projectId: PROJECT_ID } as TestCase;

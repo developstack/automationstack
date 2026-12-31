@@ -19,7 +19,7 @@ vi.mock(
 );
 
 const PROJECT_ID = "55555555-5555-4555-8555-555555555555";
-const viewer = testUser({ role: "member", username: "bob" });
+const viewer = testUser({ role: "tester", username: "bob" });
 
 beforeEach(() => {
 	vi.clearAllMocks();

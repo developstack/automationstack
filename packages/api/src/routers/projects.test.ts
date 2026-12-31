@@ -30,7 +30,7 @@ vi.mock("../lib/realtime-publish", () => ({
 	publishInvalidate: mocks.publishInvalidate,
 }));
 
-const baseUser = testUser({ role: "member", username: "alice" });
+const baseUser = testUser({ role: "tester", username: "alice" });
 
 const project: Project = {
 	createdAt: new Date("2026-01-01T00:00:00Z"),
@@ -90,8 +90,8 @@ describe("projects.create：只有管理员可以新建项目", () => {
 		expect(mocks.publishInvalidate).toHaveBeenCalledTimes(1);
 	});
 
-	it("member（普通用户）：FORBIDDEN，中文说明，不写数据库", async () => {
-		await expect(createAs("member")).rejects.toMatchObject({
+	it("非管理员：FORBIDDEN，中文说明，不写数据库", async () => {
+		await expect(createAs("tester")).rejects.toMatchObject({
 			code: "FORBIDDEN",
 			message: "只有管理员可以新建项目",
 		});
@@ -100,14 +100,14 @@ describe("projects.create：只有管理员可以新建项目", () => {
 	});
 });
 
-describe("projects.list：管理员看到所有项目，普通用户只看到自己加入的项目", () => {
+describe("projects.list：管理员看到所有项目，非管理员只看到自己加入的项目", () => {
 	it("admin（管理员）：所有项目", async () => {
 		await expect(listAs("admin")).resolves.toEqual(allProjects);
 		expect(mocks.listProjectsByMember).not.toHaveBeenCalled();
 	});
 
-	it("member（普通用户）：只有自己加入的项目", async () => {
-		await expect(listAs("member")).resolves.toEqual(joinedProjects);
+	it("非管理员：只有自己加入的项目", async () => {
+		await expect(listAs("tester")).resolves.toEqual(joinedProjects);
 		expect(mocks.listProjectsByMember).toHaveBeenCalledWith(baseUser.id);
 		expect(mocks.listProjects).not.toHaveBeenCalled();
 	});
@@ -122,8 +122,8 @@ describe("projects.update：只有管理员可以修改项目", () => {
 		expect(mocks.updateProject).toHaveBeenCalledTimes(1);
 	});
 
-	it("项目成员中的普通用户：FORBIDDEN，不写数据库", async () => {
-		await expect(renameAs("member", true)).rejects.toMatchObject({
+	it("项目成员中的非管理员：FORBIDDEN，不写数据库", async () => {
+		await expect(renameAs("tester", true)).rejects.toMatchObject({
 			code: "FORBIDDEN",
 		});
 		expect(mocks.updateProject).not.toHaveBeenCalled();

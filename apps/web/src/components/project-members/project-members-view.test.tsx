@@ -12,7 +12,7 @@ const MEMBERS_KEY = ["projectMembers", "list", PROJECT_ID];
 const SELF_ID = "11111111-1111-4111-8111-111111111111";
 const ASK_ADMIN_HINT = /请联系管理员/;
 
-const session = vi.hoisted(() => ({ role: "member" as UserRole }));
+const session = vi.hoisted(() => ({ role: "tester" as UserRole }));
 
 vi.mock("@/components/auth/use-session", () => ({
 	useCurrentUser: () => ({ id: SELF_ID, role: session.role }),
@@ -62,10 +62,10 @@ function member(
 	};
 }
 
-/** 本人、一个普通用户和另一个管理员是项目成员。 */
+/** 本人、一个非管理员和另一个管理员是项目成员。 */
 const MEMBERS = [
-	member(SELF_ID, "alice", "member"),
-	member("22222222-2222-4222-8222-222222222222", "bob", "member"),
+	member(SELF_ID, "alice", "tester"),
+	member("22222222-2222-4222-8222-222222222222", "bob", "tester"),
 	member("33333333-3333-4333-8333-333333333333", "carol", "admin"),
 ];
 
@@ -90,8 +90,8 @@ describe("ProjectMembersView：只有管理员能管理项目成员", () => {
 		expect(await openMenuItems("成员「bob」操作")).toEqual(["移出项目"]);
 	});
 
-	it("普通用户：没有添加按钮和操作菜单，看到联系管理员的说明", () => {
-		renderAs("member");
+	it("非管理员：没有添加按钮和操作菜单，看到联系管理员的说明", () => {
+		renderAs("tester");
 		expect(screen.queryByRole("button", { name: "添加成员" })).toBeNull();
 		expect(
 			screen.queryByRole("button", { name: "成员「bob」操作" })
@@ -100,9 +100,9 @@ describe("ProjectMembersView：只有管理员能管理项目成员", () => {
 	});
 
 	it("角色列：管理员显示「管理员」，其他人显示「成员」", () => {
-		renderAs("member");
+		renderAs("tester");
 		const table = within(screen.getByRole("table"));
-		expect(table.getAllByText("成员")).toHaveLength(2);
+		expect(table.getAllByText("测试")).toHaveLength(2);
 		expect(table.getAllByText("管理员")).toHaveLength(1);
 	});
 });

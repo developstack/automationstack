@@ -56,7 +56,7 @@ describe("decideBootstrapAdmin：生产环境", () => {
 		}
 	);
 
-	// reset-password 脚本不能把普通用户提升为管理员，所以只对前两种提示它
+	// reset-password 脚本不能把非管理员提升为管理员，所以只对前两种提示它
 	it.each([
 		["disabled", "scripts/reset-password.ts", true],
 		["no-password", "scripts/reset-password.ts", true],

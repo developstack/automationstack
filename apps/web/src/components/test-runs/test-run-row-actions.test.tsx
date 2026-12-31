@@ -25,7 +25,7 @@ vi.mock("@/components/test-runs/use-run-viewer", () => ({
 
 const CREATOR_ID = "22222222-2222-4222-8222-222222222222";
 const creator: RunViewer = {
-	platformRole: "member",
+	platformRole: "tester",
 	userId: CREATOR_ID,
 };
 const viewerState = vi.hoisted(() => ({
