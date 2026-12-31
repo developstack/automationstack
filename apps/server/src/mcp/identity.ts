@@ -1,7 +1,6 @@
 import type { Context } from "@automationstack/api/context";
+import { MCP_CLIENT_ID } from "@automationstack/api/lib/verdict-source";
 import type { User } from "@automationstack/db/schema/users";
-
-export const MCP_CLIENT_ID = "mcp";
 
 export function mcpContext(user: User, secure: boolean): Context {
 	return {

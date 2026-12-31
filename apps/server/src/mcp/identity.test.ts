@@ -1,7 +1,7 @@
 import { testUser } from "@automationstack/api/test-fixtures";
 import { describe, expect, it } from "vitest";
 
-import { MCP_CLIENT_ID, mcpContext } from "./identity";
+import { mcpContext } from "./identity";
 
 describe("mcpContext", () => {
 	// actor.name 会落进用例的 lastModifiedBy；actor.clientId 与任何真实标签页都不会相同；
@@ -16,7 +16,7 @@ describe("mcpContext", () => {
 			const context = mcpContext(tokenOwner, secure);
 			expect(context.user).toBe(tokenOwner);
 			expect(context).toEqual({
-				actor: { clientId: MCP_CLIENT_ID, name: "qa-bot" },
+				actor: { clientId: "mcp", name: "qa-bot" },
 				cookies: [],
 				emailRequired: false,
 				secure,

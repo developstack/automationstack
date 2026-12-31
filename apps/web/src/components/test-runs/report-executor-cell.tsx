@@ -5,6 +5,13 @@ import { ReportCommitLink } from "@/components/test-runs/report-commit-link";
 import type { ReportFailedAndBlockedCase } from "@/components/test-runs/report-meta";
 
 function SourceCell({ row }: { row: ReportFailedAndBlockedCase }) {
+	if (row.executedVia === "mcp") {
+		return (
+			<span className="block pt-1">
+				<Badge variant="secondary">MCP</Badge>
+			</span>
+		);
+	}
 	if (row.executedVia !== "automation") {
 		return null;
 	}
@@ -29,7 +36,7 @@ function SourceCell({ row }: { row: ReportFailedAndBlockedCase }) {
 	);
 }
 
-/** 「执行人 / 来源」一栏：执行人、执行时间；脚本执行的用例还显示分支和 commit。 */
+/** 「执行人 / 来源」一栏：执行人、执行时间；MCP 判定的用例显示 MCP，脚本执行的用例还显示分支和 commit。 */
 export function ReportExecutorCell({
 	row,
 }: {

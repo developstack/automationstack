@@ -13,6 +13,7 @@ import {
 	type TestRunErrorThrowers,
 	testRunErrors,
 } from "../lib/test-run-errors";
+import { verdictSource } from "../lib/verdict-source";
 import { testRunStepResultSchema } from "../schemas/test-run";
 
 /** 一个步骤的判定和实际结果。实际结果必须和判定一起提交；失败和阻塞必须填写实际结果，由仓库层检查。 */
@@ -94,6 +95,7 @@ export const testRunStepExecutionProcedures = {
 				caseVersion: input.caseVersion,
 				...splitStepVerdicts(input.steps),
 				runCaseId: input.runCaseId,
+				via: verdictSource(context.actor),
 			});
 			if (result.kind !== "ok") {
 				throwStepVerdictRejection(result, errors);

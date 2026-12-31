@@ -44,6 +44,9 @@
 | `void_test_run` | 作废一个测试任务。 |
 | `list_my_test_work` | 列出指派给 API token 用户的未测用例，按测试任务分组。 |
 | `get_test_run` | 读取一个测试任务中用例的正文和结论。默认只返回指派给 token 用户的未测用例。 |
+| `record_test_results` | 写入测试任务中用例的结论：通过、失败、阻塞或跳过。 |
+| `create_run_screenshot_upload` | 为测试任务中一个步骤的图片取得上传地址。 |
+| `attach_run_screenshot` | 把已上传的图片加到这个步骤的实际附件中。 |
 
 工具的权限等于 API token 用户的权限。平台没有默认身份。
 

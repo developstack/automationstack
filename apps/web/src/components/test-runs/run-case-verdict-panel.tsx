@@ -42,6 +42,7 @@ function VerdictPanelBody({
 			<RunCaseLastVerdict
 				executedAt={runCase.executedAt}
 				executedByName={executedByName}
+				executedVia={runCase.executedVia}
 				result={runCase.result}
 			/>
 			<VerdictPanelDecision

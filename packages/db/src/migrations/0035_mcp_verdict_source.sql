@@ -1,0 +1,1 @@
+ALTER TYPE "public"."test_run_executed_via" ADD VALUE 'mcp';

@@ -88,6 +88,7 @@ export function setRunCaseResult(
 		await insertRunCaseEvents(tx, {
 			actorId: input.actorId,
 			comment: input.comment,
+			executedVia: input.via,
 			snapshots: [
 				{ comment: target.comment, id: input.runCaseId, result: target.result },
 			],
@@ -147,6 +148,7 @@ export function bulkSetRunCaseResult(
 			.returning({ id: testRunCases.id });
 		await insertRunCaseEvents(tx, {
 			actorId: input.actorId,
+			executedVia: input.via,
 			snapshots,
 			toResult: input.result,
 		});

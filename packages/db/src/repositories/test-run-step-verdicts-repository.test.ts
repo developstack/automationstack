@@ -60,7 +60,8 @@ async function seed(db: PGlite): Promise<void> {
 
 function save(
 	judged: Record<string, "blocked" | "failed" | "passed" | "skipped">,
-	actualResults: Record<string, string>
+	actualResults: Record<string, string>,
+	via?: "mcp"
 ) {
 	return saveRunCaseStepResults({
 		actorId: null,
@@ -68,6 +69,7 @@ function save(
 		caseVersion: 1,
 		judged,
 		runCaseId: RUN_CASE,
+		via,
 	});
 }
 
@@ -128,5 +130,18 @@ describe("saveRunCaseStepResults：保存分步判定和实际结果", () => {
 				{ actualResult: null, result: "skipped", stepId: "s3" },
 			],
 		});
+	});
+
+	it("records MCP as the source of the verdict and of its event", async () => {
+		const outcome = await save({ s1: "passed", s2: "passed" }, {}, "mcp");
+		expect(outcome).toMatchObject({
+			kind: "ok",
+			runCase: { executedVia: "mcp", result: "passed" },
+		});
+		const events = await memoryDb().query(
+			"SELECT to_result, executed_via FROM test_run_case_events WHERE run_case_id = $1 AND executed_via = 'mcp'",
+			[RUN_CASE]
+		);
+		expect(events.rows).toEqual([{ executed_via: "mcp", to_result: "passed" }]);
 	});
 });

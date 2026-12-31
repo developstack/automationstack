@@ -31,6 +31,7 @@ function RunCaseEventList({ entries }: { entries: RunCaseEventEntry[] }) {
 					<span>
 						{`${RESULT_LABELS[event.fromResult]} → ${RESULT_LABELS[event.toResult]}`}
 					</span>
+					{event.executedVia === "mcp" && <span>通过 MCP</span>}
 					{event.comment !== null && <span>（{event.comment}）</span>}
 				</li>
 			))}

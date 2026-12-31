@@ -7,6 +7,8 @@ import { callContext, testUser } from "../test-fixtures";
 import { testRunAttachmentsRouter } from "./test-run-attachments";
 
 const mocks = vi.hoisted(() => ({
+	countStepAttachments: vi.fn(),
+	isProjectMember: vi.fn(),
 	prepareAttachmentUpload: vi.fn(),
 	presignUpload: vi.fn(),
 	publishInvalidate: vi.fn(),
@@ -19,15 +21,17 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@automationstack/db", () => ({ db: {} }));
 vi.mock("@automationstack/env/server", () => ({ isR2Configured: () => true }));
 vi.mock("@automationstack/db/repositories/project-members-repository", () => ({
-	isProjectMember: () => Promise.resolve(true),
+	isProjectMember: mocks.isProjectMember,
 }));
 vi.mock("@automationstack/db/repositories/project-scope-repository", () => ({
 	getProjectIdByRunAttachmentId: () => Promise.resolve(PROJECT_ID),
 	getProjectIdByRunCaseId: () => Promise.resolve(PROJECT_ID),
+	getProjectIdByRunId: () => Promise.resolve(PROJECT_ID),
 }));
 vi.mock(
 	"@automationstack/db/repositories/test-run-attachments-repository",
 	() => ({
+		countStepAttachments: mocks.countStepAttachments,
 		listAttachments: vi.fn(),
 		prepareAttachmentUpload: mocks.prepareAttachmentUpload,
 		registerStepAttachment: mocks.registerStepAttachment,
@@ -101,6 +105,7 @@ const remove = () =>
 beforeEach(() => {
 	vi.clearAllMocks();
 	mocks.store = createStore();
+	mocks.isProjectMember.mockResolvedValue(true);
 	mocks.prepareAttachmentUpload.mockResolvedValue({ kind: "ok", scope: SCOPE });
 	mocks.presignUpload.mockResolvedValue("https://r2.example.test/put");
 	mocks.registerStepAttachment.mockResolvedValue({
@@ -112,6 +117,30 @@ beforeEach(() => {
 		attachment: { id: ATTACHMENT_ID, storageKey: STORAGE_KEY },
 		kind: "removed",
 		scope: SCOPE,
+	});
+});
+
+describe("testRunAttachments.countBySteps", () => {
+	const countBySteps = () =>
+		call(
+			testRunAttachmentsRouter.countBySteps,
+			{ runId: RUN_ID },
+			{
+				context: callContext(testUser({ role: "member" })),
+				path: ["testRunAttachments", "countBySteps"],
+			}
+		);
+
+	it("returns the counts to a member of the project", async () => {
+		const counts = [{ count: 2, runCaseId: RUN_CASE_ID, stepId: "s2" }];
+		mocks.countStepAttachments.mockResolvedValue(counts);
+		await expect(countBySteps()).resolves.toEqual(counts);
+	});
+
+	it("rejects a user who is not a member", async () => {
+		mocks.isProjectMember.mockResolvedValue(false);
+		await expect(countBySteps()).rejects.toMatchObject({ code: "FORBIDDEN" });
+		expect(mocks.countStepAttachments).not.toHaveBeenCalled();
 	});
 });
 

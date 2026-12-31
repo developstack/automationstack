@@ -14,8 +14,12 @@ export interface AutomationTargetPartition {
 	targets: AutomationVerdictItem[];
 }
 
+/** 人工判定和 MCP 判定都不被自动化回写覆盖。 */
 function isManualVerdict(snapshot: RunCaseVerdictSnapshotRow): boolean {
-	return snapshot.executedVia === "manual" && snapshot.result !== "untested";
+	return (
+		(snapshot.executedVia === "manual" || snapshot.executedVia === "mcp") &&
+		snapshot.result !== "untested"
+	);
 }
 
 export function partitionAutomationTargets(

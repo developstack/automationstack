@@ -12,6 +12,7 @@ import {
 import { migrateAll } from "../migration-harness";
 import { reorderStepAttachments } from "./test-run-attachment-order";
 import {
+	countStepAttachments,
 	listAttachments,
 	prepareAttachmentUpload,
 	type RegisterStepAttachmentInput,
@@ -145,6 +146,22 @@ describe("测试任务的附件：实际附件挂在步骤上，自动化附件�
 			[names[1], "s2"],
 			[names[2], "s1"],
 		]);
+	});
+
+	it("counts the actual attachments of each step, without the attachments of the whole case", async () => {
+		await register({ stepId: "s1" });
+		await register({ stepId: "s1" });
+		await register({ stepId: "s2" });
+		await registerCaseLevel();
+		const counts = await countStepAttachments(RUN);
+		expect(counts).toHaveLength(2);
+		expect(counts).toEqual(
+			expect.arrayContaining([
+				{ count: 2, runCaseId: RUN_CASE, stepId: "s1" },
+				{ count: 1, runCaseId: RUN_CASE, stepId: "s2" },
+			])
+		);
+		expect(await countStepAttachments(MODULE)).toEqual([]);
 	});
 
 	it("reorders the attachments of one step; a new upload goes to the end", async () => {
