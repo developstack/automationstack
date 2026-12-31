@@ -1,6 +1,7 @@
 import { resolveUserFromBearer } from "@automationstack/api/auth/bearer";
-import type { Context } from "@automationstack/api/context";
 import { appRouter } from "@automationstack/api/routers/index";
+import type { User } from "@automationstack/db/schema/users";
+import { env } from "@automationstack/env/server";
 import { StreamableHTTPTransport } from "@hono/mcp";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { createRouterClient } from "@orpc/server";
@@ -12,6 +13,7 @@ import { registerCaseTools } from "./tools/cases";
 import { registerModuleTools } from "./tools/modules";
 import { registerProjectTools } from "./tools/projects";
 import { registerTestRunTools } from "./tools/test-runs";
+import { registerTestWorkTools } from "./tools/test-work";
 
 const MCP_SERVER_INFO = { name: "testcase-platform", version: "0.1.0" };
 
@@ -31,7 +33,8 @@ function unauthorized(c: HonoContext): Response {
 	);
 }
 
-function createMcpServer(context: Context): McpServer {
+function createMcpServer(user: User, secure: boolean): McpServer {
+	const context = mcpContext(user, secure);
 	const client = createRouterClient(appRouter, { context });
 	const server = new McpServer(MCP_SERVER_INFO);
 	registerProjectTools(server, client);
@@ -39,6 +42,10 @@ function createMcpServer(context: Context): McpServer {
 	registerCaseTools(server, client);
 	registerCaseScreenshotTools(server, client);
 	registerTestRunTools(server, client);
+	registerTestWorkTools(server, client, {
+		siteUrl: env.CORS_ORIGIN,
+		userId: user.id,
+	});
 	return server;
 }
 
@@ -47,9 +54,7 @@ export async function handleMcpRequest(c: HonoContext): Promise<Response> {
 	if (user === null) {
 		return unauthorized(c);
 	}
-	const server = createMcpServer(
-		mcpContext(user, c.req.url.startsWith("https://"))
-	);
+	const server = createMcpServer(user, c.req.url.startsWith("https://"));
 	const transport = new StreamableHTTPTransport();
 	await server.connect(transport);
 	const response = await transport.handleRequest(c);

@@ -34,6 +34,7 @@ import {
 import { testRunCaseOrderProcedures } from "./test-run-case-order";
 import { testRunEventProcedures } from "./test-run-events";
 import { testRunExecutionProcedures } from "./test-run-execution";
+import { testRunMyWorkProcedures } from "./test-run-my-work";
 import { testRunReportProcedures } from "./test-run-reports";
 import { testRunStepAdoptionProcedures } from "./test-run-step-adoption";
 import { testRunStepExecutionProcedures } from "./test-run-step-execution";
@@ -73,6 +74,7 @@ export const testRunsRouter = {
 	...testRunCaseOrderProcedures,
 	...testRunEventProcedures,
 	...testRunExecutionProcedures,
+	...testRunMyWorkProcedures,
 	...testRunReportProcedures,
 	...testRunStepExecutionProcedures,
 	...testRunStepAdoptionProcedures,
