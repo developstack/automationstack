@@ -1,4 +1,4 @@
-import { render, renderHook, screen } from "@testing-library/react";
+import { fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RunAttachments } from "@/components/test-runs/run-attachments";
@@ -65,6 +65,14 @@ describe("整条用例的附件：只读", () => {
 		expect(screen.queryByText("actual.file")).toBeNull();
 		expect(screen.queryByRole("button", { name: WRITE_CONTROL })).toBeNull();
 		expect(document.querySelector('input[type="file"]')).toBeNull();
+	});
+
+	it("opens an image in the lightbox", () => {
+		mocks.list = [saved("auto", null), saved("deleted", null)];
+		render(<RunAttachments runCaseId="rc" stepIds={[]} />);
+		fireEvent.click(screen.getByRole("button", { name: "deleted.file" }));
+		expect(screen.getByRole("dialog", { name: "附件" })).toBeTruthy();
+		expect(screen.getByText("2 / 2")).toBeTruthy();
 	});
 
 	it("shows nothing when the case has only actual attachments of steps", () => {

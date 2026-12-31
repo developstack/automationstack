@@ -190,6 +190,30 @@ describe("MediaLightbox：大图浏览一组图片和录屏", () => {
 		}
 	);
 
+	it.each([
+		["a tall image opens enlarged", 1000, 8000, 80, "适应窗口", "放大查看"],
+		["a wide image opens enlarged", 8000, 1000, 900, "适应窗口", "放大查看"],
+		["a large image opens fitted", 3000, 2000, 900, "放大查看", "适应窗口"],
+		["an image at full size has no zoom", 300, 900, 300, null, null],
+	])("%s", (_name, naturalWidth, naturalHeight, clientWidth, first, second) => {
+		openAt(1);
+		const img = screen.getByRole("img", { name: "操作截图 2" });
+		for (const [key, value] of Object.entries({
+			clientWidth,
+			naturalHeight,
+			naturalWidth,
+		})) {
+			Object.defineProperty(img, key, { value });
+		}
+		fireEvent.load(img);
+		if (first === null || second === null) {
+			expect(screen.queryByRole("button", { name: "放大查看" })).toBeNull();
+			return;
+		}
+		fireEvent.click(button(first));
+		expect(button(second)).toBeTruthy();
+	});
+
 	it("plays a video with controls, and arrow keys on the video do not switch items", () => {
 		openAt(4);
 		const video = screen.getByLabelText("录屏 1");
