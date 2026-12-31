@@ -4,13 +4,11 @@ import { RunCaseDragArea } from "@/components/test-runs/run-case-drag";
 import { RunCaseRow } from "@/components/test-runs/run-case-row";
 import type { RunCaseDetail } from "@/components/test-runs/run-execution-meta";
 import type { MoveRunCase } from "@/components/test-runs/use-run-case-order";
-import type { CaseCollaborators } from "@/realtime/use-editing";
 
 const MemoRunCaseRow = memo(RunCaseRow);
 
 export interface RunCaseRowContext {
 	checkedIds: ReadonlySet<string>;
-	collaboratorsByCaseId: ReadonlyMap<string, CaseCollaborators>;
 	/** 不是指派给这个用户的用例颜色变淡。为 null 时全部正常显示。 */
 	highlightUserId: string | null;
 	/** 为 null 时不能调整顺序（例如测试任务已锁定）。 */
@@ -29,7 +27,6 @@ export interface RunCaseRowsProps extends RunCaseRowContext {
 export function RunCaseRows({
 	cases,
 	checkedIds,
-	collaboratorsByCaseId,
 	highlightUserId,
 	onMoveCase,
 	onSelect,
@@ -44,7 +41,6 @@ export function RunCaseRows({
 			{cases.map((item, index) => (
 				<MemoRunCaseRow
 					checked={checkedIds.has(item.runCase.id)}
-					collaborators={collaboratorsByCaseId.get(item.testCase.id)}
 					dimmed={
 						highlightUserId !== null &&
 						item.runCase.assigneeId !== highlightUserId

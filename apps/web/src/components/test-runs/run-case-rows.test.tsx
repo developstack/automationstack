@@ -24,7 +24,6 @@ function renderRows(movable: boolean, highlightUserId: string | null = null) {
 		<RunCaseRows
 			cases={cases}
 			checkedIds={new Set()}
-			collaboratorsByCaseId={new Map()}
 			highlightUserId={highlightUserId}
 			onMoveCase={movable ? onMoveCase : null}
 			onSelect={onSelect}
@@ -59,9 +58,10 @@ describe("RunCaseRows：调整用例顺序", () => {
 		expect(onMoveCase).not.toHaveBeenCalled();
 	});
 
-	it("shows the assignee only for an assigned case", () => {
+	it("names the assignee for screen readers only, without an avatar", () => {
 		renderRows(true);
-		expect(row("甲").textContent).toContain("指派给 alice");
+		expect(screen.getByText("指派给 alice").className).toBe("sr-only");
+		expect(row("甲").querySelector(".rounded-full")).toBeNull();
 		expect(row("乙").textContent).not.toContain("指派给");
 	});
 

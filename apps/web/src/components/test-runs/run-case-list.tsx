@@ -15,7 +15,6 @@ import type {
 	RunCaseFilter,
 } from "@/components/test-runs/run-execution-meta";
 import type { MoveRunCase } from "@/components/test-runs/use-run-case-order";
-import { useCollaboratorsByCaseId } from "@/realtime/use-editing";
 
 export interface RunCaseListProps {
 	canConclude: boolean;
@@ -72,7 +71,6 @@ function CheckedAssignMenu({
 }
 
 export function RunCaseList(props: RunCaseListProps) {
-	const collaboratorsByCaseId = useCollaboratorsByCaseId();
 	const selectable = props.canConclude || props.canEditCases;
 
 	return (
@@ -108,11 +106,7 @@ export function RunCaseList(props: RunCaseListProps) {
 				onToggleAll={props.onToggleAll}
 				visibleCount={props.cases.length}
 			/>
-			<RunCaseScrollArea
-				{...props}
-				collaboratorsByCaseId={collaboratorsByCaseId}
-				selectable={selectable}
-			/>
+			<RunCaseScrollArea {...props} selectable={selectable} />
 		</div>
 	);
 }

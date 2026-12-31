@@ -42,7 +42,6 @@ import {
 	type MoveRunCase,
 	useRunCaseOrder,
 } from "@/components/test-runs/use-run-case-order";
-import { useCasePresence } from "@/realtime/use-editing";
 import { orpc } from "@/utils/orpc";
 
 export interface RunAttachmentStorage {
@@ -129,8 +128,6 @@ export function useRunExecution(
 		selectedRunCaseId,
 		user: data.user,
 	});
-
-	useCasePresence(selection.selectedTestCaseId, false);
 
 	const mutations = useRunCaseMutations();
 	const verdict = useRunVerdictHandlers({

@@ -3,13 +3,11 @@ import { Checkbox } from "@automationstack/ui/components/checkbox";
 import { cn } from "@automationstack/ui/lib/utils";
 import { useCallback, useEffect, useRef } from "react";
 
-import { CaseCollaboratorsCell } from "@/components/cases/case-collaborators-cell";
 import {
 	type StepDropEdge,
 	useStepRowDrag,
 } from "@/components/cases/step-drag";
 import { TruncatedText } from "@/components/interaction/truncated-text";
-import { UserAvatar } from "@/components/layout/user-avatar";
 import { StatusBadge } from "@/components/status/status-badge";
 import { MOVE_KEY_SHORTCUTS } from "@/components/test-runs/run-case-drag";
 import type { RunCaseDetail } from "@/components/test-runs/run-execution-meta";
@@ -18,7 +16,6 @@ import {
 	RESULT_LABELS,
 	RESULT_TEXT_CLASSES,
 } from "@/components/test-runs/test-run-meta";
-import type { CaseCollaborators } from "@/realtime/use-editing";
 
 const DROP_EDGE_CLASS: Record<Exclude<StepDropEdge, null>, string> = {
 	after: "before:bottom-0",
@@ -104,10 +101,7 @@ function RunCaseRowContent({
 			/>
 			<StatusBadge kind="priority" value={testCase.priority} />
 			{assignee === null ? null : (
-				<span className="shrink-0" title={`指派给 ${assignee.username}`}>
-					<UserAvatar className="size-5" user={assignee} />
-					<span className="sr-only">指派给 {assignee.username}</span>
-				</span>
+				<span className="sr-only">指派给 {assignee.username}</span>
 			)}
 		</Button>
 	);
@@ -115,7 +109,6 @@ function RunCaseRowContent({
 
 export interface RunCaseRowProps {
 	checked: boolean;
-	collaborators: CaseCollaborators | undefined;
 	/** 用例不是指派给当前用户的，名称颜色变淡。 */
 	dimmed: boolean;
 	/** 在本组中的位置，从 0 开始。 */
@@ -149,7 +142,6 @@ function useRowHandlers(
 
 export function RunCaseRow({
 	checked,
-	collaborators,
 	dimmed,
 	index,
 	item,
@@ -189,9 +181,6 @@ export function RunCaseRow({
 				selected={selected}
 				sortable={sortable}
 			/>
-			{collaborators ? (
-				<CaseCollaboratorsCell collaborators={collaborators} />
-			) : null}
 		</li>
 	);
 }
