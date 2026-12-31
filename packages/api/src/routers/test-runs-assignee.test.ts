@@ -6,6 +6,7 @@ import { callContext, testUser } from "../test-fixtures";
 import { testRunsRouter } from "./test-runs";
 
 const mocks = vi.hoisted(() => ({
+	assignAllRunCases: vi.fn(),
 	createTestRun: vi.fn(),
 	createTestRunFromFailed: vi.fn(),
 	listTestRuns: vi.fn(),
@@ -31,6 +32,12 @@ vi.mock(
 		updateTestRun: vi.fn(),
 	})
 );
+vi.mock("@automationstack/db/repositories/test-run-cases-repository", () => ({
+	addCasesToRun: vi.fn(),
+	assignAllRunCases: mocks.assignAllRunCases,
+	assignRunCases: vi.fn(),
+	removeRunCases: vi.fn(),
+}));
 vi.mock("../lib/object-storage", () => ({ getObjectStorage: vi.fn() }));
 vi.mock("../lib/realtime-publish", () => ({
 	publishInvalidate: mocks.publishInvalidate,
@@ -66,7 +73,7 @@ it.each([
 		);
 		expect(mocks.listTestRuns).toHaveBeenCalledWith(
 			PROJECT_ID,
-			expect.objectContaining({ involving })
+			expect.objectContaining({ involving, viewerId: viewer.id })
 		);
 	}
 );
@@ -112,6 +119,35 @@ describe.each([
 			code: "BAD_REQUEST",
 			message: "指派的人不是项目成员，或账号已停用",
 		});
+		expect(mocks.publishInvalidate).not.toHaveBeenCalled();
+	});
+});
+
+describe("testRuns.assignAll：指派整个测试任务", () => {
+	const assignAll = () =>
+		call(
+			testRunsRouter.assignAll,
+			{ assigneeId: ASSIGNEE_ID, runId: RUN_ID },
+			callOptions("assignAll")
+		);
+
+	it("成功后通知其他人刷新", async () => {
+		mocks.assignAllRunCases.mockResolvedValue({ kind: "ok", run });
+		await expect(assignAll()).resolves.toEqual(run);
+		expect(mocks.assignAllRunCases).toHaveBeenCalledWith({
+			actorId: viewer.id,
+			assigneeId: ASSIGNEE_ID,
+			runId: RUN_ID,
+		});
+		expect(mocks.publishInvalidate).toHaveBeenCalledTimes(1);
+	});
+
+	it.each([
+		["invalid-assignee", "BAD_REQUEST"],
+		["not-found", "NOT_FOUND"],
+	])("%s：返回 %s，不通知", async (kind, code) => {
+		mocks.assignAllRunCases.mockResolvedValue({ kind });
+		await expect(assignAll()).rejects.toMatchObject({ code });
 		expect(mocks.publishInvalidate).not.toHaveBeenCalled();
 	});
 });

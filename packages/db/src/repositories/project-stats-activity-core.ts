@@ -10,6 +10,12 @@ export const FEED_ACTIONS = [
 
 export type FeedAction = (typeof FEED_ACTIONS)[number];
 
+/** 修改记录保留的天数。用例版本中还有同样的历史，所以保留时间短。 */
+export const UPDATED_RETENTION_DAYS = 7;
+
+/** 删除记录保留的天数。用例删除后版本也被删除，这是唯一的记录，所以保留时间长。 */
+export const DELETED_RETENTION_DAYS = 90;
+
 /** 一页的日志条数。 */
 export const FEED_PAGE_SIZE = 20;
 

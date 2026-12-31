@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronDownIcon } from "lucide-react";
 
 import { formatDateTime } from "@/components/cases/case-meta";
+import { isReviewCompletion } from "@/components/test-runs/run-reviews";
 import { RUN_STATUS_LABELS } from "@/components/test-runs/test-run-meta";
 import { type client, orpc } from "@/utils/orpc";
 
@@ -31,7 +32,8 @@ function RunEventList({ entries }: { entries: RunEventEntry[] }) {
 							? `创建为「${RUN_STATUS_LABELS[event.toStatus]}」`
 							: `${RUN_STATUS_LABELS[event.fromStatus]} → ${RUN_STATUS_LABELS[event.toStatus]}`}
 					</span>
-					{event.reason !== null && (
+					{/* 评审意见可能很长，在「评审记录」中显示 */}
+					{event.reason !== null && !isReviewCompletion(event) && (
 						<span className="text-muted-foreground">（{event.reason}）</span>
 					)}
 				</li>

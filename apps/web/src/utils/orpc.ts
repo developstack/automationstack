@@ -10,11 +10,11 @@ import { getRequestHeader } from "@tanstack/react-start/server";
 import { toast } from "sonner";
 
 import { getClientId } from "@/realtime/identity";
-import { failureMessage } from "@/utils/failure-message";
 import {
-	isPasswordChangeRequiredError,
-	notifyPasswordChangeRequired,
-} from "@/utils/password-change";
+	isAccountSetupRequiredError,
+	notifyAccountSetupRequired,
+} from "@/utils/account-setup";
+import { failureMessage } from "@/utils/failure-message";
 import {
 	isUnauthorizedError,
 	notifySessionExpired,
@@ -51,8 +51,8 @@ export function createQueryClient() {
 					notifySessionExpired();
 					return;
 				}
-				if (isPasswordChangeRequiredError(error)) {
-					notifyPasswordChangeRequired();
+				if (isAccountSetupRequiredError(error)) {
+					notifyAccountSetupRequired();
 					return;
 				}
 				if (mutation.meta?.suppressErrorToast) {
@@ -67,8 +67,8 @@ export function createQueryClient() {
 					notifySessionExpired();
 					return;
 				}
-				if (isPasswordChangeRequiredError(error)) {
-					notifyPasswordChangeRequired();
+				if (isAccountSetupRequiredError(error)) {
+					notifyAccountSetupRequired();
 					return;
 				}
 				toast.error(`Error: ${error.message}`, {
@@ -148,15 +148,24 @@ function requestHeaders(): Record<string, string> {
 	return { "x-client-id": getClientId() };
 }
 
-const link = new RPCLink({
-	fetch: (request, init) =>
-		globalThis.fetch(request, { ...init, credentials: "include" }),
+interface RequestContext {
+	/** 页面关闭后仍然完成这个请求。请求体不能超过 64 KiB。 */
+	keepalive?: boolean;
+}
+
+const link = new RPCLink<RequestContext>({
+	fetch: (request, init, { context }) =>
+		globalThis.fetch(request, {
+			...init,
+			credentials: "include",
+			keepalive: context.keepalive,
+		}),
 	headers: requestHeaders,
 	url: `${getServerUrl(env.VITE_SERVER_URL)}/rpc`,
 });
 
-const getORPCClient = () => createORPCClient(link) as RouterClient<AppRouter>;
+type AppClient = RouterClient<AppRouter, RequestContext>;
 
-export const client: RouterClient<AppRouter> = getORPCClient();
+export const client: AppClient = createORPCClient(link);
 
 export const orpc = createTanstackQueryUtils(client);

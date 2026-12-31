@@ -39,6 +39,7 @@ import {
 import { caseImportProcedures } from "./case-import";
 import { caseLinkProcedures } from "./case-links";
 import { caseMoveProcedures } from "./case-move";
+import { caseRelationProcedures } from "./case-relations";
 import { caseRemoveProcedures } from "./case-remove";
 import { caseStatusProcedures } from "./case-status";
 import { caseVersionProcedures } from "./case-versions";
@@ -85,6 +86,7 @@ export const casesRouter = {
 	...caseImportProcedures,
 	...caseLinkProcedures,
 	...caseMoveProcedures,
+	...caseRelationProcedures,
 	...caseRemoveProcedures,
 	...caseStatusProcedures,
 	...caseVersionProcedures,

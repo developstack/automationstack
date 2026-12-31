@@ -18,6 +18,7 @@ describe("mcpContext", () => {
 			expect(context).toEqual({
 				actor: { clientId: MCP_CLIENT_ID, name: "qa-bot" },
 				cookies: [],
+				emailRequired: false,
 				secure,
 				user: { ...tokenOwner, role },
 			});

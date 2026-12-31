@@ -47,7 +47,7 @@ export function MediaLightboxStage({
 }: MediaLightboxStageProps) {
 	const hasSeveral = count > 1;
 	return (
-		<div className="flex items-center gap-2">
+		<div className="flex min-w-0 items-center gap-2">
 			{hasSeveral ? (
 				<LightboxArrow
 					direction="previous"

@@ -10,7 +10,6 @@ import { useCallback } from "react";
 
 import { AssigneeFilterSelect } from "@/components/test-runs/assignee-filter-select";
 import type {
-	AssigneeFilter,
 	ModuleOption,
 	RunCaseFilter,
 } from "@/components/test-runs/run-execution-meta";
@@ -49,7 +48,7 @@ function useFilterHandlers(
 		(next: string | null) =>
 			onFilterChange({
 				...filter,
-				assignee: (next ?? "all") as AssigneeFilter,
+				assignee: next ?? "all",
 			}),
 		[filter, onFilterChange]
 	);
@@ -131,12 +130,14 @@ export interface RunCaseFiltersProps {
 	filter: RunCaseFilter;
 	moduleOptions: readonly ModuleOption[];
 	onFilterChange: (filter: RunCaseFilter) => void;
+	projectId: string;
 }
 
 export function RunCaseFilters({
 	filter,
 	moduleOptions,
 	onFilterChange,
+	projectId,
 }: RunCaseFiltersProps) {
 	const { handleAssigneeFilter, handleModuleFilter, handleResultFilter } =
 		useFilterHandlers(filter, onFilterChange);
@@ -154,6 +155,7 @@ export function RunCaseFilters({
 			/>
 			<AssigneeFilterSelect
 				onValueChange={handleAssigneeFilter}
+				projectId={projectId}
 				value={filter.assignee}
 			/>
 		</div>

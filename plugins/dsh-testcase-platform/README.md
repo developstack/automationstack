@@ -32,7 +32,8 @@
 | `delete_module` | 删除一个模块，以及其中的子模块和用例。删除操作不能撤销。 |
 | `read_cases` | 读取用例，可按模块、关键字、状态等条件过滤。 |
 | `list_case_tags` | 列出项目中的全部标签。 |
-| `search_cases` | 按关键字搜索用例。 |
+| `search_cases` | 按关键字搜索用例的名称和正文。 |
+| `get_case` | 按 id 读取一条用例的正文、关联的用例和最近一次执行结果。 |
 | `import_test_cases` | 一次写入 1 到 50 条用例。 |
 | `change_case_status` | 修改用例的状态：草稿、有效或废弃。 |
 | `move_cases` | 把用例移到同一项目的另一个模块。 |

@@ -1,7 +1,13 @@
 import type { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { migrateAll } from "../migration-harness";
+import {
+	addCasesToRun,
+	assignAllRunCases,
+	assignRunCases,
+} from "./test-run-cases-repository";
+import { getTestRunDetail } from "./test-run-detail-repository";
 import {
 	createTestRun,
 	createTestRunFromFailed,
@@ -177,4 +183,108 @@ it("列表中的指派人不重复、按用户名排序，没有指派时为空�
 		[runId]
 	);
 	expect(await listed()).toMatchObject({ assigneeNames: [] });
+});
+
+describe("把测试任务中的用例指派给其他人", () => {
+	async function assignFirst(name: string, assigneeId: string | null) {
+		const runId = createdRunId(await create(name));
+		const before = await getTestRunDetail(runId);
+		const runCaseId = before?.cases[0]?.runCase.id ?? "";
+		const { kind } = await assignRunCases({
+			actorId: ADMIN,
+			assigneeId,
+			runCaseIds: [runCaseId],
+			runId,
+		});
+		const after = await getTestRunDetail(runId);
+		return {
+			kind,
+			names: after?.cases.map((item) => item.assignee?.username ?? null),
+		};
+	}
+
+	it.each([
+		["项目成员", MEMBER, "ok", ["alice", "root"]],
+		["管理员自己，没有加入项目", ADMIN, "ok", ["root", "root"]],
+		["取消指派", null, "ok", [null, "root"]],
+		["不是项目成员", OUTSIDER, "invalid-assignee", ["root", "root"]],
+		["账号已停用", DISABLED_MEMBER, "invalid-assignee", ["root", "root"]],
+	])("%s", async (name, assigneeId, kind, names) => {
+		expect(await assignFirst(`指派：${name}`, assigneeId)).toEqual({
+			kind,
+			names,
+		});
+	});
+});
+
+describe("后来追加的用例默认指派给创建者", () => {
+	it.each([
+		["管理员", ADMIN, ADMIN],
+		["项目成员", MEMBER, MEMBER],
+		["创建者已停用：保持未指派", DISABLED_MEMBER, null],
+		["创建者不再是项目成员：保持未指派", OUTSIDER, null],
+		["没有创建者：保持未指派", null, null],
+	])("%s", async (_name, createdBy, expected) => {
+		const runId = createdRunId(
+			await createTestRun({
+				caseIds: CASE_IDS.slice(0, 1),
+				createdBy,
+				name: "追加",
+				projectId: PROJECT,
+			})
+		);
+		await addCasesToRun({
+			actorId: MEMBER,
+			caseIds: CASE_IDS.slice(1),
+			runId,
+		});
+		expect((await assigneesOf(runId))[1]).toBe(expected);
+	});
+});
+
+describe("把整个测试任务指派给一个人", () => {
+	it.each([
+		["项目成员", MEMBER, "ok", [MEMBER, MEMBER], { done: 1, total: 2 }],
+		[
+			"不是项目成员",
+			OUTSIDER,
+			"invalid-assignee",
+			[ADMIN, ADMIN],
+			{ done: 0, total: 0 },
+		],
+	])("%s", async (name, assigneeId, kind, assignees, mine) => {
+		const runName = `整个任务：${name}`;
+		const runId = createdRunId(await create(runName));
+		await memoryDb().query(
+			"UPDATE test_run_cases SET result = 'passed' WHERE run_id = $1 AND case_id = $2",
+			[runId, CASE_IDS[0]]
+		);
+		const result = await assignAllRunCases({
+			actorId: ADMIN,
+			assigneeId,
+			runId,
+		});
+		expect(result.kind).toBe(kind);
+		expect(await assigneesOf(runId)).toEqual(assignees);
+		const { items } = await listTestRuns(PROJECT, {
+			keyword: runName,
+			viewerId: MEMBER,
+		});
+		expect(items[0]?.mine).toEqual(mine);
+	});
+
+	it("已提交的测试任务不能指派", async () => {
+		const runId = createdRunId(await create("整个任务：已提交"));
+		await memoryDb().query(
+			"UPDATE test_runs SET status = 'submitted', submitted_at = now() WHERE id = $1",
+			[runId]
+		);
+		const { kind } = await assignAllRunCases({
+			actorId: ADMIN,
+			assigneeId: MEMBER,
+			runId,
+		});
+		expect(kind).not.toBe("ok");
+		expect(await assigneesOf(runId)).toEqual([ADMIN, ADMIN]);
+	});
 });

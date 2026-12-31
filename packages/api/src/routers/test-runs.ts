@@ -19,12 +19,19 @@ import { getObjectStorage } from "../lib/object-storage";
 import { requireRunMember } from "../lib/project-scope";
 import { publishInvalidate } from "../lib/realtime-publish";
 import { withDownloadUrls } from "../lib/run-attachment-urls";
-import { rejectRunWrite, testRunErrors } from "../lib/test-run-errors";
 import {
+	INVALID_ASSIGNEE_MESSAGE,
+	rejectRunWrite,
+	testRunErrors,
+} from "../lib/test-run-errors";
+import {
+	markRunReviewedSchema,
 	runIdSchema,
 	testRunListScopeSchema,
 	testRunStatusSchema,
+	updateTestRunSchema,
 } from "../schemas/test-run";
+import { testRunCaseOrderProcedures } from "./test-run-case-order";
 import { testRunEventProcedures } from "./test-run-events";
 import { testRunExecutionProcedures } from "./test-run-execution";
 import { testRunReportProcedures } from "./test-run-reports";
@@ -43,20 +50,12 @@ const listTestRunsSchema = z.object({
 	status: testRunStatusSchema.optional(),
 });
 
-const INVALID_ASSIGNEE_MESSAGE = "指派的人不是项目成员，或账号已停用";
-
 const createTestRunSchema = z.object({
 	assigneeId: z.uuid().optional(),
 	caseIds: z.array(z.uuid()).min(1),
 	description: z.string().nullable().optional(),
 	name: z.string().min(1),
 	projectId: z.uuid(),
-});
-
-const updateTestRunSchema = z.object({
-	description: z.string().nullable().optional(),
-	name: z.string().min(1).optional(),
-	runId: z.uuid(),
 });
 
 const createFromFailedSchema = z.object({
@@ -71,6 +70,7 @@ const toSourceRunScope = (input: { sourceRunId: string }) => ({
 });
 
 export const testRunsRouter = {
+	...testRunCaseOrderProcedures,
 	...testRunEventProcedures,
 	...testRunExecutionProcedures,
 	...testRunReportProcedures,
@@ -168,15 +168,17 @@ export const testRunsRouter = {
 				page: input.page,
 				pageSize: input.pageSize,
 				status: input.status,
+				viewerId: context.user.id,
 			})
 		),
 	markReviewed: protectedProcedure
 		.errors(testRunErrors)
-		.input(runIdSchema)
+		.input(markRunReviewedSchema)
 		.use(requireRunMember)
 		.handler(async ({ context, errors, input }) => {
 			const result = await markTestRunReviewed({
 				actorId: context.user.id,
+				comment: input.comment,
 				runId: input.runId,
 			});
 			if (result.kind === "invalid-status") {

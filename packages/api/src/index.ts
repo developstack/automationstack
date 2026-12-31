@@ -2,6 +2,12 @@ import { isProjectMember } from "@automationstack/db/repositories/project-member
 import { ORPCError, os } from "@orpc/server";
 
 import {
+	EMAIL_REQUIRED,
+	EMAIL_REQUIRED_MESSAGE,
+	EMAIL_REQUIRED_STATUS,
+	isEmailGateExempt,
+} from "./auth/email-gate";
+import {
 	isBlockedByPasswordChange,
 	PASSWORD_CHANGE_REQUIRED,
 	PASSWORD_CHANGE_REQUIRED_MESSAGE,
@@ -22,6 +28,12 @@ const requireUser = o.middleware(({ context, next, path }) => {
 		throw new ORPCError(PASSWORD_CHANGE_REQUIRED, {
 			message: PASSWORD_CHANGE_REQUIRED_MESSAGE,
 			status: PASSWORD_CHANGE_REQUIRED_STATUS,
+		});
+	}
+	if (context.emailRequired && !isEmailGateExempt(path)) {
+		throw new ORPCError(EMAIL_REQUIRED, {
+			message: EMAIL_REQUIRED_MESSAGE,
+			status: EMAIL_REQUIRED_STATUS,
 		});
 	}
 	return next({ context: { actor: context.actor, user: context.user } });

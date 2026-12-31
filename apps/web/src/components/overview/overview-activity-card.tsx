@@ -1,4 +1,8 @@
-import type { FeedPage } from "@automationstack/db/repositories/project-stats-activity-core";
+import {
+	DELETED_RETENTION_DAYS,
+	type FeedPage,
+	UPDATED_RETENTION_DAYS,
+} from "@automationstack/db/repositories/project-stats-activity-core";
 import { Button } from "@automationstack/ui/components/button";
 import { type InfiniteData, useInfiniteQuery } from "@tanstack/react-query";
 import { useCallback, useRef } from "react";
@@ -12,7 +16,7 @@ import { orpc } from "@/utils/orpc";
 
 export const ACTIVITY_CARD_TITLE = "操作日志";
 
-const ACTIVITY_DESCRIPTION = "谁在什么时候修改或删除了用例，最新的在最上面。";
+const ACTIVITY_DESCRIPTION = `谁在什么时候修改或删除了用例，最新的在最上面。修改记录保留 ${UPDATED_RETENTION_DAYS} 天，删除记录保留 ${DELETED_RETENTION_DAYS} 天。`;
 
 interface ActivityListProps {
 	data: InfiniteData<FeedPage, string | undefined>;
@@ -35,7 +39,7 @@ function ActivityList({
 	if (entries.length === 0) {
 		return (
 			<p className="text-muted-foreground text-sm">
-				还没有修改或删除用例的记录。
+				最近没有修改或删除用例的记录。
 			</p>
 		);
 	}

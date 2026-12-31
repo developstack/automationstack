@@ -8,7 +8,7 @@ import {
 } from "@automationstack/ui/components/card";
 import { useMutation } from "@tanstack/react-query";
 import { Link, useRouter } from "@tanstack/react-router";
-import { type FormEvent, useCallback, useState } from "react";
+import { type FormEvent, type ReactNode, useCallback, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -59,9 +59,7 @@ function hasErrors(errors: ChangePasswordErrors): boolean {
 	return Object.values(errors).some((message) => message !== null);
 }
 
-function useChangePasswordForm() {
-	const router = useRouter();
-	const resetCache = useResetSessionCache();
+function useChangePasswordForm(onChanged: () => Promise<void> | void) {
 	const [values, setValues] = useState(EMPTY_VALUES);
 	const [submitted, setSubmitted] = useState(false);
 
@@ -70,8 +68,9 @@ function useChangePasswordForm() {
 			meta: { suppressErrorToast: true },
 			onSuccess: async () => {
 				toast.success("密码已修改");
-				await resetCache();
-				await router.navigate({ replace: true, to: HOME_PATH });
+				setValues(EMPTY_VALUES);
+				setSubmitted(false);
+				await onChanged();
 			},
 		})
 	);
@@ -170,9 +169,45 @@ function ChangePasswordFields({ form }: { form: ChangePasswordFormState }) {
 	);
 }
 
+interface ChangePasswordFieldsFormProps {
+	/** 「修改密码」左边的按钮。 */
+	children?: ReactNode;
+	onChanged: () => Promise<void> | void;
+}
+
+/** 修改密码的表单，不带外框。 */
+export function ChangePasswordFieldsForm({
+	children,
+	onChanged,
+}: ChangePasswordFieldsFormProps) {
+	const form = useChangePasswordForm(onChanged);
+	return (
+		<form
+			className="flex flex-col gap-4"
+			noValidate={true}
+			onSubmit={form.onSubmit}
+		>
+			<ChangePasswordFields form={form} />
+			<PlatformUserFormError message={form.error} />
+			<div className="flex justify-end gap-2">
+				{children}
+				<Button disabled={form.isPending} type="submit">
+					{form.isPending ? "保存中…" : "修改密码"}
+				</Button>
+			</div>
+		</form>
+	);
+}
+
+/** 单独的「修改密码」页面，用于必须先修改密码的用户。 */
 export function ChangePasswordForm() {
 	const user = useCurrentUser();
-	const form = useChangePasswordForm();
+	const router = useRouter();
+	const resetCache = useResetSessionCache();
+	const handleChanged = useCallback(async () => {
+		await resetCache();
+		await router.navigate({ replace: true, to: HOME_PATH });
+	}, [resetCache, router]);
 	const forced = user.mustChangePassword;
 
 	return (
@@ -188,20 +223,9 @@ export function ChangePasswordForm() {
 				</CardDescription>
 			</CardHeader>
 			<CardContent>
-				<form
-					className="flex flex-col gap-4"
-					noValidate={true}
-					onSubmit={form.onSubmit}
-				>
-					<ChangePasswordFields form={form} />
-					<PlatformUserFormError message={form.error} />
-					<div className="flex justify-end gap-2">
-						<ChangePasswordFooter forced={forced} />
-						<Button disabled={form.isPending} type="submit">
-							{form.isPending ? "保存中…" : "修改密码"}
-						</Button>
-					</div>
-				</form>
+				<ChangePasswordFieldsForm onChanged={handleChanged}>
+					<ChangePasswordFooter forced={forced} />
+				</ChangePasswordFieldsForm>
 			</CardContent>
 		</Card>
 	);

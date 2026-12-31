@@ -77,7 +77,7 @@ export const projectsRouter = {
 		}),
 	list: protectedProcedure.handler(({ context }) =>
 		seesAllProjects(context.user.role)
-			? listProjects()
+			? listProjects(context.user.id)
 			: listProjectsByMember(context.user.id)
 	),
 	remove: protectedProcedure

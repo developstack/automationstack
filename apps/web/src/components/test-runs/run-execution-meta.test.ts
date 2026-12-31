@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 
 import {
 	filterRunCases,
+	firstUntestedOfMine,
 	moduleOptionsOf,
+	myProgressOf,
 	nextRunCaseId,
 	type RunCaseDetail,
 	type RunCaseFilter,
@@ -84,6 +86,12 @@ describe("filterRunCases", () => {
 			["b"],
 		],
 		[
+			"选择一个成员时只看指派给这个成员的行",
+			{ ...ANY_MODULE_OR_RESULT, assignee: "u2" },
+			"u1",
+			["c"],
+		],
+		[
 			"默认筛选原样返回全部",
 			{ ...ANY_MODULE_OR_RESULT, assignee: "all" },
 			"u1",
@@ -122,5 +130,17 @@ describe("shouldAutoAdvance", () => {
 	it("失败 / 阻塞：留在原地填说明（plan 012 D1）", () => {
 		expect(shouldAutoAdvance("failed")).toBe(false);
 		expect(shouldAutoAdvance("blocked")).toBe(false);
+	});
+});
+
+describe("指派给当前用户的用例", () => {
+	it.each([
+		["有未测的用例", "u1", { done: 1, total: 2 }, "a"],
+		["全部有结论", "u2", { done: 1, total: 1 }, null],
+		["没有指派给自己的用例", "u9", { done: 0, total: 0 }, null],
+		["会话未就绪", null, { done: 0, total: 0 }, null],
+	])("%s", (_name, userId, progress, first) => {
+		expect(myProgressOf(ALL, userId)).toEqual(progress);
+		expect(firstUntestedOfMine(ALL, userId)).toBe(first);
 	});
 });

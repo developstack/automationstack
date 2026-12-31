@@ -1,4 +1,5 @@
 import type { TestRunCaseResult } from "@automationstack/db/schema/test-runs";
+import type { ReactNode } from "react";
 
 import { RunCaseEditButton } from "@/components/test-runs/run-case-edit-button";
 import { RunCaseHeaderActions } from "@/components/test-runs/run-case-header-actions";
@@ -15,18 +16,26 @@ function HeadingResultBadge({ result }: { result: TestRunCaseResult }) {
 	return <RunCaseResultBadge result={result} />;
 }
 
-function RunCaseMetaLine({ testCase }: { testCase: RunTestCase }) {
+function RunCaseMetaLine({
+	assignee,
+	testCase,
+}: {
+	assignee: ReactNode;
+	testCase: RunTestCase;
+}) {
 	return (
 		<div className="flex flex-wrap items-center gap-x-4 gap-y-1">
 			<span className={RUN_SECTION_TEXT}>模块：{testCase.moduleName}</span>
 			<span className={RUN_SECTION_TEXT}>
 				维护人：{testCase.maintainer ?? "—"}
 			</span>
+			{assignee}
 		</div>
 	);
 }
 
 export interface RunCaseHeadingProps {
+	assignee: ReactNode;
 	canConclude: boolean;
 	editing: boolean;
 	/** 已提交或已作废的测试任务：不显示「编辑」。 */
@@ -38,6 +47,7 @@ export interface RunCaseHeadingProps {
 }
 
 export function RunCaseHeading({
+	assignee,
 	canConclude,
 	editing,
 	locked,
@@ -67,7 +77,7 @@ export function RunCaseHeading({
 						runCase={runCase}
 					/>
 				</div>
-				<RunCaseMetaLine testCase={testCase} />
+				<RunCaseMetaLine assignee={assignee} testCase={testCase} />
 			</div>
 		</div>
 	);

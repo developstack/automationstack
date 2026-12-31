@@ -51,7 +51,8 @@ export function RunCaseGroupList({
 	);
 
 	if (tree === undefined) {
-		return <RunCaseRows {...rows} cases={cases} />;
+		// 平铺时模块混在一起，不能调整顺序
+		return <RunCaseRows {...rows} cases={cases} onMoveCase={null} />;
 	}
 
 	return (

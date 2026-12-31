@@ -20,12 +20,10 @@ import {
 	THEME_INIT_SCRIPT,
 	useThemeAppearance,
 } from "@/components/theme/use-theme";
+import { accountSetupRedirect } from "@/utils/account-setup";
 import type { orpc } from "@/utils/orpc";
-import {
-	CHANGE_PASSWORD_PATHNAME,
-	isChangePasswordPathname,
-} from "@/utils/password-change";
-import { isLoginPathname, LOGIN_PATHNAME } from "@/utils/session-expiry";
+import { isPublicPathname } from "@/utils/public-pages";
+import { LOGIN_PATHNAME } from "@/utils/session-expiry";
 
 import appCss from "../index.css?url";
 export interface RouterAppContext {
@@ -38,17 +36,18 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 		const user = await context.queryClient.ensureQueryData(
 			sessionQueryOptions()
 		);
-		if (user === null && !isLoginPathname(location.pathname)) {
+		if (isPublicPathname(location.pathname)) {
+			return;
+		}
+		if (user === null) {
 			throw redirect({
 				search: { redirect: location.href },
 				to: LOGIN_PATHNAME,
 			});
 		}
-		if (
-			user?.mustChangePassword === true &&
-			!isChangePasswordPathname(location.pathname)
-		) {
-			throw redirect({ replace: true, to: CHANGE_PASSWORD_PATHNAME });
+		const setupPathname = accountSetupRedirect(user, location.pathname);
+		if (setupPathname !== null) {
+			throw redirect({ replace: true, to: setupPathname });
 		}
 	},
 	component: RootDocument,
@@ -80,7 +79,7 @@ function AppContent() {
 	});
 	const gate = useSessionGate();
 
-	if (isLoginPathname(pathname)) {
+	if (isPublicPathname(pathname)) {
 		return <Outlet />;
 	}
 

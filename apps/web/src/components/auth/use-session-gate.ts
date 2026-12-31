@@ -5,12 +5,11 @@ import { useEffect } from "react";
 
 import { sessionQueryOptions } from "@/components/auth/use-session";
 import {
-	CHANGE_PASSWORD_PATHNAME,
-	isChangePasswordPathname,
-	setPasswordChangeRequiredHandler,
-} from "@/utils/password-change";
+	accountSetupRedirect,
+	setAccountSetupRequiredHandler,
+} from "@/utils/account-setup";
+import { isPublicPathname } from "@/utils/public-pages";
 import {
-	isLoginPathname,
 	LOGIN_PATHNAME,
 	notifySessionExpired,
 	resetSessionExpiredNotice,
@@ -24,7 +23,7 @@ async function redirectToLogin(
 	queryClient: QueryClient
 ): Promise<void> {
 	const { href, pathname } = router.state.location;
-	if (isLoginPathname(pathname)) {
+	if (isPublicPathname(pathname)) {
 		return;
 	}
 	queryClient.setQueryData(sessionQueryOptions().queryKey, null);
@@ -36,17 +35,21 @@ async function redirectToLogin(
 	queryClient.clear();
 }
 
-async function redirectToChangePassword(
+async function redirectToAccountSetup(
 	router: AppRouterInstance,
 	queryClient: QueryClient
 ): Promise<void> {
-	await queryClient.invalidateQueries({
-		queryKey: sessionQueryOptions().queryKey,
+	const user = await queryClient.fetchQuery({
+		...sessionQueryOptions(),
+		staleTime: 0,
 	});
-	if (isChangePasswordPathname(router.state.location.pathname)) {
-		return;
+	const target =
+		user === null
+			? null
+			: accountSetupRedirect(user, router.state.location.pathname);
+	if (target !== null) {
+		await router.navigate({ replace: true, to: target });
 	}
-	await router.navigate({ replace: true, to: CHANGE_PASSWORD_PATHNAME });
 }
 
 export type SessionGateState = "ready" | "waiting";
@@ -63,12 +66,12 @@ export function useSessionGate(): SessionGateState {
 		setSessionExpiredHandler(() => {
 			redirectToLogin(router, queryClient).catch(resetSessionExpiredNotice);
 		});
-		setPasswordChangeRequiredHandler(() =>
-			redirectToChangePassword(router, queryClient)
+		setAccountSetupRequiredHandler(() =>
+			redirectToAccountSetup(router, queryClient)
 		);
 		return () => {
 			setSessionExpiredHandler(null);
-			setPasswordChangeRequiredHandler(null);
+			setAccountSetupRequiredHandler(null);
 		};
 	}, [queryClient, router]);
 
@@ -79,7 +82,7 @@ export function useSessionGate(): SessionGateState {
 			resetSessionExpiredNotice();
 			return;
 		}
-		if (expired && !isLoginPathname(pathname)) {
+		if (expired && !isPublicPathname(pathname)) {
 			notifySessionExpired();
 		}
 	}, [expired, pathname, session.data]);

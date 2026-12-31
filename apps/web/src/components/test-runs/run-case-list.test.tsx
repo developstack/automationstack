@@ -21,6 +21,9 @@ const tree: ModuleTreeNode[] = [
 	node("model", "模型网关", [node("vendor", "供应商", [], "model")]),
 ];
 
+vi.mock("@/components/auth/use-session", () => ({
+	useSession: () => ({ user: { id: "u-alice", username: "alice" } }),
+}));
 vi.mock("@/utils/orpc", () => ({
 	orpc: {
 		modules: {
@@ -28,6 +31,14 @@ vi.mock("@/utils/orpc", () => ({
 				queryOptions: () => ({
 					queryFn: async () => tree,
 					queryKey: ["modules", "tree"],
+				}),
+			},
+		},
+		projectMembers: {
+			list: {
+				queryOptions: () => ({
+					queryFn: async () => [],
+					queryKey: ["projectMembers", "list"],
 				}),
 			},
 		},
@@ -41,6 +52,7 @@ function detail(
 	name: string
 ): RunCaseDetail {
 	return {
+		assignee: null,
 		runCase: { assigneeId: null, id, result: "untested" },
 		testCase: {
 			id: `case-${id}`,
@@ -69,12 +81,14 @@ function renderList(cases: readonly RunCaseDetail[]) {
 			cases={cases}
 			checkedIds={new Set<string>()}
 			filter={{ assignee: "all", moduleId: undefined, result: undefined }}
+			highlightUserId={null}
 			moduleOptions={[]}
 			onAddCases={vi.fn()}
-			onAssignToMe={vi.fn()}
+			onAssign={vi.fn()}
 			onBulkPass={vi.fn()}
 			onCollapse={vi.fn()}
 			onFilterChange={vi.fn()}
+			onMoveCase={null}
 			onRemoveCases={vi.fn()}
 			onSelect={vi.fn()}
 			onToggleAll={vi.fn()}

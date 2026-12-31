@@ -15,10 +15,10 @@
 | `status` | 状态、用例状态、评审状态 | Status、State、Review Status |
 | `moduleId`（经模块路径） | 模块、所属模块、功能模块、子模块、一级模块/二级模块…、目录、分组 | Module、Section、Suite、Component、Feature、Folder、Group |
 | `tags` | 标签、标记、关键词 | Tags、Labels、Keywords |
-| `maintainer` | 维护人、负责人、作者、创建人、编写人、owner | Maintainer、Owner、Author、Created By、Assignee |
 | `sourceRef`（若源自带 id） | 用例编号、编号、用例ID、序号 | ID、Case ID、Test Case ID、External ID |
 
 注意：
+- 维护人、负责人、作者等列（Maintainer、Owner、Author）不导入：平台把 API Token 的所属用户写为维护人。
 - 源自带的「编号/ID」列优先用于构造 `sourceRef`（加上来源前缀保证项目内唯一，如 `testrail#C1234`）；没有时退回 `<文件名>#row:<行号>`。
 - 「序号」若只是表内行号而非稳定业务编号，不要单独作为 sourceRef，仍用 `文件名#row:行号` 形式。
 - 模块列可能是单列路径（`订单/支付/退款` 或 `订单>支付`），也可能拆成「一级模块/二级模块/三级模块」多列——都要拼成路径数组交给 `testcase-platform:ensure_module_path`。

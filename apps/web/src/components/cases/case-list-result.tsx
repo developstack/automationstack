@@ -75,6 +75,7 @@ function CaseListBody({
 			<CaseTable
 				animateFirst={panelShown}
 				cases={data.items}
+				keyword={filter.keyword}
 				selectedCaseId={selectedCaseId}
 				selection={selection}
 				stale={query.isPlaceholderData}

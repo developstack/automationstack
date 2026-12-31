@@ -10,6 +10,7 @@ import { isAllowedOrigin } from "../middleware/allowed-origin";
 const DEFAULT_VIEW = "list";
 
 export interface ConnectionParams {
+	avatarId: string | null;
 	clientId: string;
 	color: string;
 	name: string;
@@ -55,6 +56,7 @@ export async function resolveHandshake(
 	return {
 		kind: "ok",
 		params: {
+			avatarId: user.avatarId,
 			clientId,
 			color: colorForName(user.username),
 			name: user.username,

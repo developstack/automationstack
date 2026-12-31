@@ -33,6 +33,7 @@ function join(projectId: string, clientId: string, userId: string): FakeSocket {
 	const socket = fakeSocket();
 	joinRoom(projectId, {
 		entry: {
+			avatarId: null,
 			clientId,
 			color: "#000000",
 			editingCaseId: null,

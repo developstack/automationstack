@@ -27,6 +27,7 @@ type RealtimeSocket = WSContext<WebSocketLike>;
 
 function buildEntry(params: ConnectionParams): PresenceEntry {
 	return {
+		avatarId: params.avatarId,
 		clientId: params.clientId,
 		color: params.color,
 		editingCaseId: null,
@@ -40,6 +41,7 @@ function buildEntry(params: ConnectionParams): PresenceEntry {
 
 function mergeEntry(entry: PresenceEntry, patch: PresencePatch): PresenceEntry {
 	return {
+		avatarId: entry.avatarId,
 		clientId: entry.clientId,
 		color: entry.color,
 		editingCaseId:

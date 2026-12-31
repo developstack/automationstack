@@ -45,6 +45,11 @@ function ProgressCell({ item }: { item: TestRunListItem }) {
 			<span className={cn(finished ? "font-medium" : undefined)}>
 				{progress.done}/{progress.total}
 			</span>
+			{item.mine.total > 0 ? (
+				<span className="block text-muted-foreground text-xs">
+					我的 {item.mine.done}/{item.mine.total}
+				</span>
+			) : null}
 		</TableCell>
 	);
 }

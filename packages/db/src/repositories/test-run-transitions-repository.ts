@@ -33,8 +33,13 @@ export type MarkReviewedResult =
 	| { kind: "not-found" }
 	| { kind: "ok"; run: TestRun };
 
+export interface MarkReviewedInput extends RunStatusActionInput {
+	/** 评审意见，保存在状态变更记录的 reason 中。 */
+	comment: string | null;
+}
+
 export function markTestRunReviewed(
-	input: RunStatusActionInput
+	input: MarkReviewedInput
 ): Promise<MarkReviewedResult> {
 	return db.transaction(async (tx) => {
 		const writable = await ensureRunWritable(tx, input.runId);
@@ -57,6 +62,7 @@ export function markTestRunReviewed(
 		await tx.insert(testRunEvents).values({
 			actorId: input.actorId,
 			fromStatus: "pending_review",
+			reason: input.comment,
 			runId: run.id,
 			toStatus: "ready",
 		});

@@ -48,6 +48,13 @@ export function validateUsername(value: string): string | null {
 	return null;
 }
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** 只检查大致的格式，服务端做完整的检查。 */
+export function validateEmail(value: string): string | null {
+	return EMAIL_PATTERN.test(value.trim()) ? null : "请输入正确的邮箱地址";
+}
+
 export function validatePassword(value: string): string | null {
 	if (value.length < MIN_PASSWORD_LENGTH) {
 		return `密码至少 ${MIN_PASSWORD_LENGTH} 个字符`;

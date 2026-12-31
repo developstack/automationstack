@@ -2,8 +2,8 @@ import { and, eq, inArray, isNull, max } from "drizzle-orm";
 import { db } from "../index";
 import { testCases } from "../schema/test-cases";
 import { type TestRun, testRunCases } from "../schema/test-runs";
-import { users } from "../schema/users";
 import type { DbTransaction } from "./repository-types";
+import { canAssignInTx, defaultRunAssigneeInTx } from "./run-assignee";
 import { caseModuleIdsInTx } from "./run-case-module";
 import {
 	dedupe,
@@ -65,6 +65,30 @@ async function nextSortOrder(
 	return (row?.value ?? -1) + 1;
 }
 
+/** 把用例加到最后，指派给创建者。已经在测试任务中的用例不改变，也不在返回值中。 */
+async function insertRunCases(
+	tx: DbTransaction,
+	run: TestRun,
+	caseIds: string[]
+): Promise<{ caseId: string; id: string }[]> {
+	const base = await nextSortOrder(tx, run.id);
+	const moduleIds = await caseModuleIdsInTx(tx, caseIds);
+	const assigneeId = await defaultRunAssigneeInTx(tx, run);
+	return await tx
+		.insert(testRunCases)
+		.values(
+			caseIds.map((caseId, offset) => ({
+				assigneeId,
+				caseId,
+				moduleId: moduleIds.get(caseId),
+				runId: run.id,
+				sortOrder: base + offset,
+			}))
+		)
+		.onConflictDoNothing()
+		.returning({ caseId: testRunCases.caseId, id: testRunCases.id });
+}
+
 export function addCasesToRun(
 	input: AddCasesToRunInput
 ): Promise<AddCasesToRunResult> {
@@ -87,20 +111,7 @@ export function addCasesToRun(
 				skippedCaseIds: [],
 			};
 		}
-		const base = await nextSortOrder(tx, run.id);
-		const moduleIds = await caseModuleIdsInTx(tx, caseIds);
-		const inserted = await tx
-			.insert(testRunCases)
-			.values(
-				caseIds.map((caseId, offset) => ({
-					caseId,
-					moduleId: moduleIds.get(caseId),
-					runId: run.id,
-					sortOrder: base + offset,
-				}))
-			)
-			.onConflictDoNothing()
-			.returning({ caseId: testRunCases.caseId, id: testRunCases.id });
+		const inserted = await insertRunCases(tx, run, caseIds);
 		const insertedCaseIds = new Set(inserted.map((row) => row.caseId));
 		const updated = await applyRunStatusDerivation(tx, {
 			actorId: input.actorId,
@@ -160,6 +171,7 @@ export function removeRunCases(
 }
 
 export interface AssignRunCasesInput {
+	actorId: string;
 	assigneeId: string | null;
 	runCaseIds: string[];
 	runId: string;
@@ -188,15 +200,13 @@ export function assignRunCases(
 		if (invalidRunCaseIds.length > 0) {
 			return { invalidRunCaseIds, kind: "invalid-run-cases" as const };
 		}
-		if (input.assigneeId !== null) {
-			const [assignee] = await tx
-				.select({ id: users.id })
-				.from(users)
-				.where(eq(users.id, input.assigneeId))
-				.limit(1);
-			if (!assignee) {
-				return { kind: "invalid-assignee" as const };
-			}
+		const canAssign = await canAssignInTx(tx, {
+			actorId: input.actorId,
+			assigneeId: input.assigneeId,
+			projectId: writable.run.projectId,
+		});
+		if (!canAssign) {
+			return { kind: "invalid-assignee" as const };
 		}
 		if (runCaseIds.length === 0) {
 			return { kind: "ok" as const, run: writable.run, runCaseIds: [] };
@@ -211,5 +221,38 @@ export function assignRunCases(
 			run: writable.run,
 			runCaseIds: updated.map((row) => row.id),
 		};
+	});
+}
+
+export type AssignAllRunCasesResult =
+	| RunCaseWriteRejection
+	| { kind: "invalid-assignee" }
+	| { kind: "ok"; run: TestRun };
+
+/** 把测试任务中的全部用例指派给一个人，包括已经指派给其他人的用例。 */
+export function assignAllRunCases(input: {
+	actorId: string;
+	assigneeId: string;
+	runId: string;
+}): Promise<AssignAllRunCasesResult> {
+	return db.transaction(async (tx) => {
+		const writable = await ensureRunWritable(tx, input.runId);
+		if (writable.kind !== "ok") {
+			return writable;
+		}
+		const { run } = writable;
+		const canAssign = await canAssignInTx(tx, {
+			actorId: input.actorId,
+			assigneeId: input.assigneeId,
+			projectId: run.projectId,
+		});
+		if (!canAssign) {
+			return { kind: "invalid-assignee" as const };
+		}
+		await tx
+			.update(testRunCases)
+			.set({ assigneeId: input.assigneeId })
+			.where(eq(testRunCases.runId, run.id));
+		return { kind: "ok" as const, run };
 	});
 }

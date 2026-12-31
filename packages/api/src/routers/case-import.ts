@@ -11,6 +11,7 @@ import { z } from "zod";
 import type { Context } from "../context";
 import { protectedProcedure, requireProjectMember } from "../index";
 import { caseActor } from "../lib/case-actor";
+import { findCaseKeywordMatch } from "../lib/case-keyword-match";
 import { resolveColumnScreenshotUploads } from "../lib/case-screenshot-uploads";
 import { getObjectStorage } from "../lib/object-storage";
 import { publishInvalidate } from "../lib/realtime-publish";
@@ -145,5 +146,15 @@ export const caseImportProcedures = {
 	search: protectedProcedure
 		.input(searchCasesSchema)
 		.use(requireProjectMember)
-		.handler(({ input }) => searchTestCases(input)),
+		.handler(async ({ input }) => {
+			const hits = await searchTestCases(input);
+			return hits.map(({ preconditions, steps, ...hit }) => ({
+				...hit,
+				/** 只有正文匹配时，匹配的位置和文字。名称匹配时为 null。 */
+				match: findCaseKeywordMatch(
+					{ name: hit.name, preconditions, steps },
+					input.keyword
+				),
+			}));
+		}),
 };

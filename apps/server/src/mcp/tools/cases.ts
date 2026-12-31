@@ -25,6 +25,7 @@ import {
 	READ_CASES_DESCRIPTION,
 	SEARCH_CASES_DESCRIPTION,
 } from "./case-tool-descriptions";
+import { registerGetCaseTool } from "./get-case";
 import {
 	type ApiClient,
 	jsonResult,
@@ -43,7 +44,13 @@ const readCasesInput = {
 		.boolean()
 		.optional()
 		.describe("Include cases of the module's descendants (default false)."),
-	keyword: z.string().optional().describe("Case-name substring filter."),
+	keyword: z
+		.string()
+		.optional()
+		.describe(
+			"Words to find in the name, preconditions, steps and expected results. " +
+				"Separate words with spaces: a case must contain every word."
+		),
 	moduleId: z.uuid().optional().describe("Restrict to one module."),
 	page: z.number().int().min(1).optional().describe("1-based page number."),
 	pageSize: z
@@ -176,6 +183,7 @@ export function registerCaseTools(server: McpServer, client: ApiClient): void {
 		(input) =>
 			safeToolCall(async () => jsonResult(await client.cases.search(input)))
 	);
+	registerGetCaseTool(server, client);
 	registerChangeCaseStatusTool(server, client);
 	server.registerTool(
 		"move_cases",

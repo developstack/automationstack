@@ -14,7 +14,7 @@ export const READ_CASES_DESCRIPTION =
 	"project actually writes cases (step granularity, naming, how specific the " +
 	"expected results are) and the only way to tell whether a case you are about " +
 	"to write already exists in another wording. " +
-	"Filters: moduleId (+ includeDescendants), keyword (name substring), status, " +
+	"Filters: moduleId (+ includeDescendants), keyword (words in the name or the body), status, " +
 	"priority[], tags[] (any-of), sourceRefPrefix (prefix match on sourceRef — " +
 	"use 'gen:<requirement-id>#' to list what a previous generation run produced " +
 	"for that requirement). " +
@@ -25,8 +25,7 @@ export const READ_CASES_DESCRIPTION =
 	"Returns {detail, items[], page, pageSize, total}. " +
 	CASE_LINK_SYNTAX +
 	"When you read a body with such a link, the linked case is a related case or a " +
-	"prerequisite: use its name as the keyword to read it too if you need its " +
-	"content. " +
+	"prerequisite: read it with get_case if you need its content. " +
 	"Do not use it to check whether one specific case landed after an import — " +
 	"search_cases is cheaper for that.";
 
@@ -53,7 +52,9 @@ export const IMPORT_TEST_CASES_DESCRIPTION =
 	"functional|interface|performance|security|compatibility|other, status " +
 	"draft|active|deprecated, preconditions, steps [{id, step, expected, " +
 	"actionScreenshots?, expectedScreenshots?}] (id must be a unique non-empty " +
-	"string, e.g. a uuid), tags, maintainer. " +
+	"string, e.g. a uuid), tags. " +
+	"The platform sets the maintainer of a new case to the user who owns the API " +
+	"token. You cannot set it, and an overwrite does not change it. " +
 	CASE_LINK_SYNTAX +
 	"When a case depends on or refers to another case, write such a link, not only " +
 	"the name of the case. Get the real id from search_cases, read_cases or the " +
@@ -90,14 +91,19 @@ export const IMPORT_TEST_CASES_DESCRIPTION =
 	"errors[] (index, name, sourceRef, message)}.";
 
 export const SEARCH_CASES_DESCRIPTION =
-	"Look up cases in a project by a case-insensitive substring of their name " +
-	"(%/_ are matched literally). Returns up to 'limit' summary rows (id, name, " +
-	"moduleId, priority, status, caseType, sourceRef, updatedAt), newest-updated " +
-	"first. It answers one question: is this particular case there? Typical use is " +
-	"spot-checking after an import batch. " +
-	"It never returns steps or preconditions, so it cannot tell you how this " +
-	"project writes cases and cannot be used to judge whether a new case " +
-	"duplicates an existing one — use read_cases with detail 'full' for that.";
+	"Find cases of a project by words in their name, preconditions, steps or " +
+	"expected results (case-insensitive substrings; %/_ are matched literally). " +
+	"Separate words with spaces: a case must contain every word, in any field. " +
+	"Use it before you write a case, with the business words of the requirement, " +
+	"to find related cases in ALL modules, and after an import to check that a " +
+	"case is there. It matches text, not meaning: if there are few hits, try " +
+	"other words for the same thing. " +
+	"Returns up to 'limit' summary rows (id, name, moduleId, priority, status, " +
+	"caseType, sourceRef, updatedAt, match). Name hits come first, then the " +
+	"newest-updated. match is null if the name contains the words; if not, it " +
+	"shows where the body matches: field, stepNumber and excerpt. " +
+	"It does not return full bodies. To judge if a new case duplicates a hit, " +
+	"read the hit with get_case.";
 
 export const DELETE_CASES_DESCRIPTION =
 	"Permanently delete up to 100 test cases of ONE project in one call. " +

@@ -17,6 +17,7 @@ import { PlatformUserConfirmDialog } from "@/components/platform-users/platform-
 import { roleChangeTargets } from "@/components/platform-users/platform-user-meta";
 import { PlatformUserRoleChangeItem } from "@/components/platform-users/platform-user-role-change-item";
 import { ResetPasswordDialog } from "@/components/platform-users/reset-password-dialog";
+import { SetEmailDialog } from "@/components/platform-users/set-email-dialog";
 import { usePlatformUserActions } from "@/components/platform-users/use-platform-user-actions";
 
 interface PlatformUserActionsMenuProps {
@@ -24,6 +25,7 @@ interface PlatformUserActionsMenuProps {
 	onManageProjects: () => void;
 	onReset: () => void;
 	onRestore: () => void;
+	onSetEmail: () => void;
 	onSetRole: (role: UserRole) => void;
 	user: PublicUser;
 }
@@ -33,16 +35,18 @@ type AccountActionItemsProps = Omit<
 	"onManageProjects"
 >;
 
-/** 重置密码、修改平台角色、停用和恢复。 */
+/** 设置邮箱、重置密码、修改平台角色、停用和恢复。 */
 function AccountActionItems({
 	onDisable,
 	onReset,
 	onRestore,
+	onSetEmail,
 	onSetRole,
 	user,
 }: AccountActionItemsProps) {
 	return (
 		<DropdownMenuGroup>
+			<DropdownMenuItem onClick={onSetEmail}>设置邮箱</DropdownMenuItem>
 			<DropdownMenuItem onClick={onReset}>重置密码</DropdownMenuItem>
 			{roleChangeTargets(user.role).map((role) => (
 				<PlatformUserRoleChangeItem
@@ -104,6 +108,9 @@ export function PlatformUserRowActions({
 	const { open } = actions;
 	const [resetting, setResetting] = useState(false);
 	const [managing, setManaging] = useState(false);
+	const [settingEmail, setSettingEmail] = useState(false);
+	const openSetEmail = useCallback(() => setSettingEmail(true), []);
+	const closeSetEmail = useCallback(() => setSettingEmail(false), []);
 	const openReset = useCallback(() => setResetting(true), []);
 	const closeReset = useCallback(() => setResetting(false), []);
 	const openManage = useCallback(() => setManaging(true), []);
@@ -122,10 +129,15 @@ export function PlatformUserRowActions({
 				onManageProjects={openManage}
 				onReset={openReset}
 				onRestore={askRestore}
+				onSetEmail={openSetEmail}
 				onSetRole={askSetRole}
 				user={user}
 			/>
 			<PlatformUserConfirmDialog actions={actions} user={user} />
+			<SetEmailDialog
+				onClose={closeSetEmail}
+				user={settingEmail ? user : null}
+			/>
 			<ResetPasswordDialog
 				onClose={closeReset}
 				user={resetting ? user : null}

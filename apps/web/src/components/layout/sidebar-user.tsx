@@ -1,4 +1,4 @@
-import type { UserRole } from "@automationstack/db/schema/users";
+import type { PublicUser } from "@automationstack/db/schema/users";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -18,12 +18,8 @@ import { useUserMenu } from "@/components/layout/user-menu";
 import { UserMenuItems } from "@/components/layout/user-menu-items";
 import { PLATFORM_ROLE_LABEL } from "@/components/platform-users/platform-user-meta";
 
-interface UserMenuTriggerProps {
-	role: UserRole;
-	username: string;
-}
-
-function UserMenuTrigger({ role, username }: UserMenuTriggerProps) {
+function UserMenuTrigger({ user }: { user: PublicUser }) {
+	const { role, username } = user;
 	const { isCompact, state } = useSidebar();
 	const collapsed = state === "collapsed" && !isCompact;
 	return (
@@ -34,7 +30,7 @@ function UserMenuTrigger({ role, username }: UserMenuTriggerProps) {
 					className="group-data-[collapsible=icon]:justify-center"
 					size="lg"
 				>
-					<UserAvatar username={username} />
+					<UserAvatar user={user} />
 					<span className="flex min-w-0 flex-1 flex-col text-left">
 						<span className="truncate font-medium">{username}</span>
 						<span className="truncate text-sidebar-foreground/70">
@@ -56,10 +52,9 @@ export function SidebarUser() {
 			<SidebarMenu>
 				<SidebarMenuItem>
 					<DropdownMenu>
-						<UserMenuTrigger role={user.role} username={user.username} />
+						<UserMenuTrigger user={user} />
 						<DropdownMenuContent align="start" side="top">
 							<UserMenuItems
-								canChangePassword={user.hasPassword}
 								isDark={isDark}
 								onLogout={logout}
 								onToggleTheme={toggleTheme}

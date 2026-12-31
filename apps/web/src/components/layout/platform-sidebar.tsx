@@ -2,7 +2,6 @@ import {
 	Sidebar,
 	SidebarContent,
 	SidebarGroup,
-	SidebarGroupLabel,
 	SidebarRail,
 } from "@automationstack/ui/components/sidebar";
 import {
@@ -14,12 +13,11 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { FolderKanbanIcon } from "lucide-react";
 
 import { useSession } from "@/components/auth/use-session";
+import { MailSettingsNavItem } from "@/components/layout/mail-settings-nav-item";
 import { PlatformUsersNavItem } from "@/components/layout/platform-users-nav-item";
 import { SidebarBrand } from "@/components/layout/sidebar-brand";
 import { SidebarUser } from "@/components/layout/sidebar-user";
 import { StorageSettingsNavItem } from "@/components/layout/storage-settings-nav-item";
-
-const PLATFORM_GROUP_LABEL_ID = "platform-nav";
 
 const selectPathname = (state: { location: { pathname: string } }) =>
 	state.location.pathname;
@@ -46,13 +44,13 @@ function PlatformNavGroup() {
 
 	return (
 		<SidebarGroup>
-			<SidebarGroupLabel id={PLATFORM_GROUP_LABEL_ID}>平台</SidebarGroupLabel>
-			<SidebarMenu aria-labelledby={PLATFORM_GROUP_LABEL_ID}>
+			<SidebarMenu aria-label="平台">
 				<ProjectsNavItem pathname={pathname} />
 				{user?.role === "admin" ? (
 					<>
 						<PlatformUsersNavItem pathname={pathname} />
 						<StorageSettingsNavItem pathname={pathname} />
+						<MailSettingsNavItem pathname={pathname} />
 					</>
 				) : null}
 			</SidebarMenu>

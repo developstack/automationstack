@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { FlaskConicalIcon } from "lucide-react";
 
 import {
@@ -10,7 +11,7 @@ export interface LoginPanelContentProps {
 	onLogin: LoginPasswordFormProps["onLogin"];
 }
 
-/** 登录页右栏的内容：产品名、标题、说明、用户名密码表单和忘记密码的提示。 */
+/** 登录页右栏的内容：产品名、标题、说明、用户名密码表单和忘记密码的链接。 */
 export function LoginPanelContent({ onLogin }: LoginPanelContentProps) {
 	return (
 		<div className="flex w-full max-w-sm flex-col gap-8">
@@ -30,7 +31,12 @@ export function LoginPanelContent({ onLogin }: LoginPanelContentProps) {
 				</div>
 			</header>
 			<LoginPasswordForm onLogin={onLogin} />
-			<p className="text-muted-foreground text-xs">忘记密码请联系管理员</p>
+			<Link
+				className="self-start text-muted-foreground text-xs underline-offset-4 hover:underline"
+				to="/forgot-password"
+			>
+				忘记密码？
+			</Link>
 		</div>
 	);
 }

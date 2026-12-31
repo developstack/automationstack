@@ -61,3 +61,12 @@ export function useCreateTestRunFromFailed(onDone: () => void) {
 		})
 	);
 }
+
+export function useAssignWholeRun(onDone: () => void) {
+	const settle = useSettle(onDone);
+	return useMutation(
+		orpc.testRuns.assignAll.mutationOptions({
+			onSuccess: () => settle("已指派全部用例"),
+		})
+	);
+}

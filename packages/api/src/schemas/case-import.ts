@@ -11,7 +11,7 @@ const CASES_DESCRIPTION =
 	"Cases to import (1-50 per call). Each row: moduleId (uuid, required), " +
 	"name (non-empty, required), priority P0-P3, caseType, status, " +
 	"preconditions, steps [{id, step, expected, actionScreenshots?, " +
-	"expectedScreenshots?}], tags, maintainer, sourceRef. A screenshot group is " +
+	"expectedScreenshots?}], tags, sourceRef. A screenshot group is " +
 	"an ordered list of uploadToken values from create_screenshot_upload. " +
 	"Rows are validated one by one: an invalid row is reported in `errors` " +
 	"with its index and never blocks the rest of the batch.";
@@ -32,7 +32,11 @@ export const searchCasesSchema = z.object({
 	keyword: z
 		.string()
 		.min(1)
-		.describe("Substring to match against case names (case-insensitive)."),
+		.describe(
+			"Words to find in the name, preconditions, steps and expected results " +
+				"(case-insensitive substrings). Separate words with spaces: a case " +
+				"must contain every word, in any field."
+		),
 	limit: z
 		.number()
 		.int()

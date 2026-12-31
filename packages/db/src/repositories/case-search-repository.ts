@@ -1,13 +1,18 @@
 import { and, desc, eq, ilike, inArray, isNull } from "drizzle-orm";
 
 import { db } from "../index";
-import type { CasePriority, CaseStatus, CaseType } from "../schema/test-cases";
+import type {
+	CasePriority,
+	CaseStatus,
+	CaseStep,
+	CaseType,
+} from "../schema/test-cases";
 import { testCases } from "../schema/test-cases";
+import { caseKeywordCondition, nameMatchFirst } from "./case-keyword-core";
+import { containsPattern } from "./case-list-filter-core";
 
 export const SEARCH_DEFAULT_LIMIT = 20;
 export const SEARCH_MAX_LIMIT = 50;
-
-const LIKE_SPECIAL_CHARS = /[%_\\]/g;
 
 export interface CaseSearchHit {
 	caseType: CaseType;
@@ -26,35 +31,64 @@ export interface SearchTestCasesInput {
 	projectId: string;
 }
 
-export function searchTestCases(
+const HIT_COLUMNS = {
+	caseType: testCases.caseType,
+	id: testCases.id,
+	moduleId: testCases.moduleId,
+	name: testCases.name,
+	priority: testCases.priority,
+	sourceRef: testCases.sourceRef,
+	status: testCases.status,
+	updatedAt: testCases.updatedAt,
+};
+
+function searchLimit(limit: number | undefined): number {
+	return Math.min(Math.max(limit ?? SEARCH_DEFAULT_LIMIT, 1), SEARCH_MAX_LIMIT);
+}
+
+/** 按名称查找用例。输入 @ 选择要关联的用例时使用。 */
+export function searchCasesByName(
 	input: SearchTestCasesInput
 ): Promise<CaseSearchHit[]> {
-	const escaped = input.keyword.replace(LIKE_SPECIAL_CHARS, "\\$&");
-	const limit = Math.min(
-		Math.max(input.limit ?? SEARCH_DEFAULT_LIMIT, 1),
-		SEARCH_MAX_LIMIT
-	);
+	return db
+		.select(HIT_COLUMNS)
+		.from(testCases)
+		.where(
+			and(
+				eq(testCases.projectId, input.projectId),
+				isNull(testCases.deletedAt),
+				ilike(testCases.name, containsPattern(input.keyword))
+			)
+		)
+		.orderBy(desc(testCases.updatedAt))
+		.limit(searchLimit(input.limit));
+}
+
+export interface CaseTextSearchHit extends CaseSearchHit {
+	preconditions: string | null;
+	steps: CaseStep[];
+}
+
+/** 按名称和正文查找用例，名称匹配的在前。返回正文，用来找出匹配的位置。 */
+export function searchTestCases(
+	input: SearchTestCasesInput
+): Promise<CaseTextSearchHit[]> {
 	return db
 		.select({
-			caseType: testCases.caseType,
-			id: testCases.id,
-			moduleId: testCases.moduleId,
-			name: testCases.name,
-			priority: testCases.priority,
-			sourceRef: testCases.sourceRef,
-			status: testCases.status,
-			updatedAt: testCases.updatedAt,
+			...HIT_COLUMNS,
+			preconditions: testCases.preconditions,
+			steps: testCases.steps,
 		})
 		.from(testCases)
 		.where(
 			and(
 				eq(testCases.projectId, input.projectId),
 				isNull(testCases.deletedAt),
-				ilike(testCases.name, `%${escaped}%`)
+				caseKeywordCondition(input.keyword)
 			)
 		)
-		.orderBy(desc(testCases.updatedAt))
-		.limit(limit);
+		.orderBy(...nameMatchFirst(input.keyword), desc(testCases.updatedAt))
+		.limit(searchLimit(input.limit));
 }
 
 export interface CaseLinkTarget {

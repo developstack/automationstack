@@ -42,7 +42,7 @@ description: 将**已经写好的存量测试用例**（Excel/CSV/XMind/TestRail
 | `testcase-platform:import_test_cases` | `projectId`、`onDuplicate`(**必填**)、`cases`(1–50 条；**逐条校验，非法行不影响整批**) | `{ created[], skipped[], errors[] }`，详见下 |
 | `testcase-platform:read_cases` | `projectId`，可选 `moduleId`/`includeDescendants`/`keyword`/`status`/`priority[]`/`tags[]`/`sourceRefPrefix`/`detail`/`page`/`pageSize` | `{ detail, items[], page, pageSize, total }`。`detail: "full"` 才带 `preconditions`/`steps`，**每页默认 10 条、最多 20 条**。迁移时的用途只有一个：**导前**核对目标模块里是不是已经有内容相同、只是 sourceRef 对不上的用例（换过一次 sourceRef 规则就会这样，幂等键失灵，重跑会整批重复入库）|
 | `testcase-platform:list_case_tags` | `projectId` | 项目已用标签的去重排序数组。源文件里的标签先跟它对一遍，同义标签（`登录`/`用户登录`/`auth`）并存会稀释平台的标签过滤 |
-| `testcase-platform:search_cases` | `projectId`、`keyword`(必填)、`limit`(可选，默认 20，上限 50) | `[{ id, name, moduleId, priority, status, caseType, sourceRef, updatedAt }]`，按 `updatedAt` 倒序；`%`/`_` 按字面量转义 |
+| `testcase-platform:search_cases` | `projectId`、`keyword`(必填)、`limit`(可选，默认 20，上限 50) | `[{ id, name, moduleId, priority, status, caseType, sourceRef, updatedAt, match }]`，搜索名称和正文，名称匹配的在前；`%`/`_` 按字面量转义 |
 | `testcase-platform:delete_cases` | `id` | `{ id }`。硬删除、不可逆；被测试任务引用时返回 `CONFLICT`。**迁移流程不用它**，改错走 `import_test_cases` |
 | `testcase-platform:move_cases` | `ids`(1–100，同一项目)、`moduleId` | `{ moved[], unchanged[], missingIds[], syncedRunIds[] }`。导完发现一批用例进错了模块时用它移过去，不要删掉重导；用例排到目标模块最后，正文和版本历史不变。进行中的测试任务里的模块跟着改，已完成的不变 |
 
@@ -71,7 +71,7 @@ description: 将**已经写好的存量测试用例**（Excel/CSV/XMind/TestRail
 | 策略 | sourceRef 已存在时 | 效果 |
 |---|---|---|
 | `skip` | 不动已有用例 | 计入 `skipped`，带 `existingCaseId` |
-| `overwrite` | 走版本快照管道更新已有用例 | 计入 `created`，`action: "overwritten"`，`version` 自增。**注意：只覆盖内容字段（name/priority/caseType/status/preconditions/steps/tags/maintainer），不会把用例移动到新的 `moduleId`**——源数据换了模块时需人工处理 |
+| `overwrite` | 走版本快照管道更新已有用例 | 计入 `created`，`action: "overwritten"`，`version` 自增。**注意：只覆盖内容字段（name/priority/caseType/status/preconditions/steps/tags），维护人不变，不会把用例移动到新的 `moduleId`**——源数据换了模块时需人工处理 |
 | `create-anyway` | 新建一条用例，但**其 `sourceRef` 会被置为 `null`**（唯一索引不允许重复） | 计入 `created` 并带 `warning`；该条此后无法再参与幂等去重，重跑会再次重复创建 |
 
 **无 `sourceRef` 的行**：回退为「目标模块内同名匹配」——
@@ -127,7 +127,7 @@ description: 将**已经写好的存量测试用例**（Excel/CSV/XMind/TestRail
 ### 7. 抽查
 
 - `testcase-platform:search_cases` 抽查 2-3 个关键字（覆盖不同模块/优先级），核对名称、模块、优先级是否对得上。
-- **核对步骤正文必须用 `testcase-platform:read_cases(..., detail: "full")`**：`search_cases` 不返回 `steps`/`preconditions`，拿它去验「步骤是否正确入库」是验不了的——步骤拆分（编号配对、预期整体挂尾）是这套流程里最容易错的一环，至少抽 1-2 条读正文确认。
+- **核对步骤正文必须用 `testcase-platform:read_cases(..., detail: "full")`**：`search_cases` 不返回完整的 `steps`/`preconditions`，拿它去验「步骤是否正确入库」是验不了的——步骤拆分（编号配对、预期整体挂尾）是这套流程里最容易错的一环，至少抽 1-2 条读正文确认。
 
 ### 8. 输出迁移汇总表
 

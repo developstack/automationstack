@@ -7,8 +7,10 @@ import {
 } from "./users-with-projects-core";
 
 const makeUser = (id: string, username: string): PublicUser => ({
+	avatarId: null,
 	createdAt: new Date("2026-01-01T00:00:00Z"),
 	disabledAt: null,
+	email: null,
 	hasPassword: true,
 	id,
 	mustChangePassword: false,

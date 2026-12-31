@@ -6,18 +6,19 @@ import {
 	EmptyTitle,
 } from "@automationstack/ui/components/empty";
 import { Link } from "@tanstack/react-router";
-import { PlusIcon } from "lucide-react";
+import { MailPlusIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { useSession } from "@/components/auth/use-session";
 import { PageHeader } from "@/components/layout/page-header";
-import { CreatePlatformUserDialog } from "@/components/platform-users/create-platform-user-dialog";
+import { InviteUserDialog } from "@/components/platform-users/invite-user-dialog";
+import { PendingInvitations } from "@/components/platform-users/pending-invitations";
 import { PlatformUsersTable } from "@/components/platform-users/platform-users-table";
 import { PlatformUsersTableSkeleton } from "@/components/platform-users/platform-users-table-skeleton";
 import { PLATFORM_USERS_TITLE } from "@/components/platform-users/platform-users-title";
 
 const USERS_INTRO =
-	"管理员可以创建账号、重置密码、调整平台角色、停用账号，以及增删项目归属。";
+	"管理员用邮件邀请用户，并可以设置邮箱、重置密码、调整平台角色、停用账号，以及增删项目归属。";
 
 function PlatformUsersForbidden() {
 	return (
@@ -37,24 +38,25 @@ function PlatformUsersForbidden() {
 }
 
 function PlatformUsersAdminView() {
-	const [creating, setCreating] = useState(false);
-	const openCreate = useCallback(() => setCreating(true), []);
-	const closeCreate = useCallback(() => setCreating(false), []);
+	const [inviting, setInviting] = useState(false);
+	const openInvite = useCallback(() => setInviting(true), []);
+	const closeInvite = useCallback(() => setInviting(false), []);
 
 	return (
 		<>
 			<PageHeader
 				actions={
-					<Button onClick={openCreate}>
-						<PlusIcon data-icon="inline-start" />
-						新建用户
+					<Button onClick={openInvite}>
+						<MailPlusIcon data-icon="inline-start" />
+						邀请用户
 					</Button>
 				}
 				title={PLATFORM_USERS_TITLE}
 			/>
 			<p className="text-muted-foreground text-xs">{USERS_INTRO}</p>
+			<PendingInvitations />
 			<PlatformUsersTable />
-			<CreatePlatformUserDialog onClose={closeCreate} open={creating} />
+			<InviteUserDialog onClose={closeInvite} open={inviting} />
 		</>
 	);
 }

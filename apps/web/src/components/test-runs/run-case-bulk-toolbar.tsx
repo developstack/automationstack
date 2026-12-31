@@ -1,18 +1,17 @@
 import { Button } from "@automationstack/ui/components/button";
 import { CircleCheckIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import type { ReactNode } from "react";
 
 function VerdictActions({
 	allChecked,
+	assignMenu,
 	bulkPassBlocked,
-	nothingChecked,
-	onAssignToMe,
 	onBulkPass,
 	onToggleAll,
 }: {
 	allChecked: boolean;
+	assignMenu: ReactNode;
 	bulkPassBlocked: boolean;
-	nothingChecked: boolean;
-	onAssignToMe: () => void;
 	onBulkPass: () => void;
 	onToggleAll: () => void;
 }) {
@@ -31,15 +30,7 @@ function VerdictActions({
 				<CircleCheckIcon aria-hidden="true" data-icon="inline-start" />
 				一键通过
 			</Button>
-			<Button
-				aria-disabled={nothingChecked || undefined}
-				onClick={nothingChecked ? undefined : onAssignToMe}
-				size="sm"
-				type="button"
-				variant="ghost"
-			>
-				指派给我
-			</Button>
+			{assignMenu}
 		</>
 	);
 }
@@ -80,11 +71,12 @@ function EditCaseActions({
 }
 
 export interface BulkToolbarProps {
+	/** 指派勾选的用例的菜单。没有勾选时为 null。 */
+	assignMenu: ReactNode;
 	canConclude: boolean;
 	canEditCases: boolean;
 	checkedCount: number;
 	onAddCases: () => void;
-	onAssignToMe: () => void;
 	onBulkPass: () => void;
 	onRemoveCases: () => void;
 	onToggleAll: () => void;
@@ -92,11 +84,11 @@ export interface BulkToolbarProps {
 }
 
 export function BulkToolbar({
+	assignMenu,
 	canConclude,
 	canEditCases,
 	checkedCount,
 	onAddCases,
-	onAssignToMe,
 	onBulkPass,
 	onRemoveCases,
 	onToggleAll,
@@ -114,9 +106,8 @@ export function BulkToolbar({
 		<div className="flex flex-wrap items-center gap-1 px-2">
 			<VerdictActions
 				allChecked={allChecked}
+				assignMenu={assignMenu}
 				bulkPassBlocked={bulkPassBlocked}
-				nothingChecked={nothingChecked}
-				onAssignToMe={onAssignToMe}
 				onBulkPass={onBulkPass}
 				onToggleAll={onToggleAll}
 			/>

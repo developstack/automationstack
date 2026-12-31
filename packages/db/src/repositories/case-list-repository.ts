@@ -17,7 +17,8 @@ import {
 	type TestCase,
 	testCases,
 } from "../schema/test-cases";
-import { containsPattern, prefixPattern } from "./case-list-filter-core";
+import { caseKeywordCondition, nameMatchFirst } from "./case-keyword-core";
+import { prefixPattern } from "./case-list-filter-core";
 import { getModuleSubtreeIds } from "./module-subtree";
 import type { DbTransaction } from "./repository-types";
 
@@ -27,6 +28,7 @@ export const MAX_PAGE_SIZE = 100;
 /** 用例列表的筛选条件，不含分页。按筛选条件的批量操作使用同一个筛选。 */
 export interface CaseListFilter {
 	includeDescendants?: boolean;
+	/** 搜索名称、前置条件、步骤和预期结果。用空格分开的词都要匹配。 */
 	keyword?: string;
 	moduleId?: string;
 	priority?: CasePriority[];
@@ -90,8 +92,9 @@ export async function buildCaseListConditions(
 	if (filter.tags && filter.tags.length > 0) {
 		conditions.push(buildTagsCondition(filter.tags));
 	}
-	if (filter.keyword) {
-		conditions.push(ilike(testCases.name, containsPattern(filter.keyword)));
+	const keywordCondition = caseKeywordCondition(filter.keyword ?? "");
+	if (keywordCondition) {
+		conditions.push(keywordCondition);
 	}
 	if (filter.sourceRefPrefix) {
 		conditions.push(
@@ -119,7 +122,11 @@ export async function listTestCases(
 		.select()
 		.from(testCases)
 		.where(where)
-		.orderBy(desc(testCases.updatedAt), desc(testCases.id))
+		.orderBy(
+			...nameMatchFirst(filter.keyword),
+			desc(testCases.updatedAt),
+			desc(testCases.id)
+		)
 		.limit(pageSize)
 		.offset((page - 1) * pageSize);
 	return { items, page, pageSize, total: countRow?.value ?? 0 };

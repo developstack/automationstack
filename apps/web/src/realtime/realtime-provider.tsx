@@ -31,14 +31,14 @@ interface IdentityState {
 }
 
 function useIdentityState(): IdentityState {
-	const { username } = useCurrentUser();
+	const { avatarId, username } = useCurrentUser();
 	const [clientId, setClientId] = useState<string | null>(null);
 	useEffect(() => {
 		setClientId(getClientId());
 	}, []);
 	const identity = useMemo(
-		() => ({ color: colorForName(username), name: username }),
-		[username]
+		() => ({ avatarId, color: colorForName(username), name: username }),
+		[avatarId, username]
 	);
 	return { clientId, identity };
 }
@@ -49,6 +49,7 @@ function buildSelfEntry(
 	view: string
 ): PresenceEntry {
 	return {
+		avatarId: identity.avatarId,
 		clientId,
 		color: identity.color,
 		editingCaseId: null,

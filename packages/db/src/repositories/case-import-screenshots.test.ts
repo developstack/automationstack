@@ -193,3 +193,31 @@ describe("importTestCases：导入时引用截图上传凭证", () => {
 		expect(await storedCase()).toEqual(expected);
 	});
 });
+
+describe("importTestCases：维护人", () => {
+	const plainRow = (name: string): ImportCaseRow => ({
+		index: 0,
+		item: { moduleId: MODULE, name, sourceRef: "gen:维护人#1" },
+	});
+	const maintainers = async () => {
+		const { rows } = await client().query<{ maintainer: string; name: string }>(
+			"SELECT name, maintainer FROM test_cases WHERE source_ref = 'gen:维护人#1'"
+		);
+		return rows;
+	};
+
+	it("is the actor for a new case and stays the same when another actor overwrites the case", async () => {
+		await runImport("overwrite", plainRow("新用例"));
+		expect(await maintainers()).toEqual([
+			{ maintainer: "张三", name: "新用例" },
+		]);
+		await importTestCases({
+			actorId: null,
+			actorName: "李四",
+			onDuplicate: "overwrite",
+			projectId: PROJECT,
+			rows: [plainRow("改名")],
+		});
+		expect(await maintainers()).toEqual([{ maintainer: "张三", name: "改名" }]);
+	});
+});

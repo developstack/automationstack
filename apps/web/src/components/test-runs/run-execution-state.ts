@@ -17,6 +17,8 @@ import {
 } from "@/components/test-runs/run-execution-handlers";
 import {
 	DEFAULT_RUN_CASE_FILTER,
+	type MyProgress,
+	myProgressOf,
 	type RunCaseDetail,
 	type RunCaseFilter,
 	type TestRunDetailView,
@@ -31,7 +33,15 @@ import {
 	type RunPermissions,
 	runPermissions,
 } from "@/components/test-runs/test-run-meta";
+import {
+	type RunAssignHandlers,
+	useAssignHandlers,
+} from "@/components/test-runs/use-assign-handlers";
 import { useAttachmentStorageStatus } from "@/components/test-runs/use-attachment-upload";
+import {
+	type MoveRunCase,
+	useRunCaseOrder,
+} from "@/components/test-runs/use-run-case-order";
 import { useCasePresence } from "@/realtime/use-editing";
 import { orpc } from "@/utils/orpc";
 
@@ -53,6 +63,9 @@ export function useRunAttachmentStorage(): RunAttachmentStorage {
 export interface RunExecutionData {
 	cases: readonly RunCaseDetail[];
 	filter: RunCaseFilter;
+	/** 指派给当前用户的用例的进度。 */
+	mine: MyProgress;
+	moveCase: MoveRunCase;
 	permissions: RunPermissions;
 	run: TestRunDetailView["run"];
 	setFilter: Dispatch<SetStateAction<RunCaseFilter>>;
@@ -65,12 +78,15 @@ export function useRunExecutionData(runId: string): RunExecutionData {
 	const detailQuery = useSuspenseQuery(
 		orpc.testRuns.get.queryOptions({ input: { runId } })
 	);
-	const { cases, run, submittedByName, voidedByName } = detailQuery.data;
+	const { run, submittedByName, voidedByName } = detailQuery.data;
+	const { cases, moveCase } = useRunCaseOrder(runId, detailQuery.data.cases);
 	const { user } = useSession();
 	const [filter, setFilter] = useState<RunCaseFilter>(DEFAULT_RUN_CASE_FILTER);
 	return {
 		cases,
 		filter,
+		mine: myProgressOf(cases, user?.id ?? null),
+		moveCase,
 		permissions: runPermissions(run.status),
 		run,
 		setFilter,
@@ -88,6 +104,7 @@ export interface RunExecutionOptions {
 
 export interface RunExecutionState {
 	addOpen: boolean;
+	assign: RunAssignHandlers;
 	bulk: RunBulkHandlers;
 	checked: CheckedIds;
 	data: RunExecutionData;
@@ -126,13 +143,14 @@ export function useRunExecution(
 		mutations,
 		runId,
 		selection,
-		user: data.user,
 	});
+	const assign = useAssignHandlers({ checked, mutations, runId, selection });
 	const openAdd = useCallback(() => setAddOpen(true), []);
 	const closeAdd = useCallback(() => setAddOpen(false), []);
 
 	return {
 		addOpen,
+		assign,
 		bulk,
 		checked,
 		data,

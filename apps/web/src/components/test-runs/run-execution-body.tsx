@@ -1,7 +1,8 @@
 import type { TestRunCaseResult } from "@automationstack/db/schema/test-runs";
 import { cn } from "@automationstack/ui/lib/utils";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
+import { RunCaseAssignee } from "@/components/test-runs/run-case-assignee";
 import { RunCaseList } from "@/components/test-runs/run-case-list";
 import { RunCasePanel } from "@/components/test-runs/run-case-panel";
 import type { RunCaseDetail } from "@/components/test-runs/run-execution-meta";
@@ -26,12 +27,14 @@ function ExecutionCaseList({
 			cases={selection.visibleCases}
 			checkedIds={checked.checkedIds}
 			filter={data.filter}
+			highlightUserId={data.mine.total > 0 ? (data.user?.id ?? null) : null}
 			moduleOptions={selection.moduleOptions}
 			onAddCases={props.onOpenAdd}
-			onAssignToMe={bulk.handleAssignToMe}
+			onAssign={props.assign.assignChecked}
 			onBulkPass={bulk.handleBulkPass}
 			onCollapse={onCollapse}
 			onFilterChange={data.setFilter}
+			onMoveCase={data.permissions.canEditCases ? data.moveCase : null}
 			onRemoveCases={bulk.handleRemoveCases}
 			onSelect={verdict.handleSelect}
 			onToggleAll={bulk.handleToggleAll}
@@ -40,6 +43,21 @@ function ExecutionCaseList({
 			runId={data.run.id}
 			selectedModuleId={selection.selected?.testCase.moduleId ?? null}
 			selectedRunCaseId={selection.selected?.runCase.id ?? null}
+		/>
+	);
+}
+
+function SelectedCaseAssignee({
+	assign,
+	data,
+	projectId,
+	selection,
+}: RunExecutionBodyProps) {
+	return selection.selected === null ? null : (
+		<RunCaseAssignee
+			item={selection.selected}
+			onAssign={data.permissions.locked ? null : assign.assignSelected}
+			projectId={projectId}
 		/>
 	);
 }
@@ -77,6 +95,7 @@ export function RunExecutionBody(props: RunExecutionBodyProps) {
 				/>
 			)}
 			<RunExecutionCasePane
+				assignee={<SelectedCaseAssignee {...props} />}
 				canConclude={data.permissions.canConclude}
 				locked={data.permissions.locked}
 				onCommentSave={verdict.handleCommentSave}
@@ -91,6 +110,7 @@ export function RunExecutionBody(props: RunExecutionBodyProps) {
 }
 
 interface RunExecutionCasePaneProps {
+	assignee: ReactNode;
 	canConclude: boolean;
 	locked: boolean;
 	onCommentSave: (comment: string | null) => void;
@@ -102,6 +122,7 @@ interface RunExecutionCasePaneProps {
 }
 
 function RunExecutionCasePane({
+	assignee,
 	canConclude,
 	locked,
 	onCommentSave,
@@ -119,6 +140,7 @@ function RunExecutionCasePane({
 				</p>
 			) : (
 				<RunCasePanel
+					assignee={assignee}
 					canConclude={canConclude}
 					item={selected}
 					key={selected.runCase.id}

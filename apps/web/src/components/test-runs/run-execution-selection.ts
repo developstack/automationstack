@@ -9,6 +9,7 @@ import {
 
 import {
 	filterRunCases,
+	firstUntestedOfMine,
 	type ModuleOption,
 	moduleOptionsOf,
 	type RunCaseDetail,
@@ -72,10 +73,14 @@ export function useRunCaseSelection(
 		[cases]
 	);
 
+	// 只在打开测试任务时计算一次。否则写入结论后，右侧会自动换成另一条用例
+	const [initialId] = useState(() =>
+		firstUntestedOfMine(cases, user?.id ?? null)
+	);
+	const byId = (id: string | null | undefined) =>
+		visibleCases.find((item) => item.runCase.id === id);
 	const selected =
-		visibleCases.find((item) => item.runCase.id === selectedRunCaseId) ??
-		visibleCases[0] ??
-		null;
+		byId(selectedRunCaseId) ?? byId(initialId) ?? visibleCases[0] ?? null;
 
 	return {
 		counts,

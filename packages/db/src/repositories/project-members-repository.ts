@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, notExists, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, notExists, sql } from "drizzle-orm";
 
 import { db } from "../index";
 import { type ProjectMember, projectMembers } from "../schema/project-members";
@@ -7,6 +7,8 @@ import { type UserRole, users } from "../schema/users";
 import {
 	type CreateProjectInput,
 	createProjectInTx,
+	type ProjectListItem,
+	projectListQuery,
 } from "./projects-repository";
 
 export interface ProjectMemberView {
@@ -91,19 +93,18 @@ export async function isProjectMember(
 	return row !== undefined;
 }
 
-export function listProjectsByMember(userId: string): Promise<Project[]> {
-	return db
-		.select({
-			createdAt: projects.createdAt,
-			description: projects.description,
-			id: projects.id,
-			name: projects.name,
-			updatedAt: projects.updatedAt,
-		})
-		.from(projectMembers)
-		.innerJoin(projects, eq(projects.id, projectMembers.projectId))
-		.where(eq(projectMembers.userId, userId))
-		.orderBy(asc(projects.createdAt));
+export function listProjectsByMember(
+	userId: string
+): Promise<ProjectListItem[]> {
+	return projectListQuery(userId).where(
+		inArray(
+			projects.id,
+			db
+				.select({ id: projectMembers.projectId })
+				.from(projectMembers)
+				.where(eq(projectMembers.userId, userId))
+		)
+	);
 }
 
 export async function addProjectMember(
@@ -144,7 +145,10 @@ export function createProjectWithCreator(
 	creatorUserId: string
 ): Promise<Project> {
 	return db.transaction(async (tx) => {
-		const project = await createProjectInTx(tx, input);
+		const project = await createProjectInTx(tx, {
+			...input,
+			createdBy: creatorUserId,
+		});
 		await tx
 			.insert(projectMembers)
 			.values({ projectId: project.id, userId: creatorUserId });

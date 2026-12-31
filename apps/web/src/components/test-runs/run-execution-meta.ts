@@ -11,7 +11,8 @@ export type TestRunEventItemView = Awaited<
 	ReturnType<AppRouterClient["testRuns"]["listEvents"]>
 >[number];
 
-export type AssigneeFilter = "all" | "mine" | "unassigned";
+/** "all"、"mine"、"unassigned"，或一个项目成员的用户 id。 */
+export type AssigneeFilter = string;
 
 export interface RunCaseFilter {
 	assignee: AssigneeFilter;
@@ -36,7 +37,8 @@ function matchesAssignee(
 	if (filter === "unassigned") {
 		return runCase.runCase.assigneeId === null;
 	}
-	return currentUserId !== null && runCase.runCase.assigneeId === currentUserId;
+	const assigneeId = filter === "mine" ? currentUserId : filter;
+	return assigneeId !== null && runCase.runCase.assigneeId === assigneeId;
 }
 
 export function filterRunCases(
@@ -56,6 +58,36 @@ export function filterRunCases(
 		}
 		return matchesAssignee(item, filter.assignee, currentUserId);
 	});
+}
+
+export interface MyProgress {
+	done: number;
+	total: number;
+}
+
+/** 指派给当前用户的用例：总数和已有结论的数量。 */
+export function myProgressOf(
+	cases: readonly RunCaseDetail[],
+	currentUserId: string | null
+): MyProgress {
+	const mine = cases.filter((item) =>
+		matchesAssignee(item, "mine", currentUserId)
+	);
+	const done = mine.filter(({ runCase }) => runCase.result !== "untested");
+	return { done: done.length, total: mine.length };
+}
+
+/** 第一条指派给当前用户、还没有结论的用例。 */
+export function firstUntestedOfMine(
+	cases: readonly RunCaseDetail[],
+	currentUserId: string | null
+): string | null {
+	const found = cases.find(
+		(item) =>
+			item.runCase.result === "untested" &&
+			matchesAssignee(item, "mine", currentUserId)
+	);
+	return found?.runCase.id ?? null;
 }
 
 export interface ModuleOption {

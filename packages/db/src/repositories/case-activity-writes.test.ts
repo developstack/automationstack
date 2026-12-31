@@ -1,9 +1,11 @@
 import type { PGlite } from "@electric-sql/pglite";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { db } from "../index";
 import { migrateAll } from "../migration-harness";
-import { writeCaseMutation } from "./case-snapshot-core";
+import { testCases } from "../schema/test-cases";
+import { insertCaseVersion, writeCaseMutation } from "./case-snapshot-core";
 import { removeModule } from "./modules-repository";
 import { removeTestCase, removeTestCases } from "./test-cases-repository";
 
@@ -118,6 +120,22 @@ describe("用例操作记录", () => {
 				version: 2,
 			},
 		]);
+	});
+
+	it("a new case (version 1) records nothing", async () => {
+		const caseId = await seedCase(await seedModule(), "新建");
+		const version = await db.transaction(async (tx) => {
+			const [row] = await tx
+				.select()
+				.from(testCases)
+				.where(eq(testCases.id, caseId));
+			if (!row) {
+				throw new Error("用例没有写入");
+			}
+			return insertCaseVersion(tx, { actorId: ALICE, row, savedBy: "alice" });
+		});
+		expect(version.version).toBe(1);
+		expect(await activitiesOf([caseId])).toEqual([]);
 	});
 
 	it("a write without changes records nothing", async () => {

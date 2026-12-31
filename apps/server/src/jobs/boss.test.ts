@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
 	getSchedules: vi.fn(),
 	poolQuery: vi.fn(),
 	registerAutoSubmitScan: vi.fn(),
+	registerCaseActivityPurge: vi.fn(),
 	start: vi.fn(),
 	stop: vi.fn(),
 	unschedule: vi.fn(),
@@ -16,6 +17,10 @@ vi.mock("@automationstack/db", () => ({
 
 vi.mock("./auto-submit-scan", () => ({
 	registerAutoSubmitScan: mocks.registerAutoSubmitScan,
+}));
+
+vi.mock("./case-activity-purge", () => ({
+	registerCaseActivityPurge: mocks.registerCaseActivityPurge,
 }));
 
 vi.mock("pg-boss", () => ({
@@ -42,6 +47,7 @@ beforeEach(() => {
 	mocks.start.mockResolvedValue(undefined);
 	mocks.stop.mockResolvedValue(undefined);
 	mocks.registerAutoSubmitScan.mockResolvedValue(undefined);
+	mocks.registerCaseActivityPurge.mockResolvedValue(undefined);
 	mocks.unschedule.mockResolvedValue(undefined);
 });
 
@@ -52,6 +58,7 @@ afterEach(async () => {
 test("pg-boss 共用应用连接池，不自建第二个池", async () => {
 	await startJobs();
 	expect(getJobsStatus()).toBe("running");
+	expect(mocks.registerCaseActivityPurge).toHaveBeenCalledOnce();
 	expect(mocks.constructed).toHaveLength(1);
 	const options = mocks.constructed[0] as Record<string, unknown>;
 	expect(options.db).toBe(sharedPoolDb);

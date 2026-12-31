@@ -7,20 +7,22 @@ import { usersRouter } from "./users";
 
 const mocks = vi.hoisted(() => ({
 	countLocalLoginAdmins: vi.fn(),
-	createUser: vi.fn(),
+	getUserByEmail: vi.fn(),
 	getUserById: vi.fn(),
 	setUserDisabled: vi.fn(),
+	updateUserEmail: vi.fn(),
 	updateUserPasswordHash: vi.fn(),
 	updateUserRole: vi.fn(),
 }));
 
 vi.mock("@automationstack/db/repositories/users-repository", () => ({
 	countLocalLoginAdmins: mocks.countLocalLoginAdmins,
-	createUser: mocks.createUser,
+	getUserByEmail: mocks.getUserByEmail,
 	getUserById: mocks.getUserById,
 	listUsers: vi.fn(),
 	listUsersWithProjects: vi.fn(),
 	setUserDisabled: mocks.setUserDisabled,
+	updateUserEmail: mocks.updateUserEmail,
 	updateUserPasswordHash: mocks.updateUserPasswordHash,
 	updateUserRole: mocks.updateUserRole,
 }));
@@ -48,14 +50,6 @@ const PLATFORM_ROLES = [
 	["member", "普通用户"],
 ] as const;
 
-function createWithRole(role: UserRole) {
-	return call(
-		usersRouter.create,
-		{ password: "password-1", role, username: "newbie" },
-		{ context, path: ["users", "create"] }
-	);
-}
-
 function setRole(id: string, role: UserRole) {
 	return call(
 		usersRouter.setRole,
@@ -68,9 +62,6 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	mocks.countLocalLoginAdmins.mockResolvedValue(2);
 	mocks.getUserById.mockResolvedValue(localUser);
-	mocks.createUser.mockImplementation((input: { role: UserRole }) =>
-		Promise.resolve({ ...localUser, role: input.role })
-	);
 	mocks.updateUserRole.mockImplementation((_id: string, role: UserRole) =>
 		Promise.resolve({ ...localUser, role })
 	);
@@ -87,31 +78,8 @@ function setDisabled(id: string, disabled: boolean) {
 	);
 }
 
-describe("users.create：新建用户时可以选择两个平台角色", () => {
-	it.each(PLATFORM_ROLES)("%s（%s）", async (role, _label) => {
-		await expect(createWithRole(role)).resolves.toMatchObject({ role });
-		expect(mocks.createUser).toHaveBeenCalledWith(
-			expect.objectContaining({ role, username: "newbie" })
-		);
-	});
-
-	it("不选平台角色：默认为普通用户（member）", async () => {
-		await call(
-			usersRouter.create,
-			{ password: "password-1", username: "newbie" },
-			{ context, path: ["users", "create"] }
-		);
-		expect(mocks.createUser).toHaveBeenCalledWith(
-			expect.objectContaining({ role: "member" })
-		);
-	});
-
-	it("不认识的平台角色：BAD_REQUEST，不写数据库", async () => {
-		await expect(
-			createWithRole("owner" as unknown as UserRole)
-		).rejects.toMatchObject({ code: "BAD_REQUEST" });
-		expect(mocks.createUser).not.toHaveBeenCalled();
-	});
+it("没有新建用户的接口：新用户只能通过邮件邀请加入", () => {
+	expect(usersRouter).not.toHaveProperty("create");
 });
 
 describe("users.setRole：用户可以设为两个平台角色", () => {
@@ -215,5 +183,32 @@ describe("普通用户不能管理用户", () => {
 			)
 		).rejects.toMatchObject({ code: "FORBIDDEN" });
 		expect(mocks.updateUserRole).not.toHaveBeenCalled();
+	});
+});
+
+describe("users.setEmail", () => {
+	const setEmail = (email: string | null) =>
+		call(usersRouter.setEmail, { email, id: localUser.id }, { context });
+
+	beforeEach(() => {
+		mocks.getUserByEmail.mockResolvedValue(null);
+		mocks.updateUserEmail.mockImplementation((_id: string, email) =>
+			Promise.resolve({ ...localUser, email })
+		);
+	});
+
+	it.each([
+		["保存为小写", "Bob@Example.com", "bob@example.com"],
+		["null 表示清空", null, null],
+	])("%s", async (_name, email, saved) => {
+		await expect(setEmail(email)).resolves.toMatchObject({ email: saved });
+	});
+
+	it("邮箱属于其他账号：CONFLICT，不写数据库", async () => {
+		mocks.getUserByEmail.mockResolvedValue(actingAdmin);
+		await expect(setEmail("a@example.com")).rejects.toMatchObject({
+			code: "CONFLICT",
+		});
+		expect(mocks.updateUserEmail).not.toHaveBeenCalled();
 	});
 });

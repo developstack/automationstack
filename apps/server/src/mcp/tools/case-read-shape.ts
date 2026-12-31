@@ -60,7 +60,7 @@ function toSummaryRow(row: TestCase): CaseSummaryRow {
 	};
 }
 
-function toFullRow(row: TestCase): CaseFullRow {
+export function toFullRow(row: TestCase): CaseFullRow {
 	return {
 		...toSummaryRow(row),
 		preconditions: row.preconditions,

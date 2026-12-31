@@ -1,34 +1,41 @@
-import { buttonVariants } from "@automationstack/ui/components/button";
-import type { AttachmentListItem } from "@/components/test-runs/attachment-list";
+import { Button } from "@automationstack/ui/components/button";
+import { type MouseEvent, useCallback, useMemo } from "react";
 
-const IMAGE_HEIGHT_CLASS = "h-40";
+import type {
+	MediaItem,
+	MediaOpenHandler,
+} from "@/components/media/media-item";
+import { MediaLightbox } from "@/components/media/media-lightbox";
+import { useMediaLightbox } from "@/components/media/use-media-lightbox";
+import type { AttachmentListItem } from "@/components/test-runs/attachment-list";
 
 export function isViewableImage(item: AttachmentListItem): boolean {
 	return item.attachment.contentType.startsWith("image/") && item.url !== null;
 }
 
 interface GalleryItemProps {
-	fileName: string;
-	url: string;
+	index: number;
+	item: MediaItem;
+	onOpen: MediaOpenHandler;
 }
 
-function GalleryItem({ fileName, url }: GalleryItemProps) {
+function GalleryItem({ index, item, onOpen }: GalleryItemProps) {
+	const open = useCallback(
+		(event: MouseEvent<HTMLButtonElement>) =>
+			onOpen(index, event.currentTarget),
+		[index, onOpen]
+	);
 	return (
 		<li className="flex flex-col items-start gap-1">
-			<a
-				className={buttonVariants({ size: "inline", variant: "plain" })}
-				href={url}
-				rel="noopener"
-				target="_blank"
-			>
-				{/* biome-ignore lint/correctness/useImageSize: 附件表里没有像素尺寸——它只存 contentType/sizeBytes（服务端 HeadObject 读回来的），先例见 image-node.tsx。猜一个宽高会给出错误的宽高比，图会先按错的比例撑开再跳回去，比不填更糟。这里用 h-40 把高度钉死，加载带来的位移只剩宽度那一维。 */}
+			<Button onClick={open} size="inline" type="button" variant="plain">
+				{/* biome-ignore lint/correctness/useImageSize: 附件表中没有像素尺寸。高度固定为 h-40，加载时只有宽度改变。长图有最小宽度，只显示顶部，否则会缩成一条线。 */}
 				<img
-					alt={fileName}
-					className={`${IMAGE_HEIGHT_CLASS} w-auto max-w-full rounded-md object-contain outline outline-black/10 dark:outline-white/10`}
+					alt={item.name}
+					className="h-40 w-auto min-w-24 max-w-80 rounded-md object-cover object-top outline outline-black/10 dark:outline-white/10"
 					loading="lazy"
-					src={url}
+					src={item.url ?? undefined}
 				/>
-			</a>
+			</Button>
 		</li>
 	);
 }
@@ -37,20 +44,44 @@ export interface AttachmentGalleryProps {
 	items: readonly AttachmentListItem[];
 }
 
-/** 只读的图片附件：点击在新标签页中打开原图。 */
+/** 只读的图片附件：点击后在弹窗中查看大图。 */
 export function AttachmentGallery({ items }: AttachmentGalleryProps) {
-	if (items.length === 0) {
+	const lightbox = useMediaLightbox();
+	const images = useMemo(
+		() =>
+			items.map(
+				({ attachment, url }): MediaItem => ({
+					id: attachment.id,
+					kind: "image",
+					name: attachment.fileName,
+					url,
+				})
+			),
+		[items]
+	);
+	if (images.length === 0) {
 		return null;
 	}
 	return (
-		<ul className="flex flex-wrap items-start gap-2">
-			{items.map(({ attachment, url }) => (
-				<GalleryItem
-					fileName={attachment.fileName}
-					key={attachment.id}
-					url={url ?? ""}
-				/>
-			))}
-		</ul>
+		<>
+			<ul className="flex flex-wrap items-start gap-2">
+				{images.map((item, index) => (
+					<GalleryItem
+						index={index}
+						item={item}
+						key={item.id}
+						onOpen={lightbox.open}
+					/>
+				))}
+			</ul>
+			<MediaLightbox
+				items={images}
+				onClose={lightbox.close}
+				open={lightbox.state !== null}
+				returnFocusTo={lightbox.state?.origin}
+				startIndex={lightbox.state?.index ?? 0}
+				titlePrefix="附件"
+			/>
+		</>
 	);
 }

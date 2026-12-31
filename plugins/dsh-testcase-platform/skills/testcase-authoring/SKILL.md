@@ -59,15 +59,18 @@ description: 从需求文档、PRD、接口定义、用户故事或代码变更�
 
 ### 2. 读平台上下文
 
-四个调用，按顺序：
+五个调用，按顺序：
 
 1. `testcase-platform:get_module_tree(projectId)` — 每个模块带 `caseCount` / `activeCaseCount` / `gap`。
    决定往哪挂，以及"补用例"是从零开始还是查漏。
 2. `testcase-platform:read_cases(projectId, tags:["范例"], detail:"full")` — 取风格样本。
    项目没有这个标签就跳过，别硬造。
 3. `testcase-platform:read_cases(projectId, moduleId, detail:"full")` — 目标模块现有用例正文。
-   **这是查重的唯一依据**：判断两条中文用例是不是一个意思，只能靠读正文。
-4. `testcase-platform:list_case_tags(projectId)` — 标签词表，新用例的标签优先落在里面。
+   **这是查重的依据**：判断两条中文用例是不是一个意思，只能靠读正文。
+4. `testcase-platform:search_cases(projectId, keyword)` — 用需求里的业务词搜索，找出**其他模块**里的相关用例。
+   每个业务词单独搜一次，结果少就换一个说法。相关的用 `testcase-platform:get_case(caseId)` 读正文、
+   关联的用例和最近一次执行结果。以前执行失败的步骤，是优先要覆盖的场景。
+5. `testcase-platform:list_case_tags(projectId)` — 标签词表，新用例的标签优先落在里面。
 
 重新生成同一需求时，再加一条 `read_cases(sourceRefPrefix:"gen:<需求标识>#", detail:"full")`：
 把上一轮的产物摆给用户看，再决定这次是 `skip` 补漏还是 `overwrite` 重出一版。
@@ -135,8 +138,8 @@ description: 从需求文档、PRD、接口定义、用户故事或代码变更�
   HTTP 200 + `isError: true`，所以**每次调用都要看 `isError` 和文本**，别因为"没报错"就当成功。
 - **引用其他用例时写链接**：`[@用例名称](case:用例 id)`，`id` 必须是平台中真实的用例。写法见
   [references/platform-contract.md](references/platform-contract.md) 的「关联其他用例」一节。
-- **`search_cases` 不返回 `steps` / `preconditions`**，拿它当上下文来源等于什么都没读。
-  读正文只有 `read_cases(detail:"full")` 一条路。
+- **`search_cases` 不返回完整的 `steps` / `preconditions`**，只看它的结果不能判断是否重复。
+  读正文用 `get_case`（一条）或 `read_cases(detail:"full")`（一批）。
 - **`overwrite` 不会移动模块**：它只覆盖内容字段，用例还留在原来的 `moduleId` 下。
 - **`read_cases(detail:"full")` 每页最多 20 条**（默认 10）。别为了"一次读完"把 pageSize 开到最大，
   正文很占地方；先 summary 看清有哪些，再对需要的模块拉 full。

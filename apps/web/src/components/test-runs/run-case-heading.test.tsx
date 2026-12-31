@@ -30,6 +30,7 @@ describe("RunCaseHeading", () => {
 	])("%s the edit button when locked is %s", (_label, locked, count) => {
 		render(
 			<RunCaseHeading
+				assignee={null}
 				canConclude
 				editing={false}
 				locked={locked}

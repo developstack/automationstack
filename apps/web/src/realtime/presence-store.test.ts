@@ -8,6 +8,7 @@ function makeEntry(
 	overrides: Partial<PresenceEntry> = {}
 ): PresenceEntry {
 	return {
+		avatarId: null,
 		clientId,
 		color: "#111111",
 		editingCaseId: null,
@@ -71,6 +72,7 @@ test("空快照之间不产生新引用", () => {
 const CHANGED_FIELDS: [string, Partial<PresenceEntry>][] = [
 	["color", { color: "#222222" }],
 	["editingCaseId", { editingCaseId: "case-1" }],
+	["avatarId", { avatarId: "a1" }],
 	["joinedAt", { joinedAt: 2000 }],
 	["name", { name: "renamed" }],
 	["page", { page: "/cases" }],

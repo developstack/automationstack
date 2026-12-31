@@ -1,5 +1,4 @@
 import type { TestRunCaseResult } from "@automationstack/db/schema/test-runs";
-import type { PublicUser } from "@automationstack/db/schema/users";
 import { useCallback } from "react";
 
 import {
@@ -99,7 +98,6 @@ export function useRunVerdictHandlers(
 }
 
 export interface RunBulkHandlers {
-	handleAssignToMe: () => void;
 	handleBulkPass: () => void;
 	handleRemoveCases: () => void;
 	handleToggleAll: () => void;
@@ -110,14 +108,13 @@ export interface RunBulkHandlerOptions {
 	mutations: RunCaseMutations;
 	runId: string;
 	selection: RunCaseSelection;
-	user: PublicUser | null;
 }
 
 export function useRunBulkHandlers(
 	options: RunBulkHandlerOptions
 ): RunBulkHandlers {
-	const { runId, user } = options;
-	const { assign, bulkSetResult, removeCases } = options.mutations;
+	const { runId } = options;
+	const { bulkSetResult, removeCases } = options.mutations;
 	const { checkedIds, clear: clearChecked, setCheckedIds } = options.checked;
 	const { visibleCases } = options.selection;
 
@@ -143,17 +140,7 @@ export function useRunBulkHandlers(
 		);
 	}, [checkedIds, clearChecked, removeCases, runId]);
 
-	const handleAssignToMe = useCallback(() => {
-		if (user !== null) {
-			assign.mutate(
-				{ assigneeId: user.id, runCaseIds: [...checkedIds], runId },
-				{ onSuccess: clearChecked }
-			);
-		}
-	}, [assign, checkedIds, clearChecked, runId, user]);
-
 	return {
-		handleAssignToMe,
 		handleBulkPass,
 		handleRemoveCases,
 		handleToggleAll,

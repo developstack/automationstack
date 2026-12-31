@@ -1,4 +1,5 @@
 import type { TestRunCaseResult } from "@automationstack/db/schema/test-runs";
+import type { ReactNode } from "react";
 
 import { useCaseAttachmentUrls } from "@/components/cases/case-attachment-context";
 import type { MarkdownImageUrls } from "@/components/cases/markdown-inline-render";
@@ -58,6 +59,8 @@ function RunCaseBody({
 }
 
 export interface RunCasePanelProps {
+	/** 标题下方的指派人。 */
+	assignee: ReactNode;
 	canConclude: boolean;
 	item: RunCaseDetail;
 	locked: boolean;
@@ -100,6 +103,7 @@ function useCaseVerdictEntry({
 }
 
 export function RunCasePanel({
+	assignee,
 	canConclude,
 	item,
 	locked,
@@ -119,6 +123,7 @@ export function RunCasePanel({
 	return (
 		<div className="flex flex-col gap-4 p-4">
 			<RunCaseHeading
+				assignee={assignee}
 				canConclude={canConclude}
 				editing={editingMode.editing}
 				locked={locked}

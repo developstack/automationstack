@@ -135,3 +135,16 @@ describe("cases.importBatch：步骤可以引用截图上传", () => {
 		]);
 	});
 });
+
+describe("cases.importBatch：维护人由平台写入", () => {
+	it("ignores the maintainer of the caller and passes the user of the token as the actor", async () => {
+		await importBatch([{ ...caseRow("登录"), maintainer: "AI 编的名字" }]);
+		const [batch] = mocks.importTestCases.mock.calls[0] ?? [];
+		expect(batch).toMatchObject({
+			actorId: user.id,
+			actorName: user.username,
+			rows: [{ item: { name: "登录" } }],
+		});
+		expect(batch.rows[0].item).not.toHaveProperty("maintainer");
+	});
+});

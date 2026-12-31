@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { useCaseAttachmentUrls } from "@/components/cases/case-attachment-context";
 import { CASE_TYPE_LABELS } from "@/components/cases/case-meta";
+import { CaseRelations } from "@/components/cases/case-relations";
 import { CaseStepsList } from "@/components/cases/case-steps-list";
 import { MarkdownRender } from "@/components/cases/markdown-render";
 
@@ -85,6 +86,7 @@ export function CaseDetailView({ testCase }: CaseDetailViewProps) {
 			<DetailSection title="操作步骤">
 				<CaseStepsList imageUrls={imageUrls} steps={testCase.steps} />
 			</DetailSection>
+			<CaseRelations caseId={testCase.id} projectId={testCase.projectId} />
 		</div>
 	);
 }

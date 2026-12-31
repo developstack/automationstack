@@ -110,6 +110,7 @@ function CaseCollaboratorsBadge({
 				<AvatarGroup className={STACK_CLASS} lift={false}>
 					{visible.map(({ activity, collaborator }) => (
 						<PresenceAvatar
+							avatarId={collaborator.avatarId}
 							className={cn(
 								AVATAR_SIZE,
 								AVATAR_ENTER,

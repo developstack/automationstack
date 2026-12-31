@@ -50,3 +50,12 @@ export async function migrateUpTo(db: PGlite, tag: string): Promise<void> {
 		await runMigration(db, earlier);
 	}
 }
+
+/** 从 tag 开始（包括 tag），执行剩下的所有迁移。在 migrateUpTo 之后使用。 */
+export async function migrateFrom(db: PGlite, tag: string): Promise<void> {
+	const tags = journalTags();
+	for (const later of tags.slice(tags.indexOf(tag))) {
+		// biome-ignore lint/performance/noAwaitInLoops: 迁移必须按顺序执行
+		await runMigration(db, later);
+	}
+}

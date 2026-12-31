@@ -55,10 +55,16 @@ function parsePayload(encoded: string): SessionPayload | null {
 	}
 }
 
+export interface VerifiedSession {
+	/** 签发时间的毫秒数。 */
+	issuedAt: number;
+	userId: string;
+}
+
 export async function verifySessionToken(
 	token: string,
 	secret: string
-): Promise<string | null> {
+): Promise<VerifiedSession | null> {
 	const [encoded, signatureBase64] = token.split(".");
 	if (!(encoded && signatureBase64)) {
 		return null;
@@ -76,7 +82,7 @@ export async function verifySessionToken(
 	if (payload === null || payload.exp <= Date.now()) {
 		return null;
 	}
-	return payload.sub;
+	return { issuedAt: payload.iat, userId: payload.sub };
 }
 
 export function readCookieHeader(

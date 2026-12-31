@@ -134,7 +134,7 @@ function renderTargets(current) {
 	const date = same === current ? updatedAt : today();
 	return {
 		script: spliceBlock(current, renderBlock(date)),
-		version: `${JSON.stringify({ updatedAt: date }, null, "\t")}\n`,
+		version: `${JSON.stringify({ updatedAt: date }, null, 2)}\n`,
 	};
 }
 

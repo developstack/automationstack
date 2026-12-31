@@ -31,6 +31,7 @@ export function useCasePresence(
 }
 
 export interface CaseCollaborator {
+	avatarId: string | null;
 	clientId: string;
 	name: string;
 }
@@ -41,7 +42,11 @@ export interface CaseCollaborators {
 }
 
 function collaboratorOf(entry: PresenceEntry): CaseCollaborator {
-	return { clientId: entry.clientId, name: entry.name };
+	return {
+		avatarId: entry.avatarId,
+		clientId: entry.clientId,
+		name: entry.name,
+	};
 }
 
 function bucketFor(

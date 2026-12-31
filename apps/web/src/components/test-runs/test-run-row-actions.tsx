@@ -6,6 +6,7 @@ import { isTestRunVoidable } from "@automationstack/db/repositories/test-run-sta
 import type { TestRunListItem } from "@automationstack/db/repositories/test-runs-repository";
 import { useCallback, useState } from "react";
 
+import { AssignRunDialog } from "@/components/test-runs/assign-run-dialog";
 import { CreateFromFailedDialog } from "@/components/test-runs/create-from-failed-dialog";
 import { isTestRunLocked } from "@/components/test-runs/test-run-rates";
 import { TestRunRowActionsMenu } from "@/components/test-runs/test-run-row-actions-menu";
@@ -26,6 +27,7 @@ interface TestRunRowActionsProps {
 }
 
 interface RowActionAbilities {
+	canAssign: boolean;
 	canEdit: boolean;
 	canRetest: boolean;
 	canUnlock: boolean;
@@ -39,6 +41,7 @@ function useRowActionAbilities({
 }: TestRunListItem): RowActionAbilities {
 	const viewer = useRunViewer();
 	return {
+		canAssign: !isTestRunLocked(run.status) && counts.total > 0,
 		// 已提交和已作废的测试任务不能编辑。
 		canEdit: !isTestRunLocked(run.status),
 		canRetest: counts.failed > 0,
@@ -55,9 +58,11 @@ function useRowActionAbilities({
 
 export function TestRunRowActions({ item, onEdit }: TestRunRowActionsProps) {
 	const { counts, run } = item;
+	const [assigning, openAssign, closeAssign] = useDialogToggle();
 	const [retesting, openRetest, closeRetest] = useDialogToggle();
 	const [voiding, openVoid, closeVoid] = useDialogToggle();
 	const [unlocking, openUnlock, closeUnlock] = useDialogToggle();
+	const target = { runId: run.id, runName: run.name };
 	const abilities = useRowActionAbilities(item);
 	const handleEdit = useCallback(() => onEdit(run.id), [onEdit, run.id]);
 
@@ -70,24 +75,21 @@ export function TestRunRowActions({ item, onEdit }: TestRunRowActionsProps) {
 		<>
 			<TestRunRowActionsMenu
 				{...abilities}
+				onAssign={openAssign}
 				onEdit={handleEdit}
 				onRetest={openRetest}
 				onUnlock={openUnlock}
 				onVoid={openVoid}
 				runName={run.name}
 			/>
-			<VoidRunDialog
-				onClose={closeVoid}
-				open={voiding}
-				runId={run.id}
-				runName={run.name}
+			<AssignRunDialog
+				onClose={closeAssign}
+				open={assigning}
+				projectId={run.projectId}
+				{...target}
 			/>
-			<UnlockRunDialog
-				onClose={closeUnlock}
-				open={unlocking}
-				runId={run.id}
-				runName={run.name}
-			/>
+			<VoidRunDialog onClose={closeVoid} open={voiding} {...target} />
+			<UnlockRunDialog onClose={closeUnlock} open={unlocking} {...target} />
 			<CreateFromFailedDialog
 				failedCount={counts.failed}
 				onClose={closeRetest}

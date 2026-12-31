@@ -1,6 +1,6 @@
 # 平台契约：工具、字段、错误
 
-MCP server 名 `testcase-platform`，共 10 个工具。调用时一律写全限定名
+MCP server 名 `testcase-platform`，本 skill 用到下面 11 个工具。调用时一律写全限定名
 `testcase-platform:<工具>`。
 
 ## 工具
@@ -14,7 +14,8 @@ MCP server 名 `testcase-platform`，共 10 个工具。调用时一律写全限
 | `read_cases` | `projectId`，可选 `moduleId`/`includeDescendants`/`keyword`/`status`/`priority[]`/`tags[]`/`sourceRefPrefix`/`detail`/`page`/`pageSize` | `{detail, items[], page, pageSize, total}` |
 | `list_case_tags` | `projectId` | 去重排序后的标签字符串数组 |
 | `import_test_cases` | `projectId`、`cases[]`（≤50）、`onDuplicate` | `{created[], skipped[], errors[]}` |
-| `search_cases` | `projectId`、`keyword`，可选 `limit` | 摘要行数组（**无正文**） |
+| `search_cases` | `projectId`、`keyword`，可选 `limit` | 摘要行数组（**无完整正文**），每行带 `match` |
+| `get_case` | `caseId` | 一条用例的正文，加 `currentVersion`、`links[]`、`referencedBy[]`、`latestExecution` |
 | `delete_cases` | `id` | `{id}`；被测试任务引用时返回 `CONFLICT` 拒绝 |
 | `move_cases` | `ids`（1–100，同一项目）、`moduleId` | `{moved[], unchanged[], missingIds[], syncedRunIds[]}`；目标模块不在同一项目时什么都不改 |
 
@@ -27,8 +28,12 @@ MCP server 名 `testcase-platform`，共 10 个工具。调用时一律写全限
   `id/name/moduleId/priority/status/caseType/tags/sourceRef/maintainer/updatedAt`；
   `full` 额外带 `preconditions` 与 `steps`，**每页默认 10 条、最多 20 条**。
   想读一个大模块时：先 summary 摸清有哪些，再对需要的部分翻 full。
-- **`search_cases` 只按用例名做不区分大小写的子串匹配**，`%` 与 `_` 按字面处理，
-  不返回 `steps` / `preconditions`。它只回答"这条在不在"，不能用来判重、也不能用来学风格。
+- **`search_cases` 搜索名称、前置条件、步骤和预期结果**，不区分大小写，`%` 与 `_` 按字面处理。
+  用空格分开的每个词都要匹配。它按文字匹配，不理解意思：结果少时，换一个说法再搜索。
+  只有正文匹配时，`match` 给出位置和附近的文字。判断是否重复时，用 `get_case` 读完整的正文。
+- **`get_case` 的 `latestExecution`** 是最近一次有结论的执行结果，没有执行过时为 null。
+  `problems[]` 列出没有通过的步骤和实际结果。`caseVersion` 比 `currentVersion` 旧，或者结果是失败时，
+  这条用例的内容可能已经过期：不要直接照抄，向用户确认。
 - **`delete_cases` 是硬删除、不可逆**（没有回收站）。只在用户明确要求删掉某条用例时用，
   `id` 先从 `read_cases` / `search_cases` 拿。**被任何测试任务引用的用例删不掉**
   （返回 `CONFLICT`，错误里带引用数）——这是为了让历史报告可复现，正解是把
@@ -54,8 +59,9 @@ MCP server 名 `testcase-platform`，共 10 个工具。调用时一律写全限
 | `caseType` | `functional`\|`interface`\|`performance`\|`security`\|`compatibility`\|`other` | 默认 `functional` |
 | `status` | `draft`\|`active`\|`deprecated` | 默认 `draft`，生成的用例**保持 draft** |
 | `tags` | 字符串数组 | 默认 `[]` |
-| `maintainer` | 字符串或 null | 默认 null |
 | `sourceRef` | 字符串或 null | 幂等键，项目内唯一（数据库上是 `(projectId, sourceRef)` 的部分唯一索引，只对非 null 生效） |
+
+**不能传 `maintainer`（维护人）**：新用例的维护人是 API Token 的所属用户，由平台写入。`overwrite` 不改变已有用例的维护人。
 
 ## 关联其他用例
 
@@ -71,7 +77,7 @@ MCP server 名 `testcase-platform`，共 10 个工具。调用时一律写全限
 - `id` 从 `search_cases`、`read_cases` 或上一次导入的 `created[]` 获取。**不要编造 `id`**。
 - 被链接的用例还没有导入时，先导入它，拿到 `id` 后再导入引用它的用例。
 - 用 `overwrite` 更新用例时，保留正文中已有的链接，除非用户要求删除。
-- 读到带链接的正文时，被链接的用例是相关用例或前置用例。需要它的内容时，用它的名称作为 `keyword` 调用 `read_cases`。
+- 读到带链接的正文时，被链接的用例是相关用例或前置用例。需要它的内容时，用 `get_case` 读取。
 - 页面按 `id` 找到用例，并显示用例现在的名称。用例改名后链接仍然有效；用例删除后链接失效。
 
 ## sourceRef 约定
